@@ -4,8 +4,7 @@
 
 For nonzero $F\in\mathbb Z[X]$ of degree $d\ge2$, let $H=1+\lceil\log_2\|F\|_\infty\rceil$. For a fixed matrix multiplication exponent $\omega$ write
 $$
-\alpha(\omega)=5+\frac{1}{5-\omega},\qquad \frac94<\omega\le3,
-\qquad \Phi(d)=2^{5\sqrt{\log_2 d}}.
+\alpha(\omega)=5+\frac{1}{5-\omega},\qquad \frac94<\omega\le3.
 $$
 Both algorithms return signed content, distinct positive-leading primitive irreducible factors and their multiplicities. Both are Las Vegas on every input. The expectation is over the internal random choices. No hypothesis on zeta functions is used.
 
@@ -14,12 +13,12 @@ Let $r$ count the distinct monic irreducible factors of the primitive squarefree
 | Algorithm | Expected bit cost including preparation | Proof |
 | --- | --- | --- |
 | [1. One projection at uniform precision](single.md#single::def::algorithm) | $\widetilde O_\omega(\mathbb E[r^{\alpha(\omega)}+d^2(d+r^2+H)])$ | [Separation by one nonzero resultant](single.md#single::thm::uniform) |
-| [2. Two projections at unequal precisions](main.md#main::def::algorithm) | $\widetilde O_\omega(\mathbb E[r^{\alpha(\omega)}+d\Phi(d)(d+r^3+H)])$ | [Staged rank descent](main.md#main::thm::factorization) |
+| [2. Two projections at unequal precisions](main.md#main::def::algorithm) | $\widetilde O_\omega(\mathbb E[r^{\alpha(\omega)}+d\,2^{5\sqrt{\log_2 d}}(d+r^3+H)])$ | [Staged rank descent](main.md#main::thm::factorization) |
 
 Using $r\le d$ gives the [bounds in the two input parameters](main.md#main::cor::degree_height),
 $$
 \widetilde O_\omega(d^{\alpha(\omega)}+d^2H),\qquad
-\widetilde O_\omega(d^{\alpha(\omega)}+d\Phi(d)H).
+\widetilde O_\omega(d^{\alpha(\omega)}+d\,2^{5\sqrt{\log_2 d}}H).
 $$
 
 For a proof of Algorithm 1 alone read the arithmetic and reduction model, local factors, projection and single-projection modules. Algorithm 1 reuses one lift at uniform precision. After a failed test it redraws only the projection. Algorithm 2 reuses the first column across stages. It replaces full separation in one step by a rank estimate for selected components. Neither algorithm calls the other.
@@ -30,9 +29,9 @@ The following estimates count bit operations with fast integer and polynomial ar
 
 | Choice | Algorithm 1 | Algorithm 2 |
 | --- | --- | --- |
-| [Three nested loops](main.md#main::cor::cubic), $\omega=3$ | $\widetilde O(d^{11/2}+d^2H)$ | $\widetilde O(d^{11/2}+d\Phi(d)H)$ |
-| [Fixed $\epsilon>0$](main.md#main::cor::fast), $\omega\downarrow9/4$ | $\widetilde O_\epsilon(d^{59/11+\epsilon}+d^2H)$ | $\widetilde O_\epsilon(d^{59/11+\epsilon}+d\Phi(d)H)$ |
-| [Explicit overhead](matrix.md#matrix::thm::integer_product) | $\widetilde O(d^{59/11}\Psi_*(d)+d^2H)$ | $\widetilde O(d^{59/11}\Psi_*(d)+d\Phi(d)H)$ |
+| [Three nested loops](main.md#main::cor::cubic), $\omega=3$ | $\widetilde O(d^{11/2}+d^2H)$ | $\widetilde O(d^{11/2}+d\,2^{5\sqrt{\log_2 d}}H)$ |
+| [Fixed $\epsilon>0$](main.md#main::cor::fast), $\omega\downarrow9/4$ | $\widetilde O_\epsilon(d^{59/11+\epsilon}+d^2H)$ | $\widetilde O_\epsilon(d^{59/11+\epsilon}+d\,2^{5\sqrt{\log_2 d}}H)$ |
+| [Explicit overhead](matrix.md#matrix::thm::integer_product) | $\widetilde O(d^{59/11}\Psi_*(d)+d^2H)$ | $\widetilde O(d^{59/11}\Psi_*(d)+d\,2^{5\sqrt{\log_2 d}}H)$ |
 
 The third row uses a quantitative variant of [Pass's construction](references.md#references::ref::Pass_2026), with
 $$
@@ -53,7 +52,6 @@ A [separate check](main.md#main::cor::classical_height) gives Algorithm 2 the sa
 | $V,h,s$ | Current space, its dimension and the target for the excess $h-t$ |
 | $P_0,P_i$ | Common modulus and individual moduli for the second projection |
 | $N,Y$ | Length and bit budgets for one batch |
-| $\Phi(d)$ | Height overhead $2^{5\sqrt{\log_2 d}}$ |
 | $\omega,\alpha(\omega)$ | Chosen matrix exponent and the resulting degree exponent |
 
 For the optional explicit refinement, $(\sigma,\Psi)$ records a matrix cost $m^\sigma\Psi(m)$ up to bit length and logarithms. The leading power alone need not be available. The auxiliary grid and matrix constructions use local indices within their own modules.
@@ -67,7 +65,7 @@ Algorithm 2 keeps that projection across stages. It [selects pivots](pivots.md#p
 - Both algorithms use [short rows](projection.md#projection::prop::short_rows) in dimension $r+1$ or $r+2$. The [prefix Gram determinants](projection.md#projection::cor::long_columns) have $O(r^2)$ bits. The two reduction charges are bounded by $r^{\omega+2}$ and $r^{\alpha(\omega)}$ up to logarithms. The latter dominates even at $\omega=3$. The alternative [overlapping windows](projection.md#projection::cor::windows) reduce the entry length to $O(r)$ for classical LLL.
 - With $N=n+1$ and $Y=65536(d+r^3+H)$, [two integer reconstructions](batch.md#batch::lem::grid) and [finite grids](grid.md#grid::thm::leaf) cost $\widetilde O(NY B^5 2^b)$. Here $b=\lceil\sqrt{2\log_2 N}\rceil$ and $B=\lceil N^{1/b}\rceil$. The [size estimate](grid.md#grid::lem::sizes) gives $5\log_2 B+b\le(7/\sqrt2)\sqrt{\log_2 N}+O(1)$, with $7/\sqrt2<5$.
 
-The [height coefficient](main.md#main::cor::coefficient_height) is $d^{1+o(1)}$ uniformly in $H$. Compare this with the [output benchmark](main.md#main::prop::output_size) of $\Omega(dH)$ bits in the worst case. If $H\ge d^{\alpha(\omega)-1}/\Phi(d)$, the [full expected cost](main.md#main::cor::large_height) is within the factor $\Phi(d)=d^{o(1)}$ of this lower bound up to logarithms. For fixed $d$ the cost is quasi-linear in $H$. The [choice of projection](main.md#main::cor::choice) also provides the smaller of the two displayed height terms. For $H=O(d^\tau)$ with fixed $\tau\ge0$, the [total bounds](main.md#main::cor::regimes) save a fixed power over $d^6$ for $\tau<4$ and $\tau<5$, respectively.
+The [height coefficient](main.md#main::cor::coefficient_height) is $d^{1+o(1)}$ uniformly in $H$. Compare this with the [output benchmark](main.md#main::prop::output_size) of $\Omega(dH)$ bits in the worst case. If $d^{\alpha(\omega)-1}\le 2^{5\sqrt{\log_2 d}}H$, the [full expected cost](main.md#main::cor::large_height) is within a factor of $2^{5\sqrt{\log_2 d}}=d^{o(1)}$ of this lower bound up to logarithms. For fixed $d$ the cost is quasi-linear in $H$. The [choice of projection](main.md#main::cor::choice) also provides the smaller of the two displayed height terms. For $H=O(d^\tau)$ with fixed $\tau\ge0$, the [total bounds](main.md#main::cor::regimes) save a fixed power over $d^6$ for $\tau<4$ and $\tau<5$, respectively.
 
 ## Scope of comparison
 
