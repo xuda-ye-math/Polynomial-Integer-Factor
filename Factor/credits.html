@@ -36,8 +36,8 @@
   <main>
     <h1 lang="en">Build and licenses</h1>
     <h1 lang="zh-CN">构建与许可</h1>
-    <p lang="en">The calculator runs <a href="../Codes/Prism/include/prism.hpp">Prism</a> in a dedicated browser worker. It uses the same C++ factorization entry point and input generators as the native project. WebAssembly uses the scalar arithmetic path. The displayed time includes the exact product check and excludes the module download and sample generation.</p>
-    <p lang="zh-CN">计算器在独立的浏览器工作线程中运行 <a href="../Codes/Prism/include/prism.hpp">Prism</a>。分解入口和输入生成器与原生 C++ 项目相同。WebAssembly 采用标量运算，页面耗时包含精确的乘积验证，不含模块下载和抽样。</p>
+    <p lang="en">The calculator runs <a href="../Codes/Prism/include/prism.hpp">Prism</a> in a dedicated browser worker. It uses the same C++ factorization entry point and input generators as the native project. Finite-field elimination uses WebAssembly SIMD to process several coefficients at once. The displayed time includes the exact product check and excludes the module download and sample generation.</p>
+    <p lang="zh-CN">计算器在独立的浏览器工作线程中运行 <a href="../Codes/Prism/include/prism.hpp">Prism</a>。分解入口和输入生成器与原生 C++ 项目相同。有限域消元使用 WebAssembly SIMD 同时处理多个系数。页面耗时包含精确的乘积验证，不含模块下载和抽样。</p>
     <h2 lang="en">Build from source</h2>
     <h2 lang="zh-CN">从源码构建</h2>
     <p lang="en">The <a href="../Codes/Browser/BUILD.md">build guide</a> and <a href="../Codes/Browser/build.sh">build script</a> give the exact toolchain, source digests and commands to relink Prism with modified dependencies. See the <a href="../Codes/Browser/bridge.cpp">C++ interface</a>, <a href="worker.js">worker</a>, <a href="../Codes/Benchmarks/cases.cpp">generators</a> and <a href="../Codes/Benchmarks/cases.inc">base families</a>.</p>

@@ -86,12 +86,15 @@ for file in "$core"/src/{prototype,rows,wordlift,classical}.cpp \
             "$core"/large/{kernel,finite,widelift,fastrows,digits,structure,api}.cpp \
             "$core/generated/largeinterface.cpp" "$bench/cases.cpp" "$here/bridge.cpp"; do
     obj=obj/$(basename "${file%.cpp}").o
-    em++ "${flags[@]}" -std=c++20 -fwasm-exceptions -c "$file" -o "$obj"
+    # Vectorize the byte operations in the small-prime elimination loops.
+    simd=()
+    if [[ "$file" == "$core/large/finite.cpp" ]]; then simd=(-msimd128); fi
+    em++ "${simd[@]}" "${flags[@]}" -std=c++20 -fwasm-exceptions -c "$file" -o "$obj"
     objects+=("$obj")
 done
 
 # Preserve the library's LP64 ABI internally and lower memory accesses to wasm32.
-em++ -O2 -sMEMORY64=2 -fwasm-exceptions --no-entry \
+em++ -O2 -msimd128 -sMEMORY64=2 -fwasm-exceptions --no-entry \
     -sMODULARIZE=1 -sEXPORT_NAME=createPrism -sEXPORT_ES6=1 -sENVIRONMENT=worker \
     -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=536870912 -sINITIAL_MEMORY=33554432 \
     -sSTACK_SIZE=8388608 -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 \
