@@ -114,4 +114,6 @@ A. C. Cojocaru and M. R. Murty, [An Introduction to Sieve Methods and Their Appl
 
 <a id="references::ref::HNH_draft"></a>`ref::HNH_draft`
 
-M. van Hoeij, A. Novocin and W. Hart, [Complexity analysis of Polynomial Factorization](http://andy.novocin.com/pro/complexity.pdf#page=18), work in progress cited as reference 7 in [Practical polynomial factoring in polynomial time](https://www.math.fsu.edu/~hoeij/papers/issac11/A.pdf#page=7). See printed pp. 1 and 16–17 for the monic squarefree restriction, the qualification on the number of logarithmic derivative coefficients and the distinction between the fast arithmetic estimate and an empirical prediction. The draft leaves the cost of computing the coefficient bounds by floating-point root finding unanalyzed.
+M. van Hoeij, A. Novocin and W. Hart, [Complexity analysis of Polynomial Factorization](http://andy.novocin.com/pro/complexity.pdf#page=18), work in progress cited as reference 7 in [Practical polynomial factoring in polynomial time](https://www.math.fsu.edu/~hoeij/papers/issac11/A.pdf#page=7). See printed pp. 1 and 16–17 for the monic squarefree restriction, the qualification on the number of logarithmic derivative coefficients and the distinction between the fast arithmetic estimate and an empirical prediction.
+
+The term $drk(d+H)$ still satisfies $drk(d+H)\le d^2r^2(d+H)$ at $k=r^2$ since $r\le d$. The draft leaves the cost of computing the coefficient bounds by floating-point root finding unanalyzed.

@@ -71,7 +71,7 @@ The [height coefficient](main.md#main::cor::coefficient_height) is $d^{1+o(1)}$ 
 
 ## Scope of comparison
 
-The [Zassenhaus search](local.md#local::cor::zassenhaus) takes $\widetilde O(2^r d(d+H))$ bits including the lift, given the local factors. This estimate uses our fast arithmetic model. With $r\le d$ it gives $\widetilde O(d^2 2^d)$ for $H=O(d)$ and a height term $\widetilde O(d\,2^d H)$.
+The [Zassenhaus search](local.md#local::cor::zassenhaus) takes $\widetilde O(2^r d(d+H))$ bit operations including the lift, given the primitive squarefree part and its local factors at a good prime of $O(\log(d+H))$ bits. This estimate uses our fast arithmetic model. With $r\le d$ it gives $\widetilde O(d^2 2^d)$ for $H=O(d)$ and a height term $\widetilde O(d\,2^d H)$.
 
 The [2010 table](references.md#references::ref::HN_2010), [working draft](references.md#references::ref::HNH_draft) and [2013 tutorial](references.md#references::ref::H_2013) separate costs differently. The tutorial gives $\widetilde O(r^6)$ for reduction and $\widetilde O(r^6)+\mathrm{Poly}_{\le 5}(d,H)$ for the full cost, where the polynomial has total degree at most five. The [deterministic comparison](comparison.md#comparison::thm::baseline) combines older results and matches the degree exponent in the [two-parameter corollary](main.md#main::cor::degree_height) when $H=O(d)$, with quadratic height dependence. The main contribution is the joint bound in $d,H$. This comparison concerns the stated upper bounds and establishes no claim of historical priority.
 

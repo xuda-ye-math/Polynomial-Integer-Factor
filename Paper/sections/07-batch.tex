@@ -79,7 +79,9 @@ of Section~\ref{sec:local} thus cost $\widetilde O(NL^4Y)$ bit
 operations in all, including the reductions of reconstructed outputs.
 This is within the first bound. For the second use \eqref{eq:box}
 and \eqref{eq:radix} to obtain
+\let\ProofEndMark\relax
 \begin{equation*}
+  \tag*{$\square$}
   5\log B+b\Le\frac{7}{\sqrt 2}\sqrt{\log N}+O(1),
   \qquad \frac{7}{\sqrt 2}<5.
 \end{equation*}
@@ -87,6 +89,7 @@ and \eqref{eq:radix} to obtain
 
 \input{algorithms/integer-grid}
 
+\Needspace{10\baselineskip}
 \subsection{Auxiliary moduli and interpolation}
 % PP batch.md#batch::def::nodes
 Take an output modulus $P\Ge 2$ with $\log P=O(Y)$. For the
@@ -156,7 +159,9 @@ each power a product and remainder tree on $X-t$ evaluates a
 polynomial of degree below $M_i$ at these nodes. By the arithmetic
 bounds of Section~\ref{sec:local} the total bit cost, including the
 powers and point coordinates, is
+\let\ProofEndMark\relax
 \begin{equation*}
+  \tag*{$\square$}
   \widetilde O\biggl(b\sum_i m_i(K_i+\log Q_i)+bMY\biggr)
   \subseteq\widetilde O(NL^2Y).
 \end{equation*}

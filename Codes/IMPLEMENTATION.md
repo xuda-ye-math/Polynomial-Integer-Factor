@@ -8,6 +8,8 @@ The [C++20 library](Prism/README.md#english) uses the `cpp-center` implementatio
 
 ### One call
 
+Prism calls FLINT’s `fmpz_poly_factor` directly for inputs of degree at most three, for some [small components](Prism/core/large/peel.hpp) and for the auxiliary polynomial in the [radical sum test](Prism/core/large/structure.cpp). For a candidate of degree $2^k$, this last polynomial has degree $k$. All these calls are timed as part of Prism.
+
 [prism::factor](Prism/include/prism.hpp) calls [factor_large](Prism/core/large/api.cpp) with a seed, lifting limit and optional time budget. Only `Status::Ok` returns a factorization. The wrapper clears the result on other return statuses. The time budget is cooperative, with checks between steps.
 
 | Stage | Decision | Code |
@@ -41,6 +43,8 @@ The [benchmark directory](Benchmarks/REPRODUCING.md) contains the timing client,
 本文介绍[安装版](Prism/README.md#中文)。它从 `cpp-center` 生成，采用 FLINT 3.6.0 的整数、多项式、模运算与部分分解例程，公开接口是 C++20。程序根据输入和随机种子选取计算步骤，不接收测试组名、生成器参数或预期分解。命令行与计时程序都在库外。完整实验见[报告](../Report/REPORT.md#中文)。
 
 ### 一次调用
+
+对次数不超过三的输入、部分[低次分量](Prism/core/large/peel.hpp)和[根式和判据](Prism/core/large/structure.cpp)的辅助多项式，Prism 直接调用 FLINT 的 `fmpz_poly_factor`。根式和候选的次数为 $2^k$ 时，辅助多项式的次数为 $k$。这些调用全部计入 Prism 的用时。
 
 [prism::factor](Prism/include/prism.hpp) 接受 FLINT 多项式，用 [factor_large](Prism/core/large/api.cpp) 建立本次调用的策略、随机种子、精度与时间限制。调用者可以用 `prism::Factors` 管理输出的寿命，也可以传入已初始化的 FLINT 分解容器。只有 `Status::Ok` 表示成功。零多项式有单独状态。达到位长或时间限制会清空结果。计时限制只在步骤之间检查。
 

@@ -260,13 +260,16 @@ of $O(\log L)$ bits for the modular products, taking their
 product larger than twice the entry bound for reconstruction.
 
 Rounding the threshold down changes the charge per unit decrease of
-the potential by at most a constant factor. Thus
-\citet[Lemma~22, (32)--(34)]{Storjohann} bounds this block overhead by
+the potential by at most a constant factor. Dividing the overhead
+for a block of $j+1$ rows by $cj$ as in
+\citet[Lemma~22, (32)--(34)]{Storjohann} gives a cost per unit decrease of
 \begin{equation*}
   \widetilde O_\omega\bigl((b^{\omega-2}+1)(1+m/b^2)L\bigr)
   =\widetilde O_\omega(bL),
 \end{equation*}
-since $m\Le b^{5-\omega}$ and $\omega\Le 3$.
+since $m\Le b^{5-\omega}$ and $\omega\Le 3$. The total decrease
+is at most $mL$, so the block overhead is
+$\widetilde O_\omega(mbL^2)$ in all.
 The elementary reductions also cost at most
 $\widetilde O_\omega(mbL^2)$ in total by Theorem~18 and the count
 in Lemma~22 of the report. We have retained both factors of $L$,
@@ -377,7 +380,7 @@ Proposition~\ref{prop:reduction}. The indicated output rows span a
 space of dimension $r+a$, so all output rows have norm at most
 $2^{3(r+a)/2}t$. Their entries have $O(r^2)$ bits.
 The basis construction and norm tests cost $\widetilde O(rK+r^4)$ bit
-operations, within the claimed bound.
+operations.
 \end{proof}
 
 \input{algorithms/rows}

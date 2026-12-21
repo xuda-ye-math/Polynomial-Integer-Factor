@@ -41,7 +41,8 @@
 \theorembodyfont{\normalfont}
 \newtheorem{definition}[lemma]{Definition}
 \newtheorem{remark}[lemma]{Remark}
-\newenvironment{proof}[1][Proof]{\par\medskip\noindent\textit{#1.}\ }{\unskip\nobreak\hfill\enskip\mbox{$\square$}\par\medskip}
+\newcommand{\ProofEndMark}{\unskip\nobreak\hfill\enskip\mbox{$\square$}}
+\newenvironment{proof}[1][Proof]{\par\medskip\noindent\textit{#1.}\ }{\ProofEndMark\par\medskip}
 
 \newcommand{\Le}{\leqslant}
 \newcommand{\Ge}{\geqslant}

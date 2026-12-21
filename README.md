@@ -2,7 +2,7 @@
 
 **[Xuda Ye](https://xuda-ye.com/)** · Department of Mathematics, Purdue University
 
-[Project page](index.html) · [中文主页](index-zh.html) · [Paper](Paper/main.pdf) · [LaTeX source](Paper/main.tex) · [Proof outline](Pseudo-Proofs/README.md) · [Offline proof reader](Pseudo-Proofs/dependencies.html) · [Experimental report](Report/report.html) · [Interactive data](Report/index.html) · [C++ library](Codes/Prism/README.md)
+[Project page](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/) · [中文主页](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/index-zh.html) · [Paper](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Paper/main.pdf) · [Proofs](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html) · [Report](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/report.html) · [Prism](Codes/Prism/README.md)
 
 [English](#english) · [中文](#中文)
 
@@ -37,6 +37,7 @@ Ordinary matrix multiplication gives $\alpha(3)=11/2$. Taking $\omega$ sufficien
 Polynomial-Integer-Factor/
 ├── README.md                 Project overview in English and Chinese
 ├── index.html, index-zh.html Project pages in English and Chinese
+├── citation.bib              BibTeX citation for the manuscript
 ├── assets/                   Styles, fonts and scripts for the pages
 ├── Paper/                    Manuscript, pseudocode, bibliography and figures
 │   ├── main.tex              LaTeX entry point
@@ -59,7 +60,7 @@ Polynomial-Integer-Factor/
     └── figures/              Figures for the report and paper previews
 ```
 
-Start with the [proof reader](Pseudo-Proofs/dependencies.html) to follow a theorem back to its prerequisites. To check which code was measured, see the [version history](Codes/versions/HISTORY.md#english). The [release archives](Codes/releases/) let you download just the library, the report or the raw measurements.
+Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html) to follow a theorem back to its prerequisites. To check which code was measured, see the [version history](Codes/versions/HISTORY.md#english). The [release archives](Codes/releases/) let you download just the library, the report or the raw measurements.
 
 ### Prism and the comparison with FLINT
 
@@ -124,6 +125,7 @@ $$
 Polynomial-Integer-Factor/
 ├── README.md                 中英文项目说明
 ├── index.html, index-zh.html 英文、中文项目主页
+├── citation.bib              论文的 BibTeX 引用
 ├── assets/                   网页样式、字体和脚本
 ├── Paper/                    论文正文、伪代码、参考文献和插图
 │   ├── main.tex              LaTeX 入口
@@ -146,7 +148,7 @@ Polynomial-Integer-Factor/
     └── figures/              报告配图和论文插图预览
 ```
 
-从[离线证明阅读器](Pseudo-Proofs/dependencies.html?lang=zh)可以逐条回溯定理的前提。核对论文测了哪个版本、各版之间改过什么，可查[版本索引](Codes/versions/HISTORY.md#中文)。只需使用库、阅读报告或复核计时，可以分别下载[对应的压缩包](Codes/releases/)。
+从[离线证明阅读器](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html?lang=zh)可以逐条回溯定理的前提。核对论文测了哪个版本、各版之间改过什么，可查[版本索引](Codes/versions/HISTORY.md#中文)。只需使用库、阅读报告或复核计时，可以分别下载[对应的压缩包](Codes/releases/)。
 
 ### Prism 的实现与 FLINT 对照实验
 
@@ -158,7 +160,7 @@ Polynomial-Integer-Factor/
   <a href="Paper/figures/prism-times.pdf"><img src="Report/figures/prism-times.png" width="1000" style="max-width: 100%; height: auto;" alt="默认 Prism 与 FLINT 的分组用时，单位为毫秒。左图为中位时间，右图为最慢 1% 的平均时间。等时线上方表示 Prism 用时较短。"></a>
 </p>
 
-两幅图各含 89 组数据。等时线上方表示 Prism 用时较短。逐例比较，179,424 个输入中有 [120 例](Report/data/losses.csv)默认 Prism 用时较长。实验衡量这批输入上两个完整实现的表现。[实验报告](Report/report-zh.html)与[交互数据](Report/index.html?lang=zh)还比较了两套 Prism 配置，并单列曾参与调校的 22 个固定样例。
+两幅图各含 89 组数据。等时线上方表示 Prism 用时较短。逐例比较，179,424 个输入中有 [120 例](Report/data/losses.csv)默认 Prism 用时较长。实验衡量这批输入上两个完整实现的表现。[实验报告](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/report-zh.html)与[交互数据](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/index.html?lang=zh)还比较了两套 Prism 配置，并单列曾参与调校的 22 个固定样例。
 
 ### 使用代码与核验数据
 

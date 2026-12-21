@@ -79,7 +79,7 @@ After inspecting the results, we excluded seven settings involving radical sums 
 
 With three-prime preprocessing, dense quartics had the same median time of 4.07 µs for Prism and FLINT. In 14 of the 89 settings the default library recorded no projection trials. The counter includes trace and power sum trials as well as dense projections. It omits the trace filter used in the preliminary search for small factors. It cannot tell us what fraction of calls used random weights.
 
-On shifted Swinnerton–Dyer polynomials of degree 256, the default library used a test for radical sums and had a median time of 0.738 ms. With three-prime preprocessing each of the 2,016 calls recorded one trial and two lattice reductions. The median time was 28.91 ms, compared with 792.43 ms for FLINT. The three ratios with that option were 27.41, 30.92 and 31.71. Several parts of the implementation change together.
+On shifted Swinnerton–Dyer polynomials of degree 256, the default library used a test for radical sums. It called FLINT to factor a degree-eight auxiliary polynomial, checked independence of the square classes and reconstructed the conjugate polynomial. The median time of 0.738 ms includes the auxiliary factorization. With three-prime preprocessing each of the 2,016 calls recorded one trial and two lattice reductions. The median time was 28.91 ms, compared with 792.43 ms for FLINT. The three ratios with that option were 27.41, 30.92 and 31.71. Several parts of the implementation change together.
 
 ### Settings with the longest FLINT times
 
@@ -213,7 +213,7 @@ Prism 以 [Algorithm 1](../Paper/algorithms/01-single.tex) 的单投影与精确
 
 保留三素数前处理时，稠密四次多项式的中位时间与 FLINT 相同，均为 4.07 微秒。默认设置在 14 组中完全没有记录到投影试验。试验计数包括迹、幂和及稠密投影，不含小因子初筛时的迹检验。它不能单独统计采用随机权重的比例。
 
-以平移后的 256 次 Swinnerton–Dyer 多项式为例，默认设置直接使用根式和判据，中位时间为 0.738 ms。保留三素数前处理时，2,016 次调用均记录了一次试验和两次格约化，中位时间为 28.91 ms，同轮 FLINT 为 792.43 ms。后一个设置的三项加速比为 27.41、30.92 和 31.71 倍。这个比较说明保留三素数前处理时仍有收益，无法将完整收益归给某一步。
+以平移后的 256 次 Swinnerton–Dyer 多项式为例，默认配置用根式和判据。Prism 调用 FLINT 分解一个八次辅助多项式，再检验平方类的独立性，并用共轭根重建多项式。中位时间 0.738 ms 包括这次辅助分解。保留三素数前处理时，2,016 次调用均记录了一次试验和两次格约化，中位时间为 28.91 ms，同轮 FLINT 为 792.43 ms。后一个设置的三项加速比为 27.41、30.92 和 31.71 倍。这个比较说明保留三素数前处理时仍有收益，无法将完整收益归给某一步。
 
 ### FLINT 耗时最长的输入
 

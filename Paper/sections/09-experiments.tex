@@ -9,7 +9,9 @@ depend on the polynomial and its modular factors.
 
 \begin{enumerate}
   \item \emph{Preprocessing.}
-    Prism handles content and multiplicities separately. It tests
+    Prism handles content and multiplicities separately. It calls
+    FLINT's factorization routine on inputs of degree at most three
+    and on some low-degree components. It tests
     for special structure, such as a power substitution exposed
     by a shift. When a substitution lowers the degree, Prism
     factors the smaller polynomial and checks for further
@@ -108,7 +110,9 @@ Each setting receives equal weight.
     \bottomrule
   \end{tabular}
   \caption{Medians of the ratios of FLINT time to Prism time across
-    settings, with 2,016 inputs per setting. The restricted set omits
+    settings, with 2,016 inputs per setting. Each method averages
+    its own slowest 101 and 21 calls for the two tails.
+    The restricted set omits
     radical sums, their products and prescribed modular factorizations.}
   \label{tab:prism-ratios}
 \end{table}
@@ -179,7 +183,9 @@ on one core.
   \end{tabular}
   \caption{Wall times of FLINT and default Prism in milliseconds
     for selected settings. Bold type marks the smaller time in each
-    pair. The column for $H$ gives the median coefficient length.
+    pair. The two tail columns for each method give the means of
+    its slowest 101 and 21 calls. The column for $H$ gives the
+    median coefficient length.
     Each product of quadratics has factors with
     negative discriminant. In the modular example the polynomial
     splits into 48 distinct irreducible quadratics modulo
@@ -197,7 +203,10 @@ not isolate the effect of a dense random projection.
 For example, on products of 128 quadratics neither Prism option
 recorded a trial. On shifted Swinnerton--Dyer polynomials of
 degree 256 the default implementation tested for sums of square
-roots. Its median time was $0.738$ ms. With the three-prime
+roots. Prism called FLINT to factor an auxiliary polynomial of
+degree eight, checked independence of the square classes and
+reconstructed the polynomial from its conjugates. The median of
+$0.738$ ms includes this auxiliary factorization. With the three-prime
 option each of the 2,016 calls recorded one trial and two
 lattice reductions. The median time was then $28.91$ ms.
 
@@ -209,6 +218,8 @@ lattice reductions. The median time was then $28.91$ ms.
   \caption{Default Prism and FLINT on generated inputs.
     Panel (a) counts settings for which the ratio of FLINT time
     to Prism time is at least $s$ for the indicated statistic.
+    The tail means use each method's slowest 101 and 21 calls
+    per setting.
     In panel (b) each point represents an input on which Prism took
     longer. The abscissa gives the difference in microseconds and
     the ordinate gives the difference as a percentage of the FLINT

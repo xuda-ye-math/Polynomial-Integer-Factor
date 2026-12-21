@@ -24,6 +24,12 @@ at the common modulus put
 For $I=\varnothing$ take $\eta=0$. Let $V'$ be the rational span
 of the rows retained by Proposition~\ref{prop:rows} for $\theta,\eta$.
 
+\input{algorithms/02-double}
+
+In Algorithm~\ref{alg:double} a break leaves $s>0$ and starts
+a new trial. Both a break and a failed certification discard all
+trial data. We retain the preparation and the tree at $P$.
+
 \begin{lemma}\label{lem:retention}
 For every draw, $W\subseteq V'$. Conditional on the choices through
 selection, the expected bit cost of constructing $\eta$ is
@@ -77,12 +83,7 @@ operations in all. Lemma~\ref{lem:projection} computes the pairings
 with the $D_i$ from the common tree in the same bound.
 \end{proof}
 
-\input{algorithms/02-double}
 \FloatBarrier
-
-In Algorithm~\ref{alg:double} a break leaves $s>0$ and starts
-a new trial. Both a break and a failed certification discard all
-trial data. We retain the preparation and the tree at $P$.
 
 \subsection{Simultaneous congruences}
 % PP stages.md#stages::lem::records
@@ -96,15 +97,13 @@ $\theta$. Condition on all choices up to and including the selection
 of $I$. Except with probability at most $5(2R+1)^r/J$, for every
 retained row $z$ there are an integer $c\ne 0$ and a polynomial
 $A\in\mathbb Z[X]$ of degree below $n$ such that $v=cz$ satisfies
-\begin{equation}\label{eq:congruences}
+\begin{gather}
   A\equiv\sum_j v_jD_j\pmod P,\qquad
-  R_i(A)=v_i R_i(f')\quad(i\in I),
-\end{equation}
-and
-\begin{equation}\label{eq:multiple-bounds}
+  R_i(A)=v_i R_i(f')\quad(i\in I),\label{eq:congruences}\\
+  \label{eq:multiple-bounds}
   \|v\|_\infty\Le 2^{72r^2},\qquad
   \|A\|_\infty\Le 2^{10d+540r^2+H}.
-\end{equation}
+\end{gather}
 \end{lemma}
 
 \begin{proof}

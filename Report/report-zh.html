@@ -16,12 +16,12 @@
 <header>
  <div class="top">
   <a class="signature" href="../index-zh.html"><img src="../assets/icon.svg" alt="" width="26" height="26">项目主页</a>
-  <div class="right"><a href="../Paper/main.pdf#page=43">论文第 9 节 ↗</a><a id="lang" href="report.html" lang="en">English</a></div>
+  <div class="right"><a href="../Paper/main.pdf#page=44">论文第 9 节 ↗</a><a id="lang" href="report.html" lang="en">English</a></div>
  </div>
  <div class="report-title">
  <p class="eyebrow">实验报告 &nbsp; / &nbsp; Xuda Ye</p>
  <h1>Prism 与 FLINT 的整系数多项式分解性能</h1>
- <div class="actions"><a class="primary" href="index.html?lang=zh">逐组比较数据 →</a><a href="data/installed.csv" download>时间统计表 · CSV ↓</a><a href="../Codes/Benchmarks/REPRODUCING.md#中文">复核方法</a><a href="../Codes/releases/Prism-report.zip" download>下载报告 ↓</a></div>
+ <div class="actions"><a class="primary" href="index.html?lang=zh">逐组比较数据 →</a></div>
  </div>
 </header>
 <main><p>本报告比较当前安装版 Prism 和 FLINT 3.6.0。主实验包含 89 组、179,424 个多项式。在每组内，Prism 默认设置的中位时间、最慢 5% 和最慢 1% 的平均时间均较短。逐个输入比较，有 120 例 Prism 用时更长。</p>
@@ -82,7 +82,7 @@
 </div>
 
 <p>保留三素数前处理时，稠密四次多项式的中位时间与 FLINT 相同，均为 4.07 微秒。默认设置在 14 组中完全没有记录到投影试验。试验计数包括迹、幂和及稠密投影，不含小因子初筛时的迹检验。它不能单独统计采用随机权重的比例。</p>
-<p>以平移后的 256 次 Swinnerton–Dyer 多项式为例，默认设置直接使用根式和判据，中位时间为 0.738 ms。保留三素数前处理时，2,016 次调用均记录了一次试验和两次格约化，中位时间为 28.91 ms，同轮 FLINT 为 792.43 ms。后一个设置的三项加速比为 27.41、30.92 和 31.71 倍。这个比较说明保留三素数前处理时仍有收益，无法将完整收益归给某一步。</p>
+<p>以平移后的 256 次 Swinnerton–Dyer 多项式为例，默认配置用根式和判据。Prism 调用 FLINT 分解一个八次辅助多项式，再检验平方类的独立性，并用共轭根重建多项式。中位时间 0.738 ms 包括这次辅助分解。保留三素数前处理时，2,016 次调用均记录了一次试验和两次格约化，中位时间为 28.91 ms，同轮 FLINT 为 792.43 ms。后一个设置的三项加速比为 27.41、30.92 和 31.71 倍。这个比较说明保留三素数前处理时仍有收益，无法将完整收益归给某一步。</p>
 <h2 id="longest">FLINT 耗时最长的输入</h2>
 <p>在 89 组安装库试验中，按 FLINT 中位时间从高到低取前七组。每种方法的时间单位都是毫秒。<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> 取组内中位数。三素数列是 Prism 保留 FLINT 三素数前处理时的中位时间。末列用 FLINT 最慢 1% 的平均时间除以默认 Prism 最慢 1% 的平均时间。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="结果表格">
@@ -122,6 +122,6 @@
 <p>在 AMD Ryzen 9 9950X3D 上使用 GCC 16.2.1 编译，开启 <code>-O3 -march=native</code>。三种方法共用 FLINT 3.6.0 静态库、GMP 6.3.0 和 MPFR 4.2.2，原版直接调用 <code>fmpz_poly_factor</code>。每次只用一个线程，配对方法在同一物理核上轮换。每个成功输出都对照带符号内容、因子和重数并精确乘回。每组按输入来源有放回地配对重抽 2,000 次，保留同一输入上三种方法的计时，每次重算全部统计量。来源标识在组内各不相同。逐组数据表给出逐项 95% 百分位区间。取三个加速比各自的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.05</mn><mi mathvariant="normal">/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">0.05/3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0.05/3</span></span></span></span> 分位数，再取三者中的最小值，作为组内三项的联合下限估计。每组的区间只针对该组，未对跨组比较进行校正，也未单独建模同一物理核上连续调用的相关性。</p>
 <p>Prism 是以 Algorithm 1 为基础的工程实现，部分输入可由预处理、次数判据或提前重建直接解决。Algorithm 2 的不等精度双投影和原型中的完整精度 Storjohann 约化未参与计时。主实验沿用开发时的生成规则，另外抽取种子。结果只描述给定合成分布在这台机器上的表现，不能推出对任意整系数多项式都更快。</p>
 </main>
-<footer><a href="../index-zh.html">← 项目主页</a><a href="REPORT.md#中文">Markdown</a><a href="#top">返回顶部 ↑</a></footer>
+<footer><a href="../index-zh.html">← 项目主页</a><a href="data/installed.csv" download>时间统计表 · CSV ↓</a><a href="../Codes/Benchmarks/REPRODUCING.md#中文">复核方法</a><a href="../Codes/releases/Prism-report.zip" download>下载报告 ↓</a><a href="REPORT.md#中文">Markdown</a><a href="#top">返回顶部 ↑</a></footer>
 </body>
 </html>

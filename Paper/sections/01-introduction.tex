@@ -141,7 +141,7 @@ van Hoeij et al.~\citep{HNH} (draft) & Monic, squarefree$^\dagger$
 van Hoeij~\citep{Hoeij} (2013) & Tutorial
   & $r^6+\mathrm{Poly}_{\Le 5}(d,H)$ & $d^6$ & Unspecified \\
 \midrule
-Appendix~A, degree test & Deterministic
+\hyperref[prop:deterministic]{Appendix~A, degree test} & Deterministic
   & $d^{\alpha-2}(d+H)^2$ & $d^\alpha$ & $d^{\alpha-2}H^2$ \\
 Theorem~\ref{thm:single}, one projection & Las Vegas
   & $r^\alpha+d^2(d+r^2+H)$ & $d^\alpha$ & $d^2H$ \\
@@ -156,8 +156,8 @@ with the primitive squarefree part and its local factors at a good
 prime of $O(\log(d+H))$ bits. The fourth assumes a primitive
 squarefree input and a good prime $p=\widetilde O(d(d+H))$.
 The first four bounds are deterministic under the stated assumptions.
-The dagger marks the two qualifications on the working draft
-described below. The last two bounds are expectations for a
+The dagger refers to the discussion of the working draft below.
+The last two bounds are expectations for a
 prescribed good prime. Average them over $p$ if the algorithm
 chooses it. Both rightmost columns use $r\Le d$. For $H\gg d$ the last
 column bounds only the part of the cost that depends on $H$.}\label{tab:costs}
@@ -207,7 +207,8 @@ draft \citep[pp.~1 and~16--17]{HNH} for monic squarefree inputs.
 It counts $k$ coefficients of logarithmic derivatives per lifting
 round. The calculation includes a term $drk(d+H)$ and gives the
 estimate in the table with the qualification ``barring $k=r^2$''.
-The draft also leaves open the bit cost of computing the bounds
+Even for $k=r^2$ this term is $dr^3(d+H)\Le d^2r^2(d+H)$
+since $r\Le d$. The draft leaves open the bit cost of computing the bounds
 on those coefficients by floating-point root finding.
 The $r^6$ estimate in \citet{HoeijAbstract} covers only the
 reduction step. In the full bound of \citet[slide~43]{Hoeij},
@@ -239,17 +240,14 @@ is $d^2$. In Theorem~\ref{thm:double} it is
 \end{equation*}
 The exponent on the right tends to one independently of $H$.
 
-The lower endpoint in \eqref{eq:exponent} comes from the arithmetic
-exponent of square matrix multiplication. Over $\mathbb C$,
-\citet[Theorem~1.1]{OpenAIUpper} obtained an upper bound of $9/4$
-by studying tensors for polynomial multiplication.
-The matching lower bound of \citet[Theorem~1.1]{OpenAIExact}
-holds over every field in the formal arithmetic circuit model.
-The arithmetic exponent is an infimum. Our parameter $\omega$
-specifies a bit bound for integer matrices, including setup.
-The construction of \citet{Pass} gives this bound for each fixed
-$\omega>9/4$. Appendix~B gives an explicit subpolynomial factor
-at the limiting exponent.
+The endpoint $9/4$ in \eqref{eq:exponent} is the arithmetic exponent
+of square matrix multiplication. \citet[Theorem~1.1]{OpenAIUpper}
+proved the upper bound over $\mathbb C$ using polynomial multiplication
+tensors. \citet[Theorem~1.1]{OpenAIExact} proved the matching lower
+bound for formal arithmetic circuits over every field.
+This exponent is an infimum. For integer bit costs we use
+\citet{Pass} for fixed $\omega>9/4$ and retain the explicit
+overhead of Appendix~B at $9/4$.
 
 \subsection{Recombination by projection}
 Consider the squarefree part of the input. In the method of
@@ -281,13 +279,9 @@ excess dimension limits the number of factors to select. The precision
 assigned to each selected factor varies inversely with its degree.
 Together these bounds control the total bit length of the lifts.
 
-Sections~2 and~3 give the local computations and the projection estimate.
-Section~4 proves Theorem~\ref{thm:single}. For the second algorithm,
-Section~5 selects the local factors and assigns their precisions.
-Sections~6 and~7 compute the required remainders and linear functionals.
+Sections~2--4 develop the local computations and projection estimate
+and prove Theorem~\ref{thm:single}. Section~5 selects factors and assigns
+precisions. Sections~6 and~7 compute remainders and linear functionals.
 Section~8 proves the dimension decrease and Theorem~\ref{thm:double}.
-Section~9 compares Prism, an implementation based on the
-single projection, with FLINT.
-Appendix~A compares the classical degree test and the use of classical
-reduction in the second algorithm. Appendix~B gives an explicit
-subpolynomial factor in the degree term for both algorithms.
+Section~9 compares Prism with FLINT. Appendix~A gives two
+comparisons with classical reduction.
