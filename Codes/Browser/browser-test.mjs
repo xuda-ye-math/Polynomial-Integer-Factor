@@ -1,0 +1,282 @@
+// With preview.py running, use a local Playwright install (see BUILD.md).
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { parse, product, families, fitDegree } from '../../Factor/polynomial.js';
+
+const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
+const home = new URL(process.argv[2] || 'http://127.0.0.1:8765/Polynomial-Integer-Factor/');
+const calculator = new URL('Factor/', home);
+const id = key => String(families.findIndex(f => f.key === key));
+const launch = process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {};
+const ready = async page => {
+  await page.waitForSelector('#result:not([hidden]), #message.failed');
+  assert.equal(await page.isVisible('#verified'), true, await page.textContent('#message'));
+};
+async function json(page) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+  const o = JSON.parse(await readFile(await download.path(), 'utf8'));
+  assert.equal(o.ring, 'Z[x]');
+  assert.equal(o.productVerified, true);
+  assert.equal(o.coefficientOrder, 'ascending');
+  assert.equal(o.coefficients.length, o.degree + 1);
+  assert.ok(o.coefficients.every(x => typeof x === 'string'));
+  return o;
+}
+async function geometry(page, first = false) {
+  const view = await page.evaluate(() => {
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    const expression = document.querySelector('#expression');
+    return {
+      stacked: box('.editor').bottom < box('.output').top,
+      aligned: Math.abs(box('.editor').width - box('.output').width) < 1,
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      clipped: expression.scrollWidth - expression.clientWidth,
+      below: box('#expression').bottom - innerHeight,
+      counts: document.querySelectorAll('.workspace>section').length,
+    };
+  });
+  const details = JSON.stringify(view);
+  assert.ok(view.stacked && view.aligned && view.counts === 2, details);
+  assert.ok(view.overflow < 2 && view.clipped < 2, details);
+  if (first) assert.ok(view.below < 2, details);
+}
+async function functional(engine) {
+  const browser = await engine.launch(engine === chromium ? launch : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 768 } });
+    page.setDefaultTimeout(9000);
+    const errors = [], unwanted = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', req => {
+      const url = new URL(req.url());
+      if (url.protocol === 'blob:' || url.protocol === 'data:') return;
+      if (url.origin !== home.origin || req.method() !== 'GET' || !['', '?lang=zh'].includes(url.search)) {
+        unwanted.push(req.url());
+      }
+    });
+    await page.goto(home.href);
+    await page.click('nav .calculator');
+    await ready(page);
+    assert.equal(page.url(), calculator.href);
+    await page.evaluate(() => document.fonts.ready);
+    await geometry(page, true);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await geometry(page, true);
+    await page.setViewportSize({ width: 1280, height: 768 });
+    const start = await json(page);
+    assert.equal(start.degree, 5);
+    assert.equal(start.factors.length, 3);
+    assert.equal(await page.locator('#expression .part').count(), 3);
+    assert.equal(await page.locator('#expression .part>sup').innerText(), '2');
+    assert.ok(await page.isHidden('#content'));
+    assert.equal(await page.locator('.output table').count(), 0);
+    await page.click('#language');
+    assert.equal(await page.getAttribute('html', 'lang'), 'zh-CN');
+    assert.equal(await page.innerText('#resultTitle'), '分解结果');
+    assert.deepEqual(await json(page), start);
+    await page.click('#language');
+    await page.click('#next');
+    await ready(page);
+    assert.equal((await json(page)).content, '-6');
+    await page.selectOption('#example', 'project');
+    await ready(page);
+    const quartic = await json(page);
+    assert.equal(quartic.factors.length, 2);
+    await page.click('input[value=dense]+span');
+    assert.equal(await page.inputValue('#input'), '[4, 0, 5, 0, 1]');
+    await page.selectOption('#order', 'descending');
+    assert.equal(await page.inputValue('#input'), '[1, 0, 5, 0, 4]');
+    assert.deepEqual(await json(page), quartic);
+    await page.fill('#input', '1, 0, 9007199254740994, 0, 9007199254740993');
+    assert.equal(await page.isHidden('#verified'), true);
+    await page.press('#input', 'Control+Enter');
+    await ready(page);
+    const big = await json(page);
+    assert.equal(big.coefficients[0], '9007199254740993');
+    assert.match(product(big), /9007199254740993/);
+    await page.click('input[value=sparse]+span');
+    assert.deepEqual(parse(await page.inputValue('#input'), 'sparse'), big.coefficients);
+    await page.click('#clear');
+    assert.equal(await page.inputValue('#input'), '');
+    for (const bad of ['0', 'x^4097', 'x^-3', '1/2*x', '<b>']) {
+      await page.fill('#input', bad);
+      assert.ok(await page.isVisible('#inputError'));
+      await page.click('#factor');
+      assert.ok(await page.isHidden('#result'));
+    }
+    await page.fill('#input', '6:1, 0:1');
+    await page.click('#factor');
+    await ready(page);
+    assert.equal((await json(page)).factors.length, 2);
+    await page.fill('#input', '-1234');
+    await page.click('#factor');
+    await ready(page);
+    assert.equal((await json(page)).content, '-1234');
+    await page.selectOption('#example', 'irreducible');
+    await ready(page);
+    assert.match(await page.innerText('#content'), /Irreducible/);
+    // Exercise the manual copy fallback even when clipboard permission is available.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.click('#copy');
+    assert.equal(await page.innerText('#fullText'), product(await json(page)));
+
+    await page.selectOption('#family', id('sd'));
+    assert.equal(await page.inputValue('#degree'), '8');
+    await page.press('#degree', 'ArrowUp');
+    assert.equal(await page.inputValue('#degree'), '16');
+    await page.press('#degree', 'ArrowDown');
+    assert.equal(await page.inputValue('#degree'), '8');
+    for (const [key, d, expected] of [['sd', 9, 8], ['sd', 12, 16], ['quad', 13, 14],
+      ['repeated', 13, 18], ['two', 5, 5]]) {
+      await page.selectOption('#family', id(key));
+      await page.fill('#seed', '4294967295');
+      await page.fill('#degree', String(d));
+      await page.click('#sample');
+      await ready(page);
+      assert.equal(await page.inputValue('#degree'), String(expected));
+      assert.equal(await page.textContent('#adjusted'), d === expected ? '' : 'd = ' + d + ' → ' + expected);
+      const drawn = await json(page);
+      assert.deepEqual(drawn.sample, { family: key, degree: expected, seed: 4294967295 });
+      assert.deepEqual(parse(await page.inputValue('#input'), 'sparse'), drawn.coefficients);
+      assert.equal(await page.locator('#expression .part').count(), drawn.factors.length);
+      await geometry(page);
+    }
+    const last = await page.inputValue('#input');
+    await page.fill('#seed', '4294967296');
+    await page.click('#sample');
+    assert.ok(await page.isVisible('#sampleError'));
+    await page.click('#language');
+    assert.match(await page.textContent('#sampleError'), /种子/);
+    await page.click('#language');
+    await page.click('#reuse');
+    assert.equal(await page.textContent('#sampleError'), '');
+    await page.press('#degree', 'Enter');
+    await ready(page);
+    assert.equal(await page.inputValue('#input'), last);
+    await page.selectOption('#family', id('linear'));
+    await page.fill('#degree', '96');
+    await page.click('#sample');
+    await ready(page);
+    assert.equal(await page.locator('#expression .part').count(), 96);
+    await page.click('#expand');
+    assert.equal(await page.getAttribute('#expand', 'aria-expanded'), 'true');
+    assert.ok(await page.evaluate(() => {
+      const el = document.querySelector('#expression');
+      return el.clientHeight >= el.scrollHeight - 1 && !el.innerText.includes('…');
+    }));
+    await geometry(page);
+    await page.click('#expand');
+    await page.fill('#input', 'x^2 + ' + '9'.repeat(500));
+    await page.click('#factor');
+    await ready(page);
+    await geometry(page);
+    assert.ok((await page.textContent('#expression')).includes('9'.repeat(500)));
+    await page.goto(new URL('index-zh.html', home).href);
+    await page.click('nav .calculator');
+    await ready(page);
+    assert.equal(await page.getAttribute('html', 'lang'), 'zh-CN');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await geometry(page, true);
+    assert.deepEqual(await json(page), start);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unwanted, []);
+    console.log(engine.name(), browser.version(), 'calculator, generators, layout and JSON passed');
+  } finally {
+    await browser.close();
+  }
+}
+for (const engine of [chromium, firefox, webkit]) await functional(engine);
+
+// Check the compact layout and failure recovery in a real worker.
+async function interaction() {
+  const browser = await chromium.launch(launch);
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(7000);
+    await page.goto(calculator.href);
+    await ready(page);
+    for (const lang of ['en', 'zh-CN']) {
+      if ((await page.getAttribute('html', 'lang')) !== lang) await page.click('#language');
+      await page.evaluate(() => document.fonts.ready);
+      for (const [width, height] of [[320, 640], [375, 720], [390, 844], [600, 800],
+        [731, 760], [768, 768], [960, 800], [1024, 768], [1280, 600], [1366, 768], [1920, 1080]]) {
+        await page.setViewportSize({ width, height });
+        await geometry(page, true);
+      }
+    }
+    await page.setViewportSize({ width: 375, height: 760 });
+    assert.ok(await page.isVisible('#options') && await page.isHidden('#seed'));
+    await page.click('#options');
+    await page.fill('#seed', '42');
+    await page.click('#options');
+    for (const [index, family] of families.entries()) {
+      await page.selectOption('#family', String(index));
+      await page.fill('#degree', '13');
+      await page.click('#sample');
+      await ready(page);
+      const d = fitDegree(family, 13);
+      assert.equal(await page.inputValue('#degree'), String(d));
+      const c = parse(await page.inputValue('#input'), 'sparse');
+      assert.equal(c.length - 1, d);
+      assert.match(await page.textContent('#reuse'), /42$/);
+      if (family.powers) {
+        const draw = await json(page);
+        assert.deepEqual(draw.sample, { family: family.key, seed: 42, degree: d });
+        assert.deepEqual(draw.coefficients, c);
+      }
+      await geometry(page);
+    }
+    await page.click('#reuse');
+    assert.equal(await page.inputValue('#seed'), '42');
+    assert.ok(await page.isVisible('#seed'));
+    await page.fill('#degree', '');
+    await page.click('#sample');
+    assert.ok(await page.isVisible('#sampleError'));
+    await page.fill('#degree', '7');
+    await page.press('#degree', 'Enter');
+    await ready(page);
+    assert.equal((await json(page)).degree, 8);
+    console.log('Both languages, phone through desktop layouts and ten mobile draws passed');
+
+    // Hold only the worker script, then stop the initial example before it runs.
+    const worker = '**/worker.js';
+    let paused;
+    const blocked = new Promise(resolve => { paused = resolve; });
+    await page.route(worker, route => paused(route));
+    await page.goto(calculator.href, { waitUntil: 'domcontentloaded' });
+    const route = await Promise.race([blocked, page.waitForTimeout(5000).then(() => null)]);
+    assert.ok(route, 'worker script was not requested');
+    await page.click('#stop');
+    await page.unroute(worker);
+    await route.abort().catch(() => {});
+    assert.match(await page.textContent('#message'), /Stopped/);
+    await page.fill('#input', 'x^3-1');
+    await page.click('#factor');
+    await ready(page);
+    assert.equal((await json(page)).degree, 3);
+    // Test a genuine load error and retry without refreshing the page.
+    const wasm = '**/prism.wasm';
+    await page.route(wasm, r => r.fulfill({ status: 404, body: 'missing module' }));
+    await page.reload();
+    await page.waitForSelector('#message.failed');
+    assert.match(await page.textContent('#message'), /could not load/);
+    await page.unroute(wasm);
+    await page.click('#factor');
+    await ready(page);
+    await page.fill('#input', 'x^12 - 1');
+    await page.evaluate(() => {
+      document.querySelector('#factor').click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    assert.match(await page.textContent('#message'), /Stopped/);
+    await page.fill('#input', 'x^6 + 1');
+    await page.click('#factor');
+    await ready(page);
+    assert.equal((await json(page)).degree, 6);
+    console.log('Stop, failed module download, retry and worker replacement passed');
+  } finally {
+    await browser.close();
+  }
+}
+await interaction();

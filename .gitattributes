@@ -2,6 +2,9 @@
 *.tar.gz binary
 *.zip binary
 *.pdf binary
+*.wasm binary
+Factor/prism.js linguist-generated=true
+Factor/chinese.css linguist-generated=true
 *.png binary
 *.svg -text
 *.csv -text

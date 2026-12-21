@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Factor univariate integer polynomials with Prism in your browser. Enter a polynomial or a dense coefficient list, or sample one of ten families.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Prism · Integer polynomial factorization</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="stylesheet" href="factor.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" id="brand"><img src="../assets/icon.svg" alt="" width="32" height="32">Prism</a>
+    <nav>
+      <a href="../" id="home" data-zh="项目主页">Project</a>
+      <a class="github" href="https://github.com/xuda-ye-math/Polynomial-Integer-Factor">GitHub <span aria-hidden="true">↗</span></a>
+      <a id="language" href="?lang=zh" lang="zh-CN" hreflang="zh-CN">中文</a>
+    </nav>
+  </header>
+  <main>
+    <div class="heading">
+      <div>
+        <h1 data-zh="整系数多项式分解">Factor an integer polynomial</h1>
+        <p data-zh="Prism 在浏览器中计算，输入的多项式留在本机。">Prism runs in your browser. Your polynomial stays on this device.</p>
+      </div>
+      <svg class="prism" viewBox="0 0 270 92" fill="none" aria-hidden="true">
+        <path stroke="#68818b" stroke-width="1.5" d="M5 48H98"/>
+        <path fill="#e7f3f1" d="M91 77l45-71 42 71z"/>
+        <path fill="#f6fbfa" d="M70 85l45-71 21-8-45 71z"/>
+        <path fill="#c3e5df" fill-opacity=".61" d="M115 14l42 71 21-8-42-71z"/>
+        <g stroke-width="1.6" stroke-linejoin="round">
+          <path stroke="#159b8f" d="M94 48l46-9 73-26h49"/>
+          <path stroke="#22717a" d="M94 48l48-2 71-11h49"/>
+          <path stroke="#cc792d" d="M94 48l52 5 67 6h49"/>
+          <path stroke="#a44d36" d="M94 48l56 12 63 20h49"/>
+        </g>
+        <g stroke="#2d6063" stroke-width="1.45" stroke-linejoin="round">
+          <path d="M70 85l45-71 42 71zM115 14l21-8 42 71-21 8M70 85l21-8"/>
+          <path opacity=".5" stroke-dasharray="3 4" d="M136 6L91 77h87"/>
+        </g>
+        <circle cx="5" cy="48" r="3" fill="#405d69"/>
+        <circle cx="262" cy="13" r="3" fill="#159b8f"/><circle cx="262" cy="35" r="3" fill="#22717a"/>
+        <circle cx="262" cy="59" r="3" fill="#cc792d"/><circle cx="262" cy="80" r="3" fill="#a44d36"/>
+      </svg>
+    </div>
+    <noscript>Enable JavaScript to use Prism. 请启用 JavaScript 以运行 Prism。</noscript>
+    <div class="workspace">
+      <section class="editor" aria-labelledby="inputTitle">
+        <div class="editor-head">
+          <h2 id="inputTitle" data-zh="输入多项式">Polynomial</h2>
+          <fieldset>
+            <legend class="sr" data-zh="输入格式">Input format</legend>
+            <label><input type="radio" name="mode" value="sparse" checked><span data-zh="稀疏">Sparse</span></label>
+            <label><input type="radio" name="mode" value="dense"><span data-zh="稠密">Dense</span></label>
+          </fieldset>
+          <div class="example-select">
+            <button id="next" class="text">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 7a7.4 7.4 0 1 0 0 6M17 2v5h-5"/></svg>
+              <span data-zh="换个示例">Next example</span>
+            </button>
+            <label class="picker">
+              <span class="sr" data-zh="选择示例">Choose example</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+              <select id="example">
+                <option value="" data-zh="选择示例">Choose example</option>
+                <option value="project" data-zh="项目主页的四次式">The project quartic</option>
+                <option value="repeated" data-zh="含重因子的五次式">Repeated root</option>
+                <option value="content" data-zh="负的整系数公因子">Negative content</option>
+                <option value="sparse" data-zh="稀疏高次式">Sparse high degree</option>
+                <option value="large" data-zh="大整数系数">Large coefficients</option>
+                <option value="irreducible" data-zh="不可约多项式">Irreducible</option>
+              </select>
+            </label>
+          </div>
+          <button id="clear" class="text">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V2h6v3M5 5l1 13h8l1-13M8.5 8v7m3-7v7"/></svg>
+            <span data-zh="清空">Clear</span>
+          </button>
+        </div>
+        <div class="entry">
+          <label for="input" class="sr" data-zh="待分解的多项式">Polynomial to factor</label>
+          <textarea id="input" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="syntax inputError" dir="ltr">x^5 - 2x^3 + 2x^2 - 3x + 2</textarea>
+          <div id="syntax">
+            <span id="sparseHelp" data-zh="可用 x^n 或「次数:系数」对。">Use x^n or exponent:coefficient pairs.</span>
+            <label id="denseHelp" hidden>
+              <span data-zh="系数顺序">Coefficient order</span>
+              <select id="order">
+                <option value="ascending" data-zh="常数项在前">Constant first</option>
+                <option value="descending" data-zh="最高次项在前">Highest degree first</option>
+              </select>
+            </label>
+          </div>
+          <p id="inputError" class="error" hidden></p>
+          <div id="preview" class="formula" dir="ltr"></div>
+          <div class="submit">
+            <button id="factor" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">
+              <span data-zh="分解">Factor</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+            </button>
+            <button id="stop" class="primary cancel" hidden><span class="square"></span><span data-zh="停止">Stop</span></button>
+          </div>
+          <span id="metrics" dir="ltr"></span>
+        </div>
+        <div class="generator">
+          <form id="generate" novalidate>
+            <h2 id="generatorTitle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" transform="rotate(12 12 12)"/><path stroke-width="3" d="M8.6 6.9h0m3.4 5.1h0m3.4 5.1h0"/></svg>
+              <span data-zh="随机算例">Random input</span>
+            </h2>
+            <label class="family"><span class="sr" data-zh="多项式类别">Family</span><select id="family" aria-describedby="sampleHint"></select></label>
+            <label class="degree"><span><span data-zh="次数">Degree</span> <i>d</i></span><input id="degree" type="number" inputmode="numeric" value="6" min="2" max="4096" step="1" required aria-describedby="degreeRule adjusted sampleError"></label>
+            <button type="button" id="options" class="text" aria-expanded="false" aria-controls="seedField sampleHint">
+              <span data-zh="种子与说明">Seed &amp; details</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+            </button>
+            <label class="seed" id="seedField"><span data-zh="种子">Seed</span><input id="seed" inputmode="numeric" type="text" autocomplete="off" placeholder="Random" aria-describedby="sampleError"></label>
+            <button type="submit" id="sample" class="secondary">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h2c5 0 7 10 12 10h2m-3-3 3 3-3 3M2 15h2c1.9 0 3-1.4 4-2.8M12 7.8C13 6.4 14 5 16 5h2m-3-3 3 3-3 3"/></svg>
+              <span data-zh="抽样并分解">Draw &amp; factor</span>
+            </button>
+          </form>
+          <div class="notes">
+            <div><span id="sampleHint"></span> <span id="degreeRule"></span></div>
+            <span id="adjusted" role="status" hidden></span>
+            <button id="reuse" class="text" hidden></button>
+          </div>
+          <p id="sampleError" class="error" role="alert" hidden></p>
+        </div>
+      </section>
+      <section class="output" aria-labelledby="resultTitle">
+        <div class="result-head">
+          <h2 id="resultTitle" data-zh="分解结果">Factorization</h2>
+          <div class="verified" id="verified" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/></svg>
+            <span data-zh="乘积验证通过">Product verified</span>
+            <span id="runtime"></span>
+          </div>
+          <div class="result-actions" id="actions" hidden>
+            <button id="copy" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></svg><span id="copyText" data-zh="复制">Copy</span></button>
+            <button id="save" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 12v5h14v-5"/></svg>JSON</button>
+          </div>
+        </div>
+        <div id="message" class="message"><span data-zh="正在载入 Prism…">Loading Prism…</span></div>
+        <div id="result" hidden>
+          <div id="expression" class="formula" dir="ltr"></div>
+          <button id="expand" class="text" aria-expanded="false" aria-controls="expression" hidden></button>
+          <details id="full" hidden>
+            <summary data-zh="纯文本表达式">Plain text expression</summary>
+            <pre id="fullText" dir="ltr" tabindex="0"></pre>
+          </details>
+          <div id="content" hidden></div>
+        </div>
+        <div id="announce" class="sr" role="status" aria-live="polite"></div>
+      </section>
+    </div>
+    <details class="guide">
+      <summary data-zh="输入格式、输出与计算限制">Input formats, output and limits</summary>
+      <div>
+        <h3 data-zh="稀疏输入">Sparse input</h3>
+        <p data-zh="同一个多项式可用以下三种方式输入。数对中次数在前，系数在后。相同次数的项会合并。">These inputs are equivalent. In each pair the exponent comes first. Terms with the same exponent are added.</p>
+        <code>x^4 + 5x^2 + 4</code> <code>4:1, 2:5, 0:4</code> <code>[[4,1],[2,5],[0,4]]</code>
+        <h3 data-zh="稠密输入">Dense input</h3>
+        <p data-zh="从常数项开始时，上例输入 [4, 0, 5, 0, 1]。每个次数都要写出系数，缺项补 0。可用空格、逗号或换行分隔。">With the constant first, enter [4, 0, 5, 0, 1]. Include zeros for missing powers. Spaces, commas and line breaks all work.</p>
+        <h3 data-zh="整数环上的精确结果">Exact results over the integers</h3>
+        <p data-zh="输出带符号的内容、首项为正的本原不可约因子和重数。内容作为一个整数保留。分解后用整数运算乘回原式。JSON 中的系数按次数升序保存为十进制字符串。">Prism returns the signed content as one integer, primitive irreducible factors with positive leading coefficients, and their multiplicities. It multiplies them back exactly. JSON lists coefficients as decimal strings, constant first.</p>
+        <p data-zh="d 表示次数。H 等于 1 加最大系数绝对值的以 2 为底的对数向上取整。耗时为本机一次调用的时间，含乘积验证，不含模块下载。">Here d denotes the degree. H is one plus the ceiling of the base-two logarithm of the largest absolute coefficient. Time covers a single local call including product verification, excluding download.</p>
+        <h3 data-zh="浏览器限制">Browser limits</h3>
+        <p data-zh="输入一个非零的一元整系数多项式。次数至多 4096，每个系数至多 8192 位十进制数字，输入上限为 262144 个字符。分解限时 30 秒。大算例可能超过浏览器的内存限制。">Enter a nonzero univariate polynomial with integer coefficients. The degree limit is 4096, with at most 8192 decimal digits per coefficient and 262144 input characters. Factorization stops after 30 seconds. Large examples can exceed the browser’s memory limit.</p>
+        <p data-zh="随机算例来自项目的 C++ 输入生成器。填入相同类别、次数和种子即可重现同一输入。留空种子，每次抽取新算例。">The C++ benchmark generators produce the random examples. Choose the same family, degree and seed to reproduce an input. Leave the seed blank for a fresh draw.</p>
+      </div>
+    </details>
+  </main>
+  <footer>
+    <span>Xuda Ye · Purdue University</span>
+    <a href="../Paper/main.pdf" data-zh="论文">Paper</a>
+    <a href="../Codes/Browser/bridge.cpp" data-zh="源码">Source</a>
+    <a id="credits" href="credits.html" data-zh="构建与许可">Build &amp; licenses</a>
+  </footer>
+</body>
+</html>

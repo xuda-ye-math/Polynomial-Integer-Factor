@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism · Build and licenses</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+  <link rel="stylesheet" href="factor.css">
+  <script>
+    if (new URLSearchParams(location.search).get('lang') === 'zh') {
+      document.documentElement.lang = 'zh-CN';
+      document.title = 'Prism · 构建与许可';
+    }
+  </script>
+  <style>
+    html[lang=en] [lang=zh-CN], html[lang=zh-CN] [lang=en] { display:none }
+    main { max-width:790px; margin:44px auto; line-height:1.7 }
+    h1 { margin-bottom:22px }
+    h2 { margin:32px 0 12px }
+    p { margin:12px 0 }
+    ul { padding-left:1.3em }
+    li { margin:8px 0 }
+    main a { text-decoration:underline; text-decoration-color:#7cb1a9 }
+    main a:hover { text-decoration-color:currentColor }
+    main code { font-size:.93em; padding:0 4px; margin:0; overflow-wrap:anywhere; max-width:100% }
+    @media(max-width:500px) { main { margin:28px auto } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./" lang="en"><img src="../assets/icon.svg" alt="" width="32" height="32">Prism</a>
+    <a class="brand" href="./?lang=zh" lang="zh-CN"><img src="../assets/icon.svg" alt="" width="32" height="32">Prism</a>
+    <nav lang="en"><a href="./">Calculator</a><a hreflang="zh-CN" href="?lang=zh">中文</a></nav>
+    <nav lang="zh-CN"><a href="./?lang=zh">返回计算器</a><a hreflang="en" href="credits.html">English</a></nav>
+  </header>
+  <main>
+    <h1 lang="en">Build and licenses</h1>
+    <h1 lang="zh-CN">构建与许可</h1>
+    <p lang="en">The calculator runs <a href="../Codes/Prism/include/prism.hpp">Prism</a> in a dedicated browser worker. It uses the same C++ factorization entry point and input generators as the native project. WebAssembly uses the scalar arithmetic path. The displayed time includes the exact product check and excludes the module download and sample generation.</p>
+    <p lang="zh-CN">计算器在独立的浏览器工作线程中运行 <a href="../Codes/Prism/include/prism.hpp">Prism</a>。分解入口和输入生成器与原生 C++ 项目相同。WebAssembly 采用标量运算，页面耗时包含精确的乘积验证，不含模块下载和抽样。</p>
+    <h2 lang="en">Build from source</h2>
+    <h2 lang="zh-CN">从源码构建</h2>
+    <p lang="en">The <a href="../Codes/Browser/BUILD.md">build guide</a> and <a href="../Codes/Browser/build.sh">build script</a> give the exact toolchain, source digests and commands to relink Prism with modified dependencies. See the <a href="../Codes/Browser/bridge.cpp">C++ interface</a>, <a href="worker.js">worker</a>, <a href="../Codes/Benchmarks/cases.cpp">generators</a> and <a href="../Codes/Benchmarks/cases.inc">base families</a>.</p>
+    <p lang="zh-CN"><a href="../Codes/Browser/BUILD.md">构建说明</a>和<a href="../Codes/Browser/build.sh">构建脚本</a>列出工具链版本、源码校验值及使用修改后的依赖库重新链接的方法。可以查看 <a href="../Codes/Browser/bridge.cpp">C++ 接口</a>、<a href="worker.js">工作线程</a>、<a href="../Codes/Benchmarks/cases.cpp">算例生成器</a>和<a href="../Codes/Benchmarks/cases.inc">基本算例类</a>。</p>
+    <h2 lang="en">Libraries in the WebAssembly module</h2>
+    <h2 lang="zh-CN">WebAssembly 模块中的依赖库</h2>
+    <p lang="en">These links download the source archives used for the static build.</p>
+    <p lang="zh-CN">以下链接可下载本次静态链接所用的源码包。</p>
+    <ul>
+      <li><a href="https://flintlib.org/download/flint-3.6.0.tar.gz">FLINT 3.6.0</a> · FLINT contributors</li>
+      <li><a href="https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz">GMP 6.3.0</a> · GNU MP</li>
+      <li><a href="https://www.mpfr.org/mpfr-4.2.2/mpfr-4.2.2.tar.xz">MPFR 4.2.2</a> · GNU MPFR</li>
+    </ul>
+    <p lang="en">The build uses these libraries under the <a href="../Codes/Prism/licenses/COPYING.LESSER">GNU LGPL v3</a> or later, with the incorporated <a href="../Codes/Prism/licenses/COPYING">GNU GPL v3</a> terms. The <a href="../Codes/Prism/NOTICE.md">Prism source notice</a> identifies the FLINT code adapted in the library. These components come without warranty.</p>
+    <p lang="zh-CN">构建采用上述依赖库的 <a href="../Codes/Prism/licenses/COPYING.LESSER">GNU LGPL 第 3 版</a>或更新版本及其纳入的 <a href="../Codes/Prism/licenses/COPYING">GNU GPL 第 3 版</a>条款。<a href="../Codes/Prism/NOTICE.md">Prism 源码说明</a>列出了库中改编自 FLINT 的代码。这些组件不提供担保。</p>
+    <p lang="en"><a href="../Codes/Browser/LICENSES.txt">Emscripten 7.0.5 and runtime notices</a> cover the compiler runtime. The <a href="chinese.css">Simplified Chinese font subset</a> comes from Noto Sans CJK SC under the SIL Open Font License 1.1.</p>
+    <p lang="zh-CN"><a href="../Codes/Browser/LICENSES.txt">Emscripten 7.0.5 与运行库声明</a>收录了编译器运行库条款。页面的<a href="chinese.css">简体中文字体子集</a>来自 Noto Sans CJK SC，采用 SIL Open Font License 1.1。</p>
+  </main>
+  <footer><span>Xuda Ye · Purdue University</span><a href="./" lang="en">Back to Prism</a><a href="./?lang=zh" lang="zh-CN">返回 Prism</a></footer>
+</body>
+</html>

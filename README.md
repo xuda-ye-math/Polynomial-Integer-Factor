@@ -47,8 +47,10 @@ Polynomial-Integer-Factor/
 │   └── appendices/           Deterministic comparison and matrix multiplication
 ├── Pseudo-Proofs/            Modular proofs, references and dependency graph
 │   └── dependencies.html     Self-contained offline proof reader
+├── Factor/                   Browser calculator and compiled WebAssembly module
 ├── Codes/
 │   ├── Prism/                Installable C++20 library, examples and tests
+│   ├── Browser/              C++ interface, WebAssembly build and browser tests
 │   ├── Benchmarks/           Input generators, timing client, checks and plots
 │   ├── versions/             Frozen C++ sources and per-file hashes for comparison
 │   └── releases/             Downloadable library, report, raw data and checksums
@@ -65,6 +67,8 @@ Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-
 ### Prism and the comparison with FLINT
 
 [Prism](Codes/Prism/README.md#english) uses the single-projection recombination of Algorithm 1 with early reconstruction, prime selection and exact checks. Some calls finish before any projection. The [implementation guide](Codes/IMPLEMENTATION.md#english) explains the differences. The two theorems apply to the algorithms in the paper. Prism does not implement Algorithm 2.
+
+[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from ten input families. The browser runs the C++ code locally and verifies the product. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
 
 [Section 9](Paper/sections/09-experiments.tex) compares Prism and FLINT 3.6.0 on one machine. Each of 89 settings used in development supplied 2,016 inputs with fresh seeds. We timed one call per method and input. The default Prism median was lower in every setting. The median across settings of the FLINT-to-Prism time ratio was **12.86×** for the median and **10.42×** for each of the two tail means (slowest 5% and 1%).
 
@@ -135,8 +139,10 @@ Polynomial-Integer-Factor/
 │   └── appendices/           确定性算法比较与矩阵乘法
 ├── Pseudo-Proofs/            模块化证明、参考文献和依赖图
 │   └── dependencies.html     可独立离线使用的证明阅读器
+├── Factor/                   浏览器分解工具及编译好的 WebAssembly 模块
 ├── Codes/
 │   ├── Prism/                可独立安装的 C++20 库、示例和测试
+│   ├── Browser/              C++ 接口、WebAssembly 构建脚本和浏览器测试
 │   ├── Benchmarks/           输入生成器、计时、数据核验和绘图程序
 │   ├── versions/             用于版本校对的 C++ 源码快照及逐文件摘要
 │   └── releases/             独立源码包、报告包、原始计时包和校验和
@@ -153,6 +159,8 @@ Polynomial-Integer-Factor/
 ### Prism 的实现与 FLINT 对照实验
 
 [Prism](Codes/Prism/README.md#中文) 采用算法 1 的单投影重组，并加入提前重建、素数选择和精确检验。部分输入可在投影之前完成分解。具体差异见[实现说明](Codes/IMPLEMENTATION.md#中文)。两条定理分别分析论文中的算法原型。Prism 没有实现算法 2。
+
+[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从十类算例中随机抽取。浏览器在本机运行 C++ 代码并验证乘积。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。网页计时与下文的原生程序实验分别记录。
 
 [第 9 节](Paper/sections/09-experiments.tex) 在同一台机器上比较 Prism 与 FLINT 3.6.0。主实验沿用开发阶段的 89 组参数，每组用新种子生成 2,016 个输入。每种方法对同一输入计时一次。默认 Prism 的中位时间在 89 组中都较短。先逐组计算 FLINT 与 Prism 对应统计量之比，再对各组等权取中位数，中位时间得到 **12.86 倍**，最慢 5% 和最慢 1% 的平均时间均得到 **10.42 倍**。
 
