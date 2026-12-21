@@ -86,9 +86,13 @@ for file in "$core"/src/{prototype,rows,wordlift,classical}.cpp \
             "$core"/large/{kernel,finite,widelift,fastrows,digits,structure,api}.cpp \
             "$core/generated/largeinterface.cpp" "$bench/cases.cpp" "$here/bridge.cpp"; do
     obj=obj/$(basename "${file%.cpp}").o
-    # Vectorize the byte operations in the small-prime elimination loops.
     simd=()
-    if [[ "$file" == "$core/large/finite.cpp" ]]; then simd=(-msimd128); fi
+    if [[ "$file" == "$core/large/finite.cpp" ]]; then
+        # Row updates process multiples of 64 bytes. Group four 16-byte
+        # vectors together and limit loop expansion to two copies.
+        simd=(-msimd128 -include "$here/finite-wasm.hpp"
+              -mllvm -force-vector-interleave=4 -mllvm -unroll-count=2)
+    fi
     em++ "${simd[@]}" "${flags[@]}" -std=c++20 -fwasm-exceptions -c "$file" -o "$obj"
     objects+=("$obj")
 done

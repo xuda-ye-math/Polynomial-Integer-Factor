@@ -143,4 +143,14 @@ for (const [index, family] of families.entries()) {
   }
 }
 assert.equal(sample(families.length, 4, 1).error, 'family');
+
+// Exercise packed finite-field elimination and the scalar tails on both
+// sides of several 64-byte boundaries. Check every coefficient independently.
+const two = families.findIndex(f => f.key === 'two');
+for (const d of [63, 64, 65, 127, 128, 129, 255, 256, 257, 1025]) {
+  const c = sample(two, d, d).coefficients;
+  const { factors } = check(c, d);
+  const degrees = factors.flatMap(f => Array(f.multiplicity).fill(f.coefficients.length - 1));
+  assert.deepEqual(degrees.sort((a, b) => a - b), [Math.floor(d / 2), Math.ceil(d / 2)]);
+}
 console.log('Input forms, degree rules, Wasm factorization and all ten generators passed.');

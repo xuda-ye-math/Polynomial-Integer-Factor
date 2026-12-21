@@ -45,6 +45,8 @@ node Codes/Browser/test.mjs
 
 Prism requires a 64-bit `long` and 64-bit FLINT limbs. Emscripten 7.0.5 preserves that interface with `-m64` and lowers memory addresses to 32 bits at link time with `-sMEMORY64=2`. The pinned compiler warns that this link mode is deprecated. Recheck both the ABI and the browser tests before updating the toolchain. The compiler uses WebAssembly SIMD for the byte operations in [finite-field elimination](../Prism/core/large/finite.cpp). The digit kernel stays scalar. The module runs in one worker with 32 MiB of initial linear memory and a 512 MiB growth limit.
 
+Only the browser build of `finite.cpp` includes [finite-wasm.hpp](finite-wasm.hpp). It keeps the row update in a separate function so the browser can optimize it during the first elimination. Four SIMD vectors cover a 64-byte block. The build script pins the interleave and unroll settings for Emscripten 7.0.5. When changing compilers, compare first and repeated calls in ordinary browser releases as well as running the automated tests.
+
 The default dependency cache is `build/browser/prefix`. Use absolute paths without spaces. Choose a new `PRISM_BUILD` for a clean dependency build. To relink with modified Emscripten libraries, set `PRISM_PREFIX` to a compatible installation containing `include/` and `lib/{libflint,libmpfr,libgmp}.a`. This skips dependency downloads and recompiles the application. For example, after the first build run
 
 ```sh
@@ -94,5 +96,7 @@ Only the generator adjusts the degree. The `sd` family uses the nearest power of
 按上文 [Rebuild the module](#rebuild-the-module) 的命令安装指定版本的 Emscripten。构建脚本核对三个依赖源码包的 SHA-256 摘要，在 `build/browser/` 中交叉编译，只向 `Factor/` 写入 `prism.js` 和 `prism.wasm`。更新时须同时替换两者。使用修改后的静态库时，指定 `PRISM_PREFIX` 为兼容的头文件和库的安装目录。`PRISM_BUILD` 可另选构建目录，`PRISM_TARGET` 可另选输出目录。
 
 Prism 使用 64 位的 `long` 和 FLINT 数据字。Emscripten 7.0.5 的 `-m64` 保留这一接口，链接时由 `-sMEMORY64=2` 将内存地址降为 32 位。该链接选项已被编译器标记为弃用，升级时需要复查接口和浏览器兼容性。浏览器需要支持 WebAssembly SIMD 和异常处理。[有限域消元](../Prism/core/large/finite.cpp)中的字节运算使用 SIMD，数位运算内核保留标量实现。模块使用一个工作线程，初始线性内存为 32 MiB，最多增长至 512 MiB。依赖来源和条款见[构建与许可](../../Factor/credits.html?lang=zh)。
+
+只在浏览器版编译 `finite.cpp` 时引入 [finite-wasm.hpp](finite-wasm.hpp)。行更新保留为独立函数，使浏览器在第一次消元时就有机会优化它。四个 SIMD 向量覆盖一个 64 字节块。构建脚本针对 Emscripten 7.0.5 固定了交错和循环展开参数。更换编译器时，除运行自动化测试外，还应在浏览器正式版中分别比较首次和重复运行的耗时。
 
 执行 `node Codes/Browser/test.mjs` 即可检查解析、次数调整、十类生成器和实际模块，并用独立的整数乘法核验分解。按 [Preview and test](#preview-and-test) 的命令安装 Playwright，保持预览服务运行，在另一个终端测试 Chromium、Firefox 和 WebKit。
