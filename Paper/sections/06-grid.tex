@@ -5,8 +5,11 @@ $0,\ldots,N-1$ in a suitable radix. This turns the list into the
 coefficients of a polynomial in several variables. We need both
 evaluation at many points and its transpose. We use the multimodular
 approach of \citet[Corollary~4.5 and Section~7]{KU} and adapt the
-evaluation method of \citet[Theorems~4.5 and~4.7]{BGGKU}. We allow
-the number of variables to grow and the points to coincide.
+evaluation method of \citet[Theorems~4.5 and~4.7]{BGGKU}.
+\citet[Theorem~5.3]{Mohapatra} gives a transposed evaluation algorithm
+over finite fields by transposing the steps of this method. We track
+the dependence on the number of variables and the degree in both
+directions, allowing the points to coincide.
 
 In this section and the next let $N\Ge 2$ and
 $Y\Ge\lceil\log(2N)\rceil$ be integers. The logarithmic factors in

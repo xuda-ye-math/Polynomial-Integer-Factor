@@ -210,6 +210,7 @@ Indeed an irreducible polynomial divides $X^{p^j}-X$ exactly when
 its degree divides $j$, and all smaller degrees have been removed.
 We know $r$ by summing $\deg(a_j)/j$.
 
+We use the trace splitting of \citet[Algorithm~3.6]{GS}.
 In each round, for each nonconstant $a_j$, draw a fresh uniform
 $u$ modulo $a_j$ and compute
 \begin{equation*}
@@ -316,8 +317,11 @@ block. The block indicators form a basis of $W$.
 
 % PP local.md#local::lem::identities
 Write $T\equiv 0\bmod(P,F_i(P))$ when the reduction of $T$ modulo
-$P$ is divisible by $F_i(P)$. The following divisibility holds even
-when the powers used within one block differ.
+$P$ is divisible by $F_i(P)$. In \citet[(2.14) and Section~3.3]{LLL}
+the degree of one local factor multiplies the lifting precision in
+the resultant bound. For several factors at a common precision,
+\citet[Section~3.2]{BHKS} add their degrees. We allow the powers
+within one block to differ.
 
 \begin{lemma}\label{lem:resultant}
 Let $I$ be a subset of the block of $g$. For each $i\in I$ let $P_i$
@@ -345,6 +349,11 @@ norm formula for a monic polynomial. Taking $p$-adic valuations proves
 
 \subsection{Exact certification}
 % PP local.md#local::def::candidate
+We use the containment criterion of \citet[Lemma~2.8]{Hoeij2002}
+and \citet[Lemmas~3.3 and~3.4]{BHKS}. For grouping by equal
+columns followed by trial division, see \citet[Section~3.6]{HHN}.
+Here we bound the cost of a product test even on rejected groups.
+
 Suppose we have rows spanning a rational space $V$ containing $W$.
 Group the indices by equality of the columns of this list of rows.
 Two columns agree precisely when the corresponding coordinates agree

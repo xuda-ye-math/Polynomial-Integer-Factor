@@ -32,7 +32,9 @@ $D_i$ vanish.
 Differentiating \eqref{eq:block} and multiplying by $f/g$ gives the
 block identity.
 
-Over $\mathbb C$, the polynomial $fg'/g$ is the sum of $f/(X-\xi)$ over
+The coefficient estimate is the radius-one case of the bound in
+\citet[Section~3.4]{HHN}. Over $\mathbb C$, the polynomial $fg'/g$
+is the sum of $f/(X-\xi)$ over
 the roots $\xi$ of $g$. Each quotient has coefficient norm at most
 $n\|f\|_\infty$. Indeed, if $|\xi|\Le1$, synthetic division from the
 leading end adds at most $\|f\|_\infty$ to the bound at each step.
@@ -303,7 +305,10 @@ These rows suffice to express $v$, as claimed.
 % PP projection.md#projection::def::extraction
 % PP projection.md#projection::prop::short_rows
 % PP projection.md#projection::cor::long_columns
-The same calculation works for one or two columns. Let $a\in\{1,2\}$.
+As \citet[Section~5.3]{BHKS} observe in their comparison with
+\citet{Schonhage}, the number of appended columns affects the bound
+on the prefix Gram determinants. We use one or two columns.
+Let $a\in\{1,2\}$.
 Given $a$ columns with entries in $\mathbb Q/\mathbb Z$, round each
 column $x$ entrywise to $\lfloor Sx+1/2\rfloor\bmod S$.
 Write $A$ for the resulting $r$ by $a$ matrix in least nonnegative

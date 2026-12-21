@@ -14,6 +14,11 @@ irreducible factors with positive leading coefficient, and their
 multiplicities. We return the content as one integer.
 Constant and linear inputs take $\widetilde O(H)$ bit operations.
 
+For fixed $d$, quasilinear dependence on $H$ already follows from
+\citet{HN}. Our two algorithms keep the degree term below $d^6$.
+Up to logarithmic factors, the second has a coefficient of $H$ of
+order $d^{1+o(1)}$ uniformly in the number of local factors.
+
 We count bit operations, including the generation of independent fair
 bits, all failed trials and the writing of the output. A Las Vegas
 algorithm terminates almost surely and gives a correct answer whenever
@@ -188,8 +193,9 @@ Hadamard's bound then gives $O(d(d+H+\log p))=O(d(d+H))$ bits
 for the resultant. The deterministic modular factorization
 in Appendix~A then costs $\widetilde O(d^4(d+H))$ bit operations,
 within the stated bound.
-At each lifting precision their algorithm treats
+At each lifting precision Algorithm~5.1 of \citet{BHKS} treats
 all coefficients of the logarithmic derivatives in one reduction.
+Their Section~5.4 also considers one coefficient at a time.
 
 The relation-finding subroutine used by \citet{Miller} assumes
 exact real arithmetic at unit cost.
@@ -201,6 +207,7 @@ The three estimates of van Hoeij and coauthors also depend on the
 number of factors at the chosen prime. For squarefree inputs the fast
 arithmetic table following Theorem~7
 of \citet[p.~11 of the author version]{HN} gives a term $d^2r^3H$.
+See also the journal version \citep{HNJournal}.
 The algorithm of \citet{HHN} limits the number of LLL switches to
 $O(r^3)$. The analysis cited there as reference~7 is a working
 draft \citep[pp.~1 and~16--17]{HNH} for monic squarefree inputs.
@@ -210,11 +217,22 @@ estimate in the table with the qualification ``barring $k=r^2$''.
 Even for $k=r^2$ this term is $dr^3(d+H)\Le d^2r^2(d+H)$
 since $r\Le d$. The draft leaves open the bit cost of computing the bounds
 on those coefficients by floating-point root finding.
+The draft also predicts a practical cost of
+$\widetilde O(r^6+(d+r^2)(d+H))$ based on the anticipated lifting
+precision and number of reductions. It gives no per-input
+expectation bound for this prediction.
+
 The $r^6$ estimate in \citet{HoeijAbstract} covers only the
 reduction step. In the full bound of \citet[slide~43]{Hoeij},
 $\mathrm{Poly}_{\Le 5}(d,H)$ denotes a polynomial of total degree
 at most five in $d,H$. It includes Hensel lifting and the construction of
 the reduction input. The slide does not specify its terms in $H$.
+
+Van Hoeij \citep[p.~14]{HoeijAbstract} conjectured that the algorithm of
+\citet{HHN} needs only $\widetilde O(d+H)$ bits of lifting precision.
+Our second algorithm allows individual precisions to exceed
+this bound. Its cost estimate controls the sum of the precisions
+weighted by the local degrees.
 
 For example, suppose $H=O(d)$ and a prescribed good prime gives
 $r\Le d^{1/3}$. Since $\alpha(\omega)\Le 11/2$, the last two rows
@@ -228,9 +246,9 @@ respectively, including preparation.
 The last column isolates the dependence on $H$. A term independent
 of $H$ may still dominate the total cost. For bounded $r$ the
 Zassenhaus estimate already gives a height term $\widetilde O(dH)$.
-Its multiplier grows exponentially with $r$. At fixed $d$ the estimate
-of \citet{HN} is already quasilinear in $H$. Substituting $r\Le d$
-gives a height term $d^5H$ in their estimate and $O(d^4H)$ in the qualified estimate of the draft.
+Its multiplier grows exponentially with $r$. Substituting $r\Le d$
+gives a height term $d^5H$ in \citet{HN} and $d^4H$ in the
+qualified estimate of the draft.
 The deterministic comparison in Appendix~A matches the degree
 exponent in Corollary~\ref{cor:degree-height} for $H=O(d)$ and has quadratic
 dependence on $H$. The multiplier of $H$ in Theorem~\ref{thm:single}
@@ -253,31 +271,43 @@ overhead of Appendix~B at $9/4$.
 Consider the squarefree part of the input. In the method of
 \citet{Hoeij2002}, each factor over $\mathbb Q$ is represented by a
 zero-one vector on the local factors. A lattice calculation restricts the
-possible vectors. \citet[Section~2.3]{Belabas} discusses van Hoeij's
-suggestion of taking random linear combinations of traces.
-Following \citet[Sections~3 and~5]{BHKS}, we multiply each local
-logarithmic derivative by the squarefree part. The sum for a rational
-factor then represents an integer polynomial whose coefficient bound
-is independent of the lifting precision.
+possible vectors. Van Hoeij proposed combining power sums with small
+random integer weights and discussed recovering the factor space in a
+single lattice reduction \citep[Section~2.3, items 2 and 3]{Hoeij2002}.
+\citet[Section~2.3]{Belabas} discusses this strategy. NTL first tries
+individual power sums and can then switch to random combinations
+\citep{NTL}. \citet[Section~6.4]{KEF} give a heuristic analysis of
+the tradeoff between the number of constraints and their precision.
+For bivariate polynomials, \citet[Sections~2.3 and~2.4]{Lecerf}
+uses random Toeplitz matrices to compress linear equations over a field
+and checks the reconstructed factors by multiplication.
 
-We apply the same random linear functional to the individual summands
-and append the rounded values as a single column to the identity matrix.
-The lattice calculation chooses its rows using this same column.
-We prove a simultaneous estimate over a fixed box
-of rows. With high probability, a small integer multiple of each
-surviving row gives a logarithmic derivative combination with small
-integer coefficients. At the uniform precision of the first
-algorithm, a resultant bound then excludes
-every surviving row that distinguishes two local factors
-of the same irreducible factor over $\mathbb Q$.
+We use the logarithmic derivatives of \citet[Sections~3 and~5]{BHKS}.
+After multiplication by the squarefree part, their sum over a true
+factor has integer coefficients bounded independently of the lifting
+precision. We apply one random linear functional to all the coefficient
+vectors and append the rounded values as one column to the identity
+matrix. The lattice reduction uses this column to select the rows,
+so a probability estimate for a single row fixed in advance would
+not suffice.
 
-After a failed test the first algorithm reuses the lifted factors
-and redraws the projection.
-The second retains one projection throughout a trial and draws a
-second projection on selected components. At each stage a bound on the
-excess dimension limits the number of factors to select. The precision
-assigned to each selected factor varies inversely with its degree.
-Together these bounds control the total bit length of the lifts.
+We prove a simultaneous bound over all integer rows in a prescribed
+box. With high probability, for every row in the box that passes the
+projected test, some small positive multiple of the corresponding
+combination has small centered coefficients. At the uniform precision of
+the first algorithm, a resultant bound then excludes every such row
+that separates local factors of the same rational irreducible factor.
+For each fixed preparation a trial succeeds with probability greater
+than $1/2$. Exact certification permits a fresh projection on the same
+lifts after a failed trial.
+
+The second algorithm keeps one projection throughout a trial and
+resamples a second on selected local factors. We bound the number
+selected in terms of the excess dimension of the current space over
+the true factor space. The precision assigned to each selected factor
+varies inversely with its degree. Each successful stage halves the
+upper bound on the excess dimension. This controls the
+total bit length of the lifts even when a few factors need high precision.
 
 Sections~2--4 develop the local computations and projection estimate
 and prove Theorem~\ref{thm:single}. Section~5 selects factors and assigns

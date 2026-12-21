@@ -100,6 +100,17 @@
   url       = {https://arxiv.org/abs/1002.0739}
 }
 
+@article{HNJournal,
+  author  = {van Hoeij, Mark and Novocin, Andrew},
+  title   = {Gradual sub-lattice reduction and a new complexity for factoring polynomials},
+  journal = {Algorithmica},
+  volume  = {63},
+  number  = {3},
+  pages   = {616--633},
+  year    = {2012},
+  doi     = {10.1007/s00453-011-9500-y}
+}
+
 @inproceedings{HHN,
   author    = {Hart, William and van Hoeij, Mark and Novocin, Andrew},
   title     = {Practical polynomial factoring in polynomial time},
@@ -137,6 +148,90 @@
   title        = {The complexity of factoring univariate polynomials over the rationals},
   howpublished = {\href{https://www.math.fsu.edu/~hoeij/papers/issac13/slides.pdf}{{ISSAC} tutorial slides}},
   year         = {2013}
+}
+
+@inproceedings{KEF,
+  author    = {Kirchner, Paul and Espitau, Thomas and Fouque, Pierre-Alain},
+  title     = {Towards faster polynomial-time lattice reduction},
+  booktitle = {Advances in Cryptology ({CRYPTO} 2021)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {12826},
+  pages     = {760--790},
+  publisher = {Springer},
+  year      = {2021},
+  doi       = {10.1007/978-3-030-84245-1_26}
+}
+
+@manual{NTL,
+  author = {Shoup, Victor},
+  title  = {{NTL}: A library for doing number theory},
+  year   = {2025},
+  note   = {Version 11.6.0, \href{https://github.com/libntl/ntl/blob/v11.6.0/src/ZZXFactoring.cpp\#L3186-L3211}{integer polynomial factorization}}
+}
+
+@article{Lecerf,
+  author  = {Lecerf, Gr{\'e}goire},
+  title   = {New recombination algorithms for bivariate polynomial factorization
+             based on {Hensel} lifting},
+  journal = {Applicable Algebra in Engineering, Communication and Computing},
+  volume  = {21},
+  number  = {2},
+  pages   = {151--176},
+  year    = {2010},
+  doi     = {10.1007/s00200-010-0121-5}
+}
+
+@article{Berlekamp,
+  author  = {Berlekamp, Elwyn R.},
+  title   = {Factoring polynomials over finite fields},
+  journal = {Bell System Technical Journal},
+  volume  = {46},
+  number  = {8},
+  pages   = {1853--1859},
+  year    = {1967},
+  doi     = {10.1002/j.1538-7305.1967.tb03174.x}
+}
+
+@article{GS,
+  author  = {von zur Gathen, Joachim and Shoup, Victor},
+  title   = {Computing {Frobenius} maps and factoring polynomials},
+  journal = {Computational Complexity},
+  volume  = {2},
+  number  = {3},
+  pages   = {187--224},
+  year    = {1992},
+  doi     = {10.1007/BF01272074}
+}
+
+@manual{FLINT,
+  key    = {{FLINT}},
+  author = {{The FLINT team}},
+  title  = {{FLINT}: {F}ast {L}ibrary for {N}umber {T}heory},
+  year   = {2026},
+  note   = {Version 3.6.0, \url{https://flintlib.org}}
+}
+
+@inproceedings{ASZ,
+  author    = {Abbott, John and Shoup, Victor and Zimmermann, Paul},
+  title     = {Factorization in {$\mathbb{Z}[x]$}: The searching phase},
+  booktitle = {Proceedings of the 2000 International Symposium on Symbolic
+               and Algebraic Computation},
+  pages     = {1--7},
+  publisher = {ACM},
+  year      = {2000},
+  doi       = {10.1145/345542.345560}
+}
+
+@inproceedings{Wang1983,
+  author    = {Wang, Paul S.},
+  title     = {Early detection of true factors in univariate polynomial factorization},
+  booktitle = {Computer Algebra ({EUROCAL} 1983)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {162},
+  pages     = {225--235},
+  publisher = {Springer},
+  year      = {1983},
+  doi       = {10.1007/3-540-12868-9_106}
 }
 
 @book{MCA,
@@ -187,6 +282,76 @@
   year   = {2022},
   note   = {arXiv:2205.00342},
   url    = {https://arxiv.org/abs/2205.00342}
+}
+
+@misc{Mohapatra,
+  author = {Mohapatra, Chandra Kanta},
+  title  = {Near-quadratic time multivariate polynomial interpolation},
+  year   = {2026},
+  note   = {arXiv:2610.30907v3},
+  url    = {https://arxiv.org/abs/2610.30907v3}
+}
+
+@article{Spiroids,
+  author  = {van der Hoeven, Joris and Lecerf, Gr{\'e}goire},
+  title   = {Fast modular composition using spiroids},
+  journal = {Journal of Complexity},
+  volume  = {96},
+  pages   = {102073},
+  year    = {2026},
+  doi     = {10.1016/j.jco.2026.102073}
+}
+
+@inproceedings{GH,
+  author    = {Ghosh, Sumanta and Harsha, Prahladh and Herdade, Sim{\~a}o
+               and Kumar, Mrinal and Saptharishi, Ramprasad},
+  title     = {Fast numerical multivariate multipoint evaluation},
+  booktitle = {64th Annual Symposium on Foundations of Computer Science},
+  pages     = {1426--1439},
+  publisher = {IEEE},
+  year      = {2023},
+  doi       = {10.1109/FOCS57990.2023.00088},
+  url       = {https://arxiv.org/abs/2304.01191}
+}
+
+@inproceedings{BLS,
+  author    = {Bostan, Alin and Lecerf, Gr{\'e}goire and Schost, {\'E}ric},
+  title     = {{Tellegen}'s principle into practice},
+  booktitle = {Proceedings of the 2003 International Symposium on Symbolic
+               and Algebraic Computation},
+  pages     = {37--44},
+  publisher = {ACM},
+  year      = {2003},
+  doi       = {10.1145/860854.860870}
+}
+
+@article{Bini,
+  author  = {Bini, Dario},
+  title   = {Relations between exact and approximate bilinear algorithms.
+             {Applications}},
+  journal = {Calcolo},
+  volume  = {17},
+  number  = {1},
+  pages   = {87--97},
+  year    = {1980},
+  doi     = {10.1007/BF02575865}
+}
+
+@misc{Lu,
+  author = {L{\"u}, Houxi},
+  title  = {Polynomial separation of a shared tensor leg and matrix
+            multiplication in arbitrary characteristic},
+  year   = {2026},
+  url    = {https://arxiv.org/abs/2610.18914}
+}
+
+@misc{Shpilka,
+  author = {Shpilka, Amir},
+  title  = {Exposition of {OpenAI}'s matrix multiplication in exponent {$9/4$}
+            (and an explicit algorithm)},
+  year   = {2026},
+  note   = {Electronic Colloquium on Computational Complexity, Report TR26-281},
+  url    = {https://eccc.weizmann.ac.il/report/2026/281/}
 }
 
 @book{CM,

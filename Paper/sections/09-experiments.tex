@@ -2,8 +2,10 @@
 
 \subsection{The Prism implementation}
 
-Prism is a C++20 library built on FLINT arithmetic. It uses the
-single projection of Algorithm~\ref{alg:single} for recombination.
+Prism is a C++20 library built on FLINT 3.6.0 \citep{FLINT}.
+Its front end adapts FLINT's factorization and Zassenhaus routines.
+For recombination Prism uses the single projection of
+Algorithm~\ref{alg:single}.
 A call can finish before reaching that step. The following choices
 depend on the polynomial and its modular factors.
 
@@ -21,10 +23,12 @@ depend on the polynomial and its modular factors.
     An irreducible reduction of unchanged degree certifies
     irreducibility of a primitive component. When a reduction
     has many factors, Prism may change the prime or intersect
-    the sets of possible factor degrees from several reductions.
+    the sets of possible factor degrees from several reductions
+    \citep[Section~3.3]{ASZ}.
 
   \item \emph{Lifting.}
-    Prism tries to recover small factors at low precision.
+    Prism tries to recover small factors at low precision, as in
+    the early detection method of \citet{Wang1983}.
     If the search fails, the next projection can reuse the
     lift when the component, prime and indexing of the local
     factors are unchanged.
@@ -62,9 +66,19 @@ optimization level 3 with native instruction selection.
 Each call used one thread on an AMD Ryzen 9 9950X3D. Distinct inputs
 could run concurrently on the 16 physical cores.
 
+For components that reach modular factorization, FLINT takes a
+reduction with the fewest factors among the first three squarefree
+reductions of full degree with nonzero constant term.
+When recombination is needed, the
+\href{https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz_poly_factor/factor.c#L102-L107}{version 3.6.0 cutoff}
+selects a pruned Zassenhaus search for at most eight local factors.
+For larger counts FLINT uses a variant of van Hoeij's method that
+adds coefficients of logarithmic derivatives one column at a time
+\citep[Section~3]{HHN}.
+
 We used 89 parameter settings for synthetic inputs.
 They include dense and sparse inputs, products with prescribed factors,
-polynomials with repeated factors, shifted Swinnerton--Dyer polynomials
+polynomials with repeated factors, shifted Swinnerton-Dyer polynomials
 and inputs constructed to split into distinct irreducible quadratics
 modulo each of three small primes.
 For each setting we generated 2,016 inputs with fresh seeds.
@@ -201,7 +215,7 @@ during the preliminary search for small factors. These counts do
 not isolate the effect of a dense random projection.
 
 For example, on products of 128 quadratics neither Prism option
-recorded a trial. On shifted Swinnerton--Dyer polynomials of
+recorded a trial. On shifted Swinnerton-Dyer polynomials of
 degree 256 the default implementation tested for sums of square
 roots. Prism called FLINT to factor an auxiliary polynomial of
 degree eight, checked independence of the square classes and
@@ -246,6 +260,7 @@ were $1.826$ ms for Prism and $0.724$ ms for FLINT.
 
 We also used the 22 fixed polynomials in the
 \href{https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz_poly_factor/profile/p-factor_hard.c}{FLINT 3.6.0 factorization benchmark}.
+They include the five optional hard cases.
 These polynomials had been used in tuning. We kept them separate
 from the generated inputs. Each call ran in a fresh process with one thread and a
 3 GiB address space limit. For 17 polynomials we made nine calls
@@ -253,7 +268,8 @@ per library with a limit of 60 seconds per call. For four others
 we made five calls per library with a limit of 120 seconds.
 Both libraries completed all these calls. Prism had the smaller
 median time on each of the 21 polynomials.
-On the remaining polynomial we called each library once. Prism
+On the remaining polynomial, the degree-$1{,}024$ Swinnerton-Dyer
+polynomial S10, we called each library once. Prism
 took $5.65$ ms and FLINT reached the 600-second limit. We omit
 a ratio for that observation.
 

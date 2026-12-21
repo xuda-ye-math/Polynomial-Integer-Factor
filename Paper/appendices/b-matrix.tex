@@ -1,10 +1,12 @@
 \section{An explicit bound for matrix multiplication}\label{sec:matrix}
 The block identity in \citet[Section~4.3]{Pass} depends on the
-chosen exponent above $9/4$. We give one algorithm for all sizes.
+chosen exponent above $9/4$. \citet[Theorem~1.2]{Shpilka}
+gives an explicit algorithm of exponent below $9/4+\epsilon$
+with base matrix size at most $2^{(1/\epsilon)^{O(1)}}$.
 For a related construction counting preprocessing steps and field
 operations in characteristic zero, see \citet[Section~5]{GBN}.
-Here we count bit operations on integers, including the construction
-of the linear maps. For $x\Ge 1$ put
+We give one algorithm for all sizes and count bit operations on
+integers, including the construction of the linear maps. For $x\Ge 1$ put
 \begin{equation}\label{eq:overhead}
   \Psi(x)=2^{12(\log x)^{3/4}\sqrt{\log\log(4x)}}.
 \end{equation}
@@ -155,8 +157,9 @@ in each map are at most $2s(N+1)+2N$.
 \end{lemma}
 
 \begin{proof}
-Adapt the interpolation of \citet[Lemma~3.4]{Pass} to the product
-grid $\{0,\ldots,w-1\}^b$. Index the groups by grid points $i$.
+We adapt the shared-input interpolation of \citet[Proposition~2.1]{Lu}
+and \citet[Lemma~3.4]{Pass} to the product grid $\{0,\ldots,w-1\}^b$.
+Index the groups by grid points $i$.
 Let $P_i$ denote the product of width $W/g$ in the original variable
 order of group $i$. Give the corresponding target of width $W$ its
 own left input $A_i$ and split its right input into blocks $B_{ij}$
@@ -320,9 +323,10 @@ $v^2$ satisfies it as well.
 
 \subsection{One interpolation for a tensor power}
 % PP matrix.md#matrix::lem::bit_cost
-We use a single parameter for all copies of the product in
-Lemma~\ref{lem:finite-product}. This lets us recover the constant
-term after taking the tensor power.
+We use the interpolation of \citet{Bini} in the form given by
+\citet[Lemma~2.4 and Appendix~A.3]{Pass}. A single parameter for all
+copies of the product in Lemma~\ref{lem:finite-product} lets us
+recover the constant term after taking the tensor power.
 
 \begin{lemma}\label{lem:tensor-cost}
 For all sufficiently large $c$ and every integer $1\Le h\Le v$,

@@ -25,7 +25,8 @@ give $G,f$ and a good prime $p$. The table has total bit length
 $\widetilde O(d(d+H))$. Simultaneous reductions, modular gcds and
 reconstruction cost $\widetilde O(d^2(d+H))$ bit operations.
 
-For the deterministic modular factorization, compute a basis of the
+For the modular factorization we use the deterministic algorithm of
+\citet{Berlekamp}. Compute a basis of the
 Frobenius fixed space in $\mathbb F_p[X]/(f)$. Successive powers
 of $X^p$ modulo $f$ give the columns of the Frobenius matrix.
 Computing the matrix and solving the linear system cost

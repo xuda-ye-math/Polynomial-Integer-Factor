@@ -12,6 +12,12 @@ linear functionals to the remainders of every monomial $X^k$
 with $0\Le k<N$. In both problems a single $K_i$ can be much larger
 than $Y$.
 
+\citet[Theorem~24]{Spiroids} obtain the factor
+$2^{5\sqrt{\log N}}$ for modular composition of degree $N$ over a
+single residue ring. Here the moduli vary with the divisors. We
+compute the remainders exactly and approximate the sum of their
+normalized linear functionals modulo one.
+
 % PP batch.md#batch::def::digits
 For $0\Le k<N$ write $k=\sum_{j=0}^{b-1}e_j B^j$. Replace $X^k$ in
 $T$ by $Z^e$ and fill unused positions with zeros to obtain
@@ -22,6 +28,11 @@ interpolation as in \citet[Section~4]{HL}. The number of auxiliary
 moduli for each $i$ will depend on $K_i$.
 
 \subsection{Two integer reconstructions}
+For exact multivariate evaluation over the integers by reduction
+to prime fields, see \citet[Theorem~4.1]{GH}.
+We track the dependence on the entry length separately for
+evaluation and its transpose.
+
 % PP batch.md#batch::lem::grid
 \begin{lemma}\label{lem:integer-grid}
 Suppose the points and polynomial coefficients in \eqref{eq:grid-maps}
@@ -215,6 +226,8 @@ All these costs fit in \eqref{eq:batch-cost} as $L\Le bB$.
 \subsection{The transposed map}
 
 % PP batch.md#batch::thm::transpose
+For transposed multipoint evaluation and interpolation over a common
+ring, see \citet[Sections~6.1--6.3]{BLS}.
 Given a vector $\xi_i$ of $m_i$ weights modulo $P_i$, define
 \begin{equation}\label{eq:functional}
   \mathcal L_i(T)=\frac{\langle\xi_i,R_i(T)\rangle}{P_i}\pmod 1.
