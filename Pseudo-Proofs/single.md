@@ -3,72 +3,108 @@ namespace: single
 imports:
   - model.md
   - local.md
+  - schedule.md
   - projection.md
+  - rank.md
 ---
 
 # One projection at uniform precision
 
-Throughout, use the local data<sup>[blocks](local.md#local::def::blocks)</sup> and the first projection<sup>[first](projection.md#projection::def::first)</sup>. For each choice of the good prime we analyze the work after preparation separately.
+Fix the good prime and the local factors<sup>[blocks](local.md#local::def::blocks)</sup>. The algorithm uses a single random column and one extraction per trial. The decreasing sequence of precisions below is used only to analyze that column.
 
 ---
 
-<a id="single::lem::separation"></a>`lem::separation` << [model::def::input](model.md#model::def::input), [local::def::blocks](local.md#local::def::blocks), [local::def::derivatives](local.md#local::def::derivatives), [projection::def::scales](projection.md#projection::def::scales), [projection::def::first](projection.md#projection::def::first)
+<a id="single::lem::separation"></a>`lem::separation` << [model::def::input](model.md#model::def::input), [local::def::blocks](local.md#local::def::blocks), [local::def::derivatives](local.md#local::def::derivatives), [projection::def::scales](projection.md#projection::def::scales), [projection::def::first](projection.md#projection::def::first), [rank::def::records](rank.md#rank::def::records)
 
-**Lemma (Separation by a resultant).**
-Take $P$ to be the first power of $p$ at least $2^{4096n(D+r^2)}$. If $r\ge2$ then $P\ge 8nUS$, and every vector with a witness as in [witnesses](projection.md#projection::lem::witnesses) in $\mathcal Z$ is in $W$.
+**Lemma (Separation by one column).**
+For $r\ge2$ let $P$ be the least power of $p$ at least $2^{65536n(D_p+L)}$. This gives $P\ge8nUS$. Except with probability at most $\sum_{j=1}^r\pi_j<1/2$, every $z\in\mathbb Z^r$ satisfying
+
+$$
+\|z\|_\infty\le R,\qquad
+\|\langle z,\theta^{(0)}\rangle\|_{\mathbb T}\le (1+r)R/S
+$$
+
+is constant on each true block.
 
 **Proof.**
-The lower bound follows from [height](model.md#model::lem::height). If $z\notin W$, choose two distinct indices $i,j$ in one block with $z_i\ne z_j$. For the witness $q,T$ form
-$$
-T_1=T-qz_i f'.
-$$
-By [identities](local.md#local::lem::identities) this vanishes on the $i$-component modulo $P$, and equals $q(z_j-z_i)f'$ on the $j$-component. The latter is nonzero because $0<|q(z_j-z_i)|\le 2JR<P$ and $f'$ is a unit. Hence $g_\nu$ for that block does not divide $T_1$. Its nonzero resultant with $T_1$ is divisible by $P$.
 
-But $\|T_1\|_2\le\sqrt n(T_*+JRnA)$ and $\|g_\nu\|_2\le2^{2d+H}$. Hadamard gives
-$$
-\log_2|\operatorname{Res}(g_\nu,T_1)|
-\le n\big(2d+\log_2(\sqrt n(T_*+JRnA))+H\big)
-<4096n(D+r^2)\le\log_2 P.
-$$
-This is impossible. $\blacksquare$
+1. **Remove the block constants.** The lower bound on $P$ follows from [height](model.md#model::lem::height) and $\log S=256L(r+1)$ with $r\le n$. Fix an index $i_\nu$ in each block. Subtract $z_{i_\nu}$ from every coordinate of that block to obtain
+
+   $$
+   z'=z-\sum_\nu z_{i_\nu}w_\nu .
+   $$
+
+   The entries are bounded by $2R$ and the reference entries vanish. By the block sums in [witnesses](projection.md#projection::lem::witnesses),
+
+   $$
+   \|\langle z',\theta^{(0)}\rangle\|_{\mathbb T}
+   \le (1+r)R/S+tR/(4S)\le(1+2r)R/S .
+   $$
+
+2. **Define fixed sets before drawing the column.** Start with $\mathcal A$ equal to all integer vectors of norm at most $2R$ in the maximum norm with zero reference entries. For $j=r,\lfloor r/2\rfloor,\lfloor r/4\rfloor,\ldots,1$ replace $\mathcal A$ by the subset $\mathcal A'$ for which there exists a witness
+
+   $$
+   1\le q<J_j,\qquad
+   \|[D_{P_j'}(qz')]_{P_j'}\|_\infty\le 2^{10D_p+600Lj},\qquad
+   P_j'=P/b_j,
+   $$
+
+   where $b_j$ is the largest power of $p$ at most $S/S_j$. The definition uses only congruences and coefficient sizes. Neither the original weights nor any distance test enters this recursion.
+
+3. **Halve the dimension bound.** At the start of a step suppose the rational span of $\mathcal A$ has dimension at most $j$, as holds initially. Restriction to at most $j$ suitable coordinates is injective on the span. Hence $|\mathcal A|\le(4R+1)^j$. Regard every element of $\mathcal A'$ as a row. Its witness gives [records](rank.md#rank::def::records) at scale $j$ with common modulus $P_j'$, all indices selected and all individual moduli equal to $P_j'$. Indeed $2RJ_j\le 2^{80Lj}$, and the local congruences follow from [identities](local.md#local::lem::identities). Also
+
+   $$
+   \log P_j'\ge65536n(D_p+L)-256L(r-j)
+      \ge65000n(D_p+L)>1024Lj .
+   $$
+
+   In particular $m_i\log P_j'\ge\log P_j'$. The reference columns are zero, so the rank of the entire matrix is at most the sum of the within-block difference ranks. By [bound](rank.md#rank::prop::bound),
+
+   $$
+   \dim_{\mathbb Q}\operatorname{span}(\mathcal A')
+   \le\frac{2048n(D_p+Lj)}{\log P_j'}
+   \le\frac{2048}{65000}j<j/2 .
+   $$
+
+   This proves the induction for the next value $\lfloor j/2\rfloor$. At $j=1$ only the zero vector remains.
+
+4. **One probability estimate for the whole chain.** At every step the input set is deterministic and has the size just proved. Apply [witnesses](projection.md#projection::lem::witnesses) to each such set with the same random $u$. A union bound costs at most $\sum_{j=1}^r5\cdot2^{-18Lj}<1/2$, with no independence between steps required. Off this exceptional event every $z'$ from step 1 survives all the filters, since its original distance bound holds throughout. Thus $z'=0$, proving the claim. $\blacksquare$
 
 ---
 
-<a id="single::def::algorithm"></a>`def::algorithm` << [model::def::input](model.md#model::def::input), [model::def::costs](model.md#model::def::costs), [local::def::blocks](local.md#local::def::blocks), [projection::def::first](projection.md#projection::def::first), [projection::def::extraction](projection.md#projection::def::extraction), [projection::def::scales](projection.md#projection::def::scales)
+<a id="single::def::algorithm"></a>`def::algorithm` << [model::def::input](model.md#model::def::input), [model::def::costs](model.md#model::def::costs), [local::def::blocks](local.md#local::def::blocks), [local::def::candidate](local.md#local::def::candidate), [projection::def::scales](projection.md#projection::def::scales), [projection::def::first](projection.md#projection::def::first), [projection::def::extraction](projection.md#projection::def::extraction)
 
-**Definition (Algorithm 1, one projection at uniform precision).**
-For $d\ge2$ perform [preprocessing](local.md#local::prop::preprocessing), using a prescribed good prime of $O(\log D)$ bits if given. If $r=1$ return $f$ with the recorded multiplicity and the signed content.
+**Definition (Algorithm 1, one projection with ordinary matrix multiplication).**
+Given $F$, compute the signed content, squarefree part $f$, a good prime $p$, monic modular factors and their multiplicities by [preprocessing](local.md#local::prop::preprocessing). A prescribed good prime of $O(\log(d+H))$ bits may be used. If $r=1$ return $f$ with its multiplicity and the content. Otherwise compute [scales](projection.md#projection::def::scales), take
 
-For $r\ge2$ take the least power $P$ of $p$ at least $2^{4096n(D+r^2)}$, use the [scales](projection.md#projection::def::scales) and [lift](local.md#local::lem::tree) all local factors once to $P$. Repeat the following trial.
+$$
+P=\min\{p^a:a\ge1,\ p^a\ge2^{65536n(D_p+L)}\},\qquad
+L_0=\lfloor P/(4nUS)\rfloor
+$$
 
-1. Draw fresh weights for the [first projection](projection.md#projection::def::first) at $P$ and compute its column.
-2. Apply [extraction](projection.md#projection::def::extraction) to this column alone. Group equal columns of the returned list of short rows restricted to the original $r$ coordinates.
-3. Apply [certificate](local.md#local::lem::certificate) to the groups at $P$. On success return the signed content and the certified factors with their multiplicities. Otherwise discard this trial and keep the lifted data.
+and lift all local factors to $P$ once by [tree](local.md#local::lem::tree). Repeat these steps.
+
+1. Draw $u$ uniformly in $\{0,\ldots,L_0-1\}^n$. Compute $\theta^{(0)}_i=\langle u,D_i\rangle/P\bmod1$ by passing the functional down the product tree.
+2. Apply [extraction](projection.md#projection::def::extraction) once with $a=1$, using three nested loops for matrix products. Group indices having identical integer columns in $Z$.
+3. For each group $C$ compute the primitive part of $[\lambda\prod_{i\in C}F_i(P)]_P$. Check the common multiplicity, degree, leading coefficient, normalized support and size by [candidate](local.md#local::def::candidate). Apply the length gate and exact product check of [certificate](local.md#local::lem::certificate). On success return all the factors, multiplicities and signed content. On any failure keep the lifts and redraw $u$.
 
 ---
 
 <a id="single::thm::uniform"></a>`thm::uniform` << [model::def::input](model.md#model::def::input), [model::def::costs](model.md#model::def::costs), [local::def::blocks](local.md#local::def::blocks), [def::algorithm](#single::def::algorithm)
 
 **Theorem (Single projection).**
-For each fixed $9/4<\omega\le3$ let $\alpha(\omega)=5+1/(5-\omega)$. On every input of degree $d\ge2$, [Algorithm 1](#single::def::algorithm) is Las Vegas with expected bit cost
+For every nonzero $F\in\mathbb Z[X]$ of degree $d\ge2$ and coefficient length $H$, [Algorithm 1](#single::def::algorithm) is Las Vegas and returns a complete factorization in expected bit cost
+
 $$
 \boxed{\displaystyle
-\widetilde O_\omega\bigl(\mathbb E[r^{\alpha(\omega)}+d^2(d+r^2+H)]\bigr)}.
+\widetilde O\left(\mathbb E_p[r^4]+d^2(d+H)\right).}
 $$
-The expectation on the right is over the choice of the good prime. It can be omitted if a good prime of $O(\log D)$ bits is prescribed.
 
-With the matrix cost of [costs](model.md#model::def::costs), the conditional expected cost after preparation is
-$$
-\widetilde O\left(r^{\alpha(\sigma)}\Psi(r)+n^2(D+r^2)\right).
-$$
+Here $r=r(p)$ counts the distinct local irreducible factors of the primitive squarefree part. The expectation on the right concerns only the choice of $p$. Omit it when a good prime of $O(\log(d+H))$ bits is prescribed.
 
 **Proof.**
-Apply [preprocessing](local.md#local::prop::preprocessing) and condition on its entire output. If $r=1$, the squarefree part is irreducible by degree preservation and its multiplicity is known.
+Condition on the full output of [preprocessing](local.md#local::prop::preprocessing). For $r=1$ the squarefree part is irreducible by degree preservation. Otherwise [witnesses](projection.md#projection::lem::witnesses) and [short_rows](projection.md#projection::prop::short_rows) show that the rational row span always contains $W$. By [separation](#single::lem::separation) it equals $W$ with probability greater than one half. Equality of the columns on the list is equivalent to equality on the span. Thus [certificate](local.md#local::lem::certificate) accepts every such successful trial and ensures the correctness of every return. Independent fresh trials have expected count below two.
 
-Assume $r\ge2$. Use the precision of [separation](#single::lem::separation), lift by [tree](local.md#local::lem::tree), draw a fresh first projection and extract rows by [extraction](projection.md#projection::def::extraction).
-By [short_rows](projection.md#projection::prop::short_rows) the row space always contains $W$. By [witnesses](projection.md#projection::lem::witnesses) and [separation](#single::lem::separation) all extracted rows belong to $W$ except with probability at most $\pi_r<1/2$.
-By [certificate](local.md#local::lem::certificate) every accepted output is correct, and the trial succeeds whenever the row space equals $W$. Redrawing the weights independently gives the same bound conditional on every previous failure. The expected number of trials is less than two.
+The bit length $K$ of $P$ is $O(n(D_p+L)+\log p)=\widetilde O(n(d+H))$ by [count](schedule.md#schedule::lem::count), $r\le d$ and $\log p=O(\log(d+H))$. Find the power by binary search on its exponent with quasi-linear work up to logarithms. Use rejection in a binary interval of less than twice the desired length for each random integer. By [tree](local.md#local::lem::tree) and [certificate](local.md#local::lem::certificate), lifting, pairing and verification cost $\widetilde O(nK)$ in expectation. The extraction costs $\widetilde O(rK+r^4)$ by [short_rows](projection.md#projection::prop::short_rows) with $\mathcal M(r)=r^3$. Sorting the columns costs $\widetilde O(r^3)$ since there are $O(r)$ rows of $\widetilde O(r)$-bit entries.
 
-The rational space need not be put in echelon form for this test. Equality on any spanning list is equality on its span. Sorting the projected columns of $O(r)$ entries of $O(r)$ bits costs $\widetilde O(r^3)$ bits.
-The modulus has $K=O(n(D+r^2)+\log p)$ bits and is computable by binary search on the exponent with quasi-linear work up to logarithms. Sample each weight by rejection in a binary interval less than twice its range. Lifting, projection and certification cost $\widetilde O(nK)$ in expectation, with the additional reduction cost from [short_rows](projection.md#projection::prop::short_rows).
-Since $\log p=O(\log(dD))$, this proves the conditional estimate. This also covers the return for $r=1$. Use $n\le d$ and average over the preparation. Its expected cost $\widetilde O(dD)$ is absorbed by $d^2(D+r^2)$. Apply [exponents](model.md#model::prop::exponents) to get the stated estimate. $\blacksquare$
+Summing the conditional costs over reached trials gives $\widetilde O(r^4+n^2(d+H))$ after preparation. Average over the prime and add the expected preparation cost $\widetilde O(d(d+H))$. Use $n\le d$ to conclude. $\blacksquare$

@@ -13,10 +13,10 @@ We adapt the curve construction of [BGGKU_2022](references.md#references::ref::B
 <a id="grid::def::box"></a>`def::box` << [model::def::costs](model.md#model::def::costs)
 
 **Definition (Degree and bit parameters).**
-Let $N\ge2$ and $Y\ge\lceil\log_2(2N)\rceil$ be integers. Write
+Let $N\ge2$ and $Y\ge\lceil\log(2N)\rceil$ be integers. Write
 $$
-\ell=\lceil\log_2(2NY)\rceil,\qquad
-b=\lceil\sqrt{2\log_2 N}\rceil,\qquad
+\ell=\lceil\log(2NY)\rceil,\qquad
+b=\lceil\sqrt{2\log N}\rceil,\qquad
 B=\lceil N^{1/b}\rceil,\qquad L=b(B-1)+1.
 $$
 Here $b$ counts variables, $B$ is the radix and $L$ bounds total degree strictly. The exponent box is $\mathcal B=\{0,\ldots,B-1\}^b$. Put $h=\lfloor(L-1)/2\rfloor$. Write $Z^e=\prod_{j=0}^{b-1}Z_j^{e_j}$ and $|e|=\sum_j e_j$. Throughout the evaluation and batch estimates, a tilde hides only fixed powers of $\ell$, with constants independent of $b,N,Y$.
@@ -37,12 +37,12 @@ $$
 Compare $2^{b^2}$ with $N^2$ and $B^b$ with $N$ to find the least suitable integers. The rounding of $B$ gives
 $$
 N\le B^b\le N\exp(bN^{-1/b}),\qquad
-\log_2 B=\log_2 N/b+O(N^{-1/b}).
+\log B=\log N/b+O(N^{-1/b}).
 $$
-The exponential factor is bounded since $bN^{-1/b}\to0$. Also $0\le b-2\log_2 N/b<2$, so $2^b\le4B^2$. In particular $B^k=O_k(N)$ for any fixed $k$. Finally,
+The exponential factor is bounded since $bN^{-1/b}\to0$. Also $0\le b-2\log N/b<2$, so $2^b\le4B^2$. In particular $B^k=O_k(N)$ for any fixed $k$. Finally,
 $$
-5\log_2 B+b\le(5/\sqrt2+\sqrt2)\sqrt{\log_2 N}+O(1)
-\le 5\sqrt{\log_2 N}+O(1).
+5\log B+b\le(5/\sqrt2+\sqrt2)\sqrt{\log N}+O(1)
+\le 5\sqrt{\log N}+O(1).
 $$
 This proves the last assertion. $\blacksquare$
 
@@ -51,7 +51,7 @@ This proves the last assertion. $\blacksquare$
 <a id="grid::def::suitable"></a>`def::suitable` << [def::box](#grid::def::box)
 
 **Definition (Suitable prime).**
-Set $Q=2(B-1)$ and $m=\lceil\log_2 B\rceil$. For $m\ge6$ a suitable prime comes with a positive divisor $t$ of $q-1$ such that
+Set $Q=2(B-1)$ and $m=\lceil\log B\rceil$. For $m\ge6$ a suitable prime comes with a positive divisor $t$ of $q-1$ such that
 $$
 q>b,\qquad q\le Q\ell^{48},\qquad Q(1-3/m)\le t\le Q .
 $$
@@ -133,7 +133,7 @@ where inversion is coordinatewise. The new degree of each reversed term is at mo
 For the transpose supply $w_\mu$ at $y$ and $w_\mu y^{e_*}$ at $y^{-1}$. Use the former outputs at $|e|\le h$ and the latter outputs at $e_*-e$ for $|e|>h$. This restriction matters when the reversed box leaves unused positions. Apply the transpose of the translation and sum over the groups. The identity for $F(a_\mu)$ proves the resulting pairing.
 
 A translation uses the univariate binomial matrix successively on the fibers of each coordinate. Direct application in either direction takes $O(b B^{b+1})$ field operations. Pascal's recurrence supplies the binomial coefficients without division.
-Point assignment, inversion and powering take $M \ell^{O(1)}$ bit operations. By [sizes](#grid::lem::sizes), $b=O(\ell)$ and $\log_2 q=O(\ell)$, so even repeating for every shift gives the stated cost. $\blacksquare$
+Point assignment, inversion and powering take $M \ell^{O(1)}$ bit operations. By [sizes](#grid::lem::sizes), $b=O(\ell)$ and $\log q=O(\ell)$, so even repeating for every shift gives the stated cost. $\blacksquare$
 
 ---
 
@@ -231,7 +231,7 @@ $$
 $$
 and add to coordinate $e$. This reverses all coefficient operations since the Hasse derivative sends $Z^e$ to $\binom e\alpha Z^{e-\alpha}$ when $e\ge\alpha$ and to zero otherwise.
 
-The divisor bound in [suitable](#grid::def::suitable) and $m\ge(\log_2 N)/b$ imply
+The divisor bound in [suitable](#grid::def::suitable) and $m\ge(\log N)/b$ imply
 $$
 s\le\left\lceil\frac{b}{4(1-3/m)}\right\rceil\le b/4+O(1),
 $$

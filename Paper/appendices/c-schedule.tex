@@ -1,0 +1,276 @@
+% PP schedule.md#schedule::def::profile
+\subsection{Alternating pairs of groups}
+For a real list $y$ define its drop by
+\begin{equation}\label{eq:drop}
+  \Delta(y)=\max_{i\Le j}(y_i-y_j).
+\end{equation}
+The range is the maximum minus the minimum. Both are zero on the
+empty list. We allow the following operation on adjacent entries,
+with a parameter $0\Le\lambda\Le1$ that may depend on the pair,
+\begin{equation}\label{eq:pair-motion}
+  (a,b)\longmapsto(1-\lambda)(a,b)
+          +\lambda\bigl(\min(a,b),\max(a,b)\bigr).
+\end{equation}
+For fixed $\lambda$ this map is nonexpansive in the maximum norm.
+It preserves the sum and cannot increase any prefix sum. Operations
+within an interval keep its entries in their original range.
+
+We use the sizes $M,\ldots,2$ from \eqref{eq:sizes}. A call has
+$u$ consecutive positions, of which an interval is active. Calls
+with fewer than two active positions do nothing. For $u=2$ use
+one operation \eqref{eq:pair-motion} leaving drop at most one.
+For $u>2$ put
+\begin{equation}\label{eq:groups}
+  h=v/2,\qquad q=u/h=2^{1+\sigma},\qquad
+  \delta_2=1,\qquad \delta_u=16q\delta_v.
+\end{equation}
+The $q$ groups of $h$ positions each stay fixed throughout the call.
+A child receives two consecutive groups with their original indices,
+even if only part of the pair is active. For the proof, pad a
+nonempty list on the left with its initial minimum and on the right
+with its initial maximum. These entries never change. They leave
+\eqref{eq:drop} unchanged.
+
+% PP schedule.md#schedule::def::phases
+At the start of each phase assume we have estimates
+$|\widehat y_i-y_i|\Le2$ on the active positions. In even phases
+pair groups $(1,2),(3,4),\ldots$ and in odd phases pair
+$(2,3),(4,5),\ldots$. An unpaired group waits. In phase zero each
+child acts on the entire active part of its pair.
+There follow $16\ell$ rounds of $64q^2+q+2$ phases each, continuing
+the alternation across rounds.
+
+In every phase after phase zero skip a pair if either half has no
+active entries. Otherwise let $\widehat A$ be the largest estimate
+on the active left half and $\widehat B$ the smallest on the active
+right half. Skip the pair if $\widehat A<\widehat B-4$. In all
+other cases restrict the child to the interval from the first
+left estimate at least $\widehat B-8$ to the last right estimate
+at most $\widehat A+8$. Both endpoints exist by the test.
+Finish all the disjoint children before the next phase.
+
+% PP schedule.md#schedule::lem::count
+\begin{lemma}\label{lem:call-count}
+We have $\delta_u\Le u\Lambda$. Let $N_j$ count depth-$j$ calls
+with at least two active positions. Then
+\begin{equation}\label{eq:call-count}
+  N_j\Le(2^{13}\ell)^j(M/u)^3.
+\end{equation}
+The total number of calls, phases and operations on two positions
+is less than $M^{30}$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:groups}, $\delta_u/u=32\delta_v/v$ and $\delta_2/2=1/2$.
+The first claim follows from $\Lambda=32^k$. Each nonterminal call
+has fewer than $2^{11}\ell q^2$ phases and at most $q/2$ children
+per phase. Using $q=2u/v$ and multiplying over the levels gives
+\eqref{eq:call-count}, even if we include trivial calls.
+
+From \eqref{eq:sizes} we have $k\Le\ell-1$ and $k\Le1+\ell/\ell_0$,
+so $\ell^k\Le\ell\,2^\ell$. Summing the count over at most $\ell$
+levels gives at most $M^{19}$ calls. Each contributes fewer than
+$2^{11}\ell M^2+2$ events of its own. Since $M\Ge8$ this suffices.
+\end{proof}
+
+% PP schedule.md#schedule::lem::trim
+\begin{lemma}\label{lem:trim}
+Assume every child ends with drop at most $\delta=\delta_v$.
+After phase zero and every subsequent phase, each group has
+internal drop at most $\delta$. Each pair scheduled in the phase
+has joint drop at most $\delta$, including a skipped pair.
+For a child after phase zero, let $A$ be the actual left maximum
+and $B$ the actual right minimum on the active entries at phase
+entry. The range sent to this child is at most
+\begin{equation}\label{eq:trim-range}
+  (A-B)_++2\delta+24,\qquad x_+=\max(x,0).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Phase zero gives both drop bounds by the child guarantee and the
+fixed padding. Suppose the internal bounds hold before a later
+phase. Waiting groups keep them. An empty half contributes only
+padding to the comparison. The numerical skip implies $A<B$.
+
+For a pair sent to a child, any excluded active entry on the left
+is below $B$. If this entry is $a$, all subsequent entries on the
+left are at least $a-\delta$ by internal order. All active entries
+on the right are at least $B$. The child preserves the lower bound
+$a-\delta$. Similarly, an excluded active entry $b$ on the right
+exceeds $A$ and all earlier entries remain at most $b+\delta$.
+These inequalities and the child's drop bound give the joint
+bound for the pair, hence the internal bound for each group.
+
+The first included value is at least $B-12$ and the last at most
+$A+12$, allowing for both errors of size two. Internal order on
+each half puts the whole interval in $[B-12-\delta,A+12+\delta]$,
+proving \eqref{eq:trim-range}.
+\end{proof}
+
+\subsection{Prefix sums and the drop after several phases}
+% PP schedule.md#schedule::def::transfer
+Fix a call and a phase $s\Ge1$. At the boundary after group $i$
+let $ht_i$ be the decrease of the padded prefix sum in that phase.
+Only the pair across that boundary can contribute. Put
+\begin{equation}\label{eq:transfer}
+  t_0=t_q=0,\qquad \Sigma_s=\sum_{i=1}^{q-1}t_i.
+\end{equation}
+Each $t_i$ is nonnegative. We use $\Sigma_s$ to bound the drop
+several phases later, so that the precisions needed in different
+phases can be summed.
+
+% PP schedule.md#schedule::lem::means
+\begin{lemma}\label{lem:means}
+Under the assumptions of Lemma~\ref{lem:trim}, for each phase
+$s\Ge1$ there are numbers $Z_1\Le\cdots\Le Z_q$ such that from
+the start of phase $s$ to the end of this call the mean in group
+$i$ differs from $Z_i$ by at most $4(\Sigma_s+q\delta)$.
+\end{lemma}
+
+\begin{proof}
+Write $G_i$ for group $i$ and $y$ for the list at entry to phase $s$.
+Consider each boundary $i$ separately on this input.
+For a scheduled pair use its actual update, including the identity
+when skipped. For an unscheduled pair use the identity since this
+pair was scheduled in the preceding phase. In either case the
+output of this local operation has drop at most $\delta$ by
+Lemma~\ref{lem:trim}. Let $c_i$ be its right minimum. Every left
+output is at most $c_i+\delta$. Its left sum decreases by $ht_i$,
+which is zero for an unscheduled pair.
+
+We claim that the input entries satisfy
+\begin{equation}\label{eq:boundary-loss}
+  \sum_{j\in G_i}(y_j-c_i)_+\Le h(t_i+2\delta),\qquad
+  \sum_{j\in G_{i+1}}(c_i-y_j)_+\Le h(t_i+\delta).
+\end{equation}
+Take the suffix of $G_i$ starting at its first value above $c_i$.
+Its sum falls by at most $ht_i$, since the preceding prefix cannot
+increase. On output the sum of the differences from $c_i$ on the
+suffix is at most $h\delta$. Discarding negative input differences
+costs at most another $h\delta$ by internal order.
+On the right take the prefix through the last value below $c_i$.
+Its sum increases by at most $ht_i$ by the prefix inequality on
+the pair, and it ends with no deficit. Each input entry on this
+prefix exceeds $c_i$ by at most $\delta$ if it exceeds it at all.
+These arguments include empty suffixes and prefixes.
+
+Let $m_i$ be the input mean of $G_i$. The separate local operations
+at the two boundaries of an interior group give
+\begin{equation*}
+  c_{i-1}\Le m_i+t_{i-1},\qquad m_i\Le c_i+t_i+\delta.
+\end{equation*}
+Thus $c_{i-1}-c_i\Le t_{i-1}+t_i+\delta$. Taking running maxima of
+the $c_i$ and summing this inequality yields
+\begin{equation*}
+  p_i=\max_{j\Le i}c_j,\qquad
+  0\Le p_i-c_i\Le a_0=2\Sigma_s+q\delta\qquad(1\Le i<q).
+\end{equation*}
+Put $p_0=-\infty$ and $p_q=+\infty$. In each group take the running
+maximum of its input entries and truncate to $[p_{i-1},p_i]$.
+This defines a nondecreasing list $z$ on all $u$ positions.
+Before truncation the running maximum differs from the input by
+at most $\delta$. If the lower endpoint raises an entry, its
+distance from the input is at most $a_0+(c_{i-1}-y_j)_+$.
+If the upper endpoint lowers an entry below the input, the distance
+is at most $(y_j-c_i)_+$. Hence \eqref{eq:boundary-loss} gives
+\begin{equation}\label{eq:clipped}
+  \sum_j\bigl(|y_j-z_j|-a_0-\delta\bigr)_+
+     \Le 2h\Sigma_s+3(q-1)h\delta.
+\end{equation}
+
+Keep $z$ fixed. For a convex function $\varphi$, sorting two
+adjacent entries cannot increase the sum of $\varphi(y_j-z_j)$
+over the pair. In fact, for $a\Ge b$ and $c\Le d$, convexity gives
+\begin{equation*}
+  \varphi(a-c)-\varphi(b-c)\Ge\varphi(a-d)-\varphi(b-d),
+\end{equation*}
+since increments of length $a-b$ are nondecreasing. Convexity extends
+the assertion to the interpolation in \eqref{eq:pair-motion}.
+Taking $\varphi(x)=(|x|-a_0-\delta)_+$ shows that
+\eqref{eq:clipped} persists. Let $Z_i$ be the mean of $z$ on $G_i$.
+Even if this entire allowance occurs on $G_i$, the error of its mean is at most
+\begin{equation*}
+  a_0+\delta+2\Sigma_s+3(q-1)\delta\Le4(\Sigma_s+q\delta).
+\end{equation*}
+The $Z_i$ are ordered since $z$ is nondecreasing.
+\end{proof}
+
+% PP schedule.md#schedule::lem::delay
+\begin{lemma}\label{lem:delay}
+Under the assumptions of Lemma~\ref{lem:trim}, once $q+2$ phases
+have been completed counting phase $s\Ge1$ itself, the list at every
+subsequent phase boundary of this call satisfies
+\begin{equation}\label{eq:delay}
+  \Delta(y)\Le 8\Sigma_s+10q\delta_v.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Put $\delta=\delta_v$ and $b_*=4(\Sigma_s+q\delta)$, and take
+$Z_i$ from Lemma~\ref{lem:means}. Write $A_i,B_i$ for the current
+maximum and minimum in group $i$. After group $i$ has been the left
+member of a pair, $A_i$ is at most the right mean plus $\delta$,
+hence at most $Z_{i+1}+b_*+\delta$. As a right member its maximum
+is bounded by the larger of the two old maxima.
+
+Once the first group is paired it keeps its bound, since it only
+waits or acts on the left. In the next phase group two acts on the
+left. It keeps its bound in later phases since group one already
+has its bound and $Z_2\Le Z_3$. Continue to the right and use the
+reflected argument for minima. Allowing one initial wait at either
+end, after at most $q$ phases we have the persistent bounds
+\begin{equation}\label{eq:far-groups}
+  A_i\Le Z_{i+1}+b_*+\delta\quad(i<q),\qquad
+  B_i\Ge Z_{i-1}-b_*-\delta\quad(i>1).
+\end{equation}
+Thus groups separated by at least two positions have drop at most
+$2b_*+2\delta$.
+
+For adjacent groups just paired use Lemma~\ref{lem:trim}.
+Otherwise they were paired one phase earlier. Denote by primes
+the extrema just after that pairing. We have
+\begin{equation*}
+  A_i\Le\max(A_{i-1}',A_i'),\qquad
+  B_{i+1}\Ge\min(B_{i+1}',B_{i+2}'),
+\end{equation*}
+omitting absent neighbors. The difference $A_i'-B_{i+1}'$
+is at most $\delta$. All other comparisons span at least two
+positions when \eqref{eq:far-groups} already holds. This gives
+$2b_*+2\delta\Le8\Sigma_s+10q\delta$, including internal drops.
+\end{proof}
+
+% PP schedule.md#schedule::thm::order
+\begin{lemma}\label{lem:order}
+If the range at the start of the root call is at most $M^{10}$,
+every call of size $u$ finishes with drop at most $\delta_u$.
+\end{lemma}
+
+\begin{proof}
+The range bound passes to every child. We induct on $u$, starting
+with the rule for $u=2$. The assertion also holds for fewer than
+two active entries. In all other cases the induction hypothesis
+gives the child guarantee in Lemmas~\ref{lem:trim} and~\ref{lem:delay}.
+
+Let $D_0$ be the drop at the start of a round. At any position the
+value stays between the initial suffix minimum and the initial
+prefix maximum at that position throughout the round. In fact the
+left output in \eqref{eq:pair-motion} can only decrease and is at
+least the smaller input. The right output can only increase and is
+at most the larger input. This preserves both bounds by induction
+on the operations. Thus no position falls by more than $D_0$.
+At each group boundary the total prefix decrease is at most $uD_0$.
+By \eqref{eq:transfer} we obtain
+\begin{equation*}
+  \sum_{s\text{ in the round}}\Sigma_s\Le(q-1)uD_0/h\Le q^2D_0.
+\end{equation*}
+Some phase among the first $64q^2$ has $\Sigma_s\Le D_0/64$.
+By the end of the round at least $q+2$ further phases have elapsed.
+Hence \eqref{eq:delay} gives
+\begin{equation*}
+  \Delta(y)\Le D_0/8+10q\delta_v\Le\max\{D_0/2,16q\delta_v\}.
+\end{equation*}
+After $16\ell$ rounds the initial contribution is at most
+$M^{10}2^{-16\ell}<1$. The other term is $\delta_u$ by
+\eqref{eq:groups}.
+\end{proof}

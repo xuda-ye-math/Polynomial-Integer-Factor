@@ -1,9 +1,27 @@
 \begin{procedure}[!htbp]
-\caption{ShortRows($B$)}\label{proc:ShortRows}
-Let $B$ have $r$ rows and $a$ columns with $a=1$ or $2$, in $[0,1)$\;
-$R\gets 2^{12r}$, \quad $S\gets 2^{256r(r+1)}$, \quad $A\gets\lfloor SB+1/2\rfloor\bmod S$ entrywise\;
-Form the integer row basis $\bigl(\begin{smallmatrix}I_r&A\\0&S I_a\end{smallmatrix}\bigr)$ of \eqref{eq:basis}\;
-Compute a size-reduced, semi-reduced basis with $L=10\log S$ (Proposition~\ref{prop:reduction})\;
-Delete every output row $b$ with $\sum_j b_j^2>R^2$\;
+\caption{Scales($r,p,d,H$)}\label{proc:Scales}
+$\ell\gets\lceil\log(3r)\rceil$, \quad $\ell_0\gets\lceil\log(2\ell)\rceil$, \quad $M\gets2^\ell$, \quad $u\gets M$, \quad $\Lambda\gets1$\;
+\While{$u>2$}{
+  $\sigma\gets\min\{\log u-1,\ell_0+\lceil\log(M/u)/64\rceil\}$ as in \eqref{eq:sizes}\;
+  $u\gets u/2^\sigma$, \quad $\Lambda\gets32\Lambda$\;
+}
+$D_p\gets d+\lceil\log p\rceil+H$, \quad $L\gets\Lambda r$, \quad $R\gets2^{12L}$, \quad $S\gets2^{256L(r+1)}$\;
+\KwRet $D_p,L,\Lambda,R,S$\;
+\end{procedure}
+
+\begin{procedure}[!htbp]
+\caption{ShortRows($x_1,\ldots,x_a$)}\label{proc:ShortRows}
+Use $a\in\{1,2\}$, the output of \CallProc{Scales} and the chosen product in \eqref{eq:matrix-cost}\;
+$B\gets 2^{256\Lambda(r+1)}$, \quad $E\gets\operatorname{diag}(1,2^{13L},\ldots,2^{13L})$ of order $r$\;
+$C_B\gets B I_r$ with $-1$ on the superdiagonal\;
+\For{$c=1,\ldots,a$}{
+  \For{$i=1,\ldots,r$}{
+    $v\gets\lfloor S(x_c)_i+1/2\rfloor\bmod S$ in $[0,S)$\;
+    Set row $i$ of $A_c$ to the $r$ base-$B$ digits of $v$, units first\;
+  }
+}
+Form \eqref{eq:basis} with top blocks $I_r,A_1E,\ldots,A_aE$ and lower diagonal blocks $C_BE$\;
+Reverse rows and coordinates to get $A_0$ and compute $U\gets$ \CallProc{ReduceRows}($A_0,r$)\;
+Form $UA_0$ exactly, reverse the coordinates and delete every row $b$ with $\sum_j b_j^2>R^2$\;
 \KwRet the matrix of the first $r$ columns of the remaining rows\;
 \end{procedure}

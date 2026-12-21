@@ -6,14 +6,15 @@
   Keep $c,f,p,(F_i(p),e_i)_{i=1}^r$ from \CallProc{Prepare}($F$, optional $p$)\;
   \lIf{$r=1$}{\KwRet $c$ and $(f,e_1)$}
   $n\gets\deg f$, \quad $m_i\gets\deg F_i(p)$ for all $i$\;
-  $P\gets$ least power of $p$ at least $2^{4096n(d+r^2+H)}$ as in \eqref{eq:single-precision}\;
+  $D_p,L,\Lambda,R,S\gets$ \CallProc{Scales}($r,p,d,H$)\;
+  $P\gets$ least power of $p$ at least $2^{65536n(D_p+L)}$ as in \eqref{eq:single-precision}\;
   Store the tree from \CallProc{LiftTree}($P$) for all trials\;
-  $S\gets 2^{256r(r+1)}$, \quad $L_0\gets\lfloor P/(4n^3\|f\|_\infty S)\rfloor$\;
+  $L_0\gets\lfloor P/(4n^3\|f\|_\infty S)\rfloor$\;
   \While{\KwTrue}{
     Draw a fresh $u$ uniformly from $\{0,\ldots,L_0-1\}^n$\;
     $v\gets$ \CallProc{Pairings}($u$), \quad $\theta_i\gets v_i/P\bmod 1$ for every $i$ as in \eqref{eq:first}\;
-    $Z\gets$ \CallProc{ShortRows}($\theta$) with one column\;
-    $A\gets$ \CallProc{Certify}($Z$) by grouping equal columns and checking the product\;
+    $Z\gets$ \CallProc{ShortRows}($\theta$) using three nested loops for matrix multiplication\;
+    $A\gets$ \CallProc{Certify}($Z$) by grouping equal integer columns and checking the product\;
     \lIf{$A\ne\bot$}{\KwRet $A$}
   }
 }

@@ -6,10 +6,9 @@ with base matrix size at most $2^{(1/\epsilon)^{O(1)}}$.
 For a related construction counting preprocessing steps and field
 operations in characteristic zero, see \citet[Section~5]{GBN}.
 We give one algorithm for all sizes and count bit operations on
-integers, including the construction of the linear maps. For $x\Ge 1$ put
-\begin{equation}\label{eq:overhead}
-  \Psi(x)=2^{12(\log x)^{3/4}\sqrt{\log\log(4x)}}.
-\end{equation}
+integers, including the construction of the linear maps. We retain
+$\Psi$ from \eqref{eq:overhead}. The other parameters of this
+appendix are local.
 
 % PP matrix.md#matrix::thm::integer_product
 \begin{proposition}\label{prop:integer-product}
@@ -54,7 +53,10 @@ all products on both sides use this input unchanged.
 % PP matrix.md#matrix::lem::rules
 The rules of \citet[Lemmas~2.7--2.9]{Pass} follow by considering
 the coefficient of each pair of input entries in each output.
-Tensoring multiplies these polynomials. For independent products,
+Tensoring two independent packings or two packings with a common
+left input multiplies these polynomials. In the latter case the
+left input of the tensor product is again shared.
+For independent products,
 exchanging roles permutes the three indices of the bilinear tensor,
 transposing a linear map whenever an input and the output exchange
 roles. With a common left input we may still exchange roles $2,3$
@@ -214,11 +216,11 @@ Define the successive lengths and the change of matrix size by
 \begin{equation}\label{eq:lengths}
   L_0=1,\qquad
   L_{j+1}=L_j+\biggl\lceil\frac{3L_j-1}{c-1}\biggr\rceil,\qquad
-  \Lambda=\lfloor W/u\rfloor^2.
+  \gamma=\lfloor W/u\rfloor^2.
 \end{equation}
-Assume $\Lambda>1$. We use $s$ rounds and put
+Assume $\gamma>1$. We use $s$ rounds and put
 \begin{equation}\label{eq:finite-size}
-  v=W^2\Lambda^s,\qquad
+  v=W^2\gamma^s,\qquad
   E=\max\bigl\{v^2,2^{6bs}g^3W^6(2L_s-1)^{6s}\bigr\}.
 \end{equation}
 
@@ -243,12 +245,12 @@ The bound on the absolute Laurent exponents is
 $3(2s(N+1)+2N)\Le R$ with $N=b(w-1)$.
 
 Following \citet[Lemma~4.2]{Pass}, apply this step twice per round.
-For $0\Le j<s$ put $x=\Lambda^{s-j-1}$. Start with $a=L$
-and $y=W\Lambda x$. The resulting products have shape $Q_{L,L'}$
-and side $uW\Lambda x$. Reorder their variables to obtain $Q_{L',L}$.
-In each new batch take $a=L'$ and $y=u\Lambda x$. The sources
-now have shape $Q_{L',L'}$ and side $u^2\Lambda x\Le W^2x$.
-Pad them to side $W^2x$. Thus the side decreases from $W^2\Lambda x$
+For $0\Le j<s$ put $x=\gamma^{s-j-1}$. Start with $a=L$
+and $y=W\gamma x$. The resulting products have shape $Q_{L,L'}$
+and side $uW\gamma x$. Reorder their variables to obtain $Q_{L',L}$.
+In each new batch take $a=L'$ and $y=u\gamma x$. The sources
+now have shape $Q_{L',L'}$ and side $u^2\gamma x\Le W^2x$.
+Pad them to side $W^2x$. Thus the side decreases from $W^2\gamma x$
 to $W^2x$ and the number of batches increases by $2^{6b}$.
 
 The initial shape $Q_{1,1}$ gives ordinary matrix multiplication.
@@ -270,7 +272,7 @@ degree at most $3A=D-1$ after cancellation of negative powers.
 
 % PP matrix.md#matrix::lem::growth
 \begin{lemma}\label{lem:finite-growth}
-For all sufficiently large $c$ we have $\Lambda>1$ and
+For all sufficiently large $c$ we have $\gamma>1$ and
 \begin{equation}\label{eq:finite-growth}
   \log v\sim\frac{8}{\ln 2}c^3b^2,\qquad D\Le v,\qquad
   \log E\Le\biggl(\frac94+\frac{9}{2c}\biggr)\log v.
@@ -283,10 +285,10 @@ $\log W=(2+o(1))c^2 b^2$ and $W/u$ tends to infinity.
 Rounding $W/u$ down loses at most one bit once this ratio exceeds
 one. Hence
 \begin{equation}\label{eq:round-loss}
-  \log\Lambda=4s\log(1+2/c)-e,\qquad
+  \log\gamma=4s\log(1+2/c)-e,\qquad
   0\Le e\Le 2b+4\log(s+1)+2=(10+o(1))b.
 \end{equation}
-Substitution in $\log v=2\log W+s\log\Lambda$ gives the stated
+Substitution in $\log v=2\log W+s\log\gamma$ gives the stated
 equivalent. By \eqref{eq:group-sizes},
 \begin{equation*}
   \log g\Le 2t\log s=O(cb^2),\qquad
@@ -363,7 +365,7 @@ which follows from \eqref{eq:group-bound}, \eqref{eq:finite-size} and
 \eqref{eq:finite-growth}. These quantities bound the numbers of
 words and batches and the size of each coefficient support up to
 fixed powers. The intermediate matrix sides are polynomial in $v$
-as well, since $u\Le W$ and $W^2\Lambda^s=v$.
+as well, since $u\Le W$ and $W^2\gamma^s=v$.
 Enumerate the words, group their positions, and form the shifts
 and signed sums in Lemma~\ref{lem:grouping}. Generate the
 interpolation maps by multiplying the linear factors of each
@@ -455,12 +457,12 @@ For the given side $m$ choose
   c=\max\biggl\{2,\biggl\lfloor\frac12(X/Y^2)^{1/4}\biggr\rfloor\biggr\}.
 \end{equation}
 Compute \eqref{eq:positions}, \eqref{eq:group-sizes} and
-\eqref{eq:lengths}. If $\Lambda\Le 1$, multiply the matrices
+\eqref{eq:lengths}. If $\gamma\Le 1$, multiply the matrices
 directly. Otherwise compute $v,E,D$ and choose the least positive
 $h$ with $v^h\Ge m$. Use direct multiplication also if $h>v$,
 $D>v$ or $E>v^3$. In every other case pad to side $v^h$ and use
 the maps in Lemma~\ref{lem:tensor-cost}. The packing identities
-hold for every $c\Ge 2$ with $\Lambda>1$. Only the cost estimates
+hold for every $c\Ge 2$ with $\gamma>1$. Only the cost estimates
 require large $c$.
 
 All parameter choices use integer comparisons. For
@@ -486,39 +488,11 @@ Since $v^h\Le mv$, by \eqref{eq:finite-growth} we have
     \biggl(24+\frac94+\frac{9}{2c}\biggr)\log v
   \Le\biggl(9+\frac{24+9/4}{16\ln 2}+o(1)\biggr)Z.
 \end{equation*}
-The limiting coefficient is less than $12$ since $\ln 2>2/3$, and
-$Z\sim(\log m)^{3/4}\sqrt{\log\log(4m)}$. The bound follows
-from Lemma~\ref{lem:tensor-cost} and \eqref{eq:overhead}.
-\end{proof}
-
-\Needspace{19\baselineskip}
-\begin{corollary}\label{cor:explicit}
-Algorithms~\ref{alg:single} and~\ref{alg:double} admit respective
-expected bit bounds
-\begin{equation*}
-  \widetilde O\bigl(d^{59/11}\Psi(d)+d^2H\bigr),\qquad
-  \widetilde O\bigl(d^{59/11}\Psi(d)+d\,2^{5\sqrt{\log d}}H\bigr).
-\end{equation*}
-\end{corollary}
-
-\begin{proof}
-The function $\Psi$ in \eqref{eq:overhead} is increasing and
-$\Psi(m)=m^{o(1)}$. Also $\Psi(2m)=O(\Psi(m))$ since the derivative
-of $\log\Psi(m)$ with respect to $\log m$ tends to zero.
-Thus all matrix products of sides $O(m)$ in the proof of
-Proposition~\ref{prop:reduction} can be charged a common factor
-$O(\Psi(m))$ in their summed cost. Use
-Proposition~\ref{prop:integer-product} and take the block size
-$b=\lceil m^{4/11}\rceil$ there. Since $m\Le b^{11/4}$,
-$(b^{1/4}+1)(1+m/b^2)=O(b)$. The three steps in that proof
-therefore give in place of \eqref{eq:reduction}
-\begin{equation*}
-  \widetilde O\bigl(\Psi(m)(m^{9/4}L+m^{15/11}L^2)\bigr).
-\end{equation*}
-In Proposition~\ref{prop:rows} we have $m\Le r+2$ and $L=O(r^2)$.
-The two powers of $r$ are $17/4$ and $59/11$. Thus we may replace
-$r^{\alpha(\omega)}$ by $r^{59/11}\Psi(r)$ in both theorems. The other cost
-bounds and the lower bounds on the success probabilities in the
-proofs of Theorems~\ref{thm:single} and~\ref{thm:double} still apply.
-Using $r\Le d$ as in Corollary~\ref{cor:degree-height} gives the result.
+Here $9$ comes from the excess $9/(2c)$ in the exponent of the
+finite product. The term $24$ accounts for interpolation and the
+integer lengths in Lemma~\ref{lem:tensor-cost}. Padding the side
+from $m$ to $v^h$ contributes $9/4$ in the numerator.
+Since $\ln 2>2/3$, the limiting coefficient is less than $12$.
+Now $Z\sim(\log m)^{3/4}\sqrt{\log\log(4m)}$, so
+\eqref{eq:overhead} gives the bound of the proposition.
 \end{proof}

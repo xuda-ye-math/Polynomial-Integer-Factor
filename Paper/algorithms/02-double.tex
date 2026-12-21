@@ -6,15 +6,16 @@
   $c,f,p,(F_i(p),e_i)_{i=1}^r,\mathcal P\gets$ \CallProc{Prepare}($F$, optional $p$)\;
   \lIf{$r=1$}{\KwRet $c$ and $(f,e_1)$}
   $n\gets\deg f$, \quad $N\gets n+1$, \quad $m_i\gets\deg F_i(p)$ for all $i$\;
-  $Y\gets65536(d+r^3+H)$, \quad $P\gets$ least power of $p$ at least $2^Y$ as in \eqref{eq:common}\;
+  $D_p,L,\Lambda,R,S\gets$ \CallProc{Scales}($r,p,d,H$), \quad $Y\gets65536(D_p+Lr)$\;
+  $P\gets$ least power of $p$ at least $2^Y$ as in \eqref{eq:common}\;
   Store the tree from \CallProc{LiftTree}($P$) for all trials\;
-  $S\gets2^{256r(r+1)}$, \quad $L_0\gets\lfloor P/(4n^3\|f\|_\infty S)\rfloor$\;
+  $L_0\gets\lfloor P/(4n^3\|f\|_\infty S)\rfloor$\;
   \While{\KwTrue}{
-    Start an empty list $\mathcal Z$ of row matrices, \quad $s\gets\lfloor r/2\rfloor$\;
+    $U\gets I_r$ over $\mathbb F_2$ with rows indexed by the pivots, \quad $s\gets\lfloor r/2\rfloor$\;
     Draw a fresh $u$ uniformly from $\{0,\ldots,L_0-1\}^n$\;
     $v\gets$ \CallProc{Pairings}($u$), \quad $\theta_i\gets v_i/P\bmod 1$ for every $i$ throughout this trial\;
     \While{$s>0$}{
-      $U\gets$ \CallProc{Normalize}($\mathcal Z$), \quad $I\gets$ \CallProc{SelectPivots}($U$) with fresh test primes\;
+      $I\gets$ \CallProc{SelectPivots}($U$) with fresh test primes\;
       \lIf{$|I|>8s$}{\KwBreak}
       $\eta\gets 0\in\mathbb Q^r$, \quad $\rho\gets 0\in\mathbb Z^r$\;
       \If{$I\ne\varnothing$}{
@@ -30,10 +31,11 @@
         $w\gets$ \CallProc{Pairings}($a$) on the common tree\;
         $\eta_i\gets((w_i-\rho_i)\bmod P)/P$ for \emph{all} $i=1,\ldots,r$ as in \eqref{eq:second}\;
       }
-      Append \CallProc{ShortRows}($[\theta\ \eta]$) to $\mathcal Z$, \quad $s\gets\lfloor s/2\rfloor$\;
+      $Z\gets$ \CallProc{ShortRows}($\theta,\eta$) using the products of Proposition~\ref{prop:integer-product}\;
+      $U\gets$ \CallProc{Intersect}($U,Z$) over $\mathbb F_2$, \quad $s\gets\lfloor s/2\rfloor$\;
     }
     \lIf{$s>0$}{\KwContinue}
-    $U\gets$ \CallProc{Normalize}($\mathcal Z$), \quad $A\gets$ \CallProc{Certify}($U$)\;
+    $A\gets$ \CallProc{Certify}($U$) by grouping equal binary columns and checking the product\;
     \lIf{$A\ne\bot$}{\KwRet $A$}
   }
 }

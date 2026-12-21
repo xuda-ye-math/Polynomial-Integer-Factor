@@ -1,0 +1,151 @@
+\Needspace{19\baselineskip}
+% PP reduction.md#reduction::lem::cuts
+\subsection{Summing the working precisions}
+The group boundaries retain their original positions when a call
+restricts the active interval. At a fixed depth, all calls have
+the same number $u$ of positions. Write $B_j$ for the sum of the
+bit budgets of the nontrivial calls at depth $j$.
+
+\begin{lemma}\label{lem:cuts}
+At a depth with parent size $u>2$ and child size $v$, the total
+of \eqref{eq:transfer} over the parents at this depth satisfies
+\begin{equation}\label{eq:cuts}
+  \sum_{\text{parents}}\ \sum_{s\Ge1}\Sigma_s=O(\Lambda M^3/v^2).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Use the list $y$ from Proposition~\ref{prop:accuracy}. Each group
+boundary is a multiple of $h=v/2$ in the original positions.
+A child starts at a group boundary, successive group lengths
+divide their predecessors and trimming leaves the positions fixed.
+This leaves at most $M/h$ boundaries.
+
+At a boundary inside the active interval, the local prefix decrease
+equals the decrease of the global prefix at the same position.
+Entries outside the interval are unchanged and the padding is fixed.
+All other local boundaries have zero transfer. By \eqref{eq:root-range}
+and \eqref{eq:pair-motion} each global prefix can lose at most
+$O(M^2\Lambda)$ over the entire computation. The calls at this
+depth can be processed in disjoint time intervals. Dividing the
+decreases by $h$ as in \eqref{eq:transfer} gives the assertion,
+since $(M/h)M^2\Lambda/h=4\Lambda M^3/v^2$.
+\end{proof}
+
+% PP reduction.md#reduction::lem::budgets
+\begin{lemma}\label{lem:budgets}
+Let $Q_j$ be the largest $q$ through depth $j$. For an absolute constant $C$,
+\begin{equation}\label{eq:depth-budget}
+  B_j\Le\frac{\Lambda M^3}{u^2}(C\ell)^{j+2}Q_j.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At the root $B_0=O(M\Lambda)$. Proposition~\ref{prop:accuracy}
+and \eqref{eq:root-range} allow us to apply Lemma~\ref{lem:order}
+to $y$. Thus every child has the drop required for the estimates
+on trimming and delay.
+
+The phases numbered $0$ through $q+2$ in one parent have $O(q^2)$
+children in all. Each child budget is at most twice the parent
+budget. For a later phase $z$ put $s=z-(q+2)$. At entry to phase
+$z$ the preceding $q+2$ phases start at $s\Ge1$. Hence
+\eqref{eq:delay} bounds the drop by $8\Sigma_s+10q\delta_v$.
+The positive part of the left maximum minus the right minimum is
+at most this drop. By \eqref{eq:trim-range}, \eqref{eq:working-bits}
+and \eqref{eq:profile-error}, each child of phase $z$ therefore has
+\begin{equation*}
+  b\Le 8\Sigma_s+10q\delta_v+2\delta_v+v+\ell+38.
+\end{equation*}
+Here the estimates can add four to the range. Each earlier phase
+$s$ is used for at most one $z$, with at most $q/2$ children.
+Summing and applying \eqref{eq:cuts}, we find an absolute $C_0$
+such that
+\begin{equation*}
+  B_{j+1}\Le C_0\bigl(q^2B_j+q\Lambda M^3/v^2
+                  +(\ell+v+q\delta_v)N_{j+1}\bigr).
+\end{equation*}
+Set $F_j=B_ju^2/(\Lambda M^3)$. Since $v=2u/q$, the count
+\eqref{eq:call-count} gives
+\begin{equation*}
+  F_{j+1}\Le 4C_0 F_j+C_0q+
+    C_0(2^{13}\ell)^{j+1}\frac{\ell+v+q\delta_v}{\Lambda v}.
+\end{equation*}
+The fraction is at most $\ell+1+q$ by Lemma~\ref{lem:call-count}.
+Since $F_0=O(1)$ and $q\Le Q_j\Le Q_{j+1}$, induction gives
+\eqref{eq:depth-budget} for $C$ sufficiently large compared with
+$C_0$ and $2^{13}$.
+\end{proof}
+
+\Needspace{24\baselineskip}
+% PP reduction.md#reduction::prop::sum
+\begin{lemma}\label{lem:reduction-cost}
+For either choice in \eqref{eq:matrix-cost}, computing the exact
+transformed basis costs $\widetilde O(M\mathcal M(M))$ bit operations.
+\end{lemma}
+
+\begin{proof}
+At depth $j$ put $\tau_j=\log(M/u)$. By Corollary~\ref{cor:local-cost}
+the total cost at that depth is
+$\widetilde O(Q_j^2\mathcal M(u)B_j)$. Use \eqref{eq:depth-budget}
+and $\mathcal M(u)/\mathcal M(M)\Le(u/M)^{9/4}$ from
+\eqref{eq:matrix-growth} to bound it by
+\begin{equation}\label{eq:depth-cost}
+  \widetilde O\bigl(\Lambda M\mathcal M(M)\,
+          2^{-\tau_j/4}(C\ell)^{j+2}Q_j^3\bigr).
+\end{equation}
+In particular we use the factor $\Psi$ in the fast product only
+at size $M$ in this estimate.
+
+By \eqref{eq:sizes} and \eqref{eq:groups},
+$Q_j\Le 2^{2+\ell_0+\tau_j/64}$. For $j\Ge1$ the first $j-1$
+size changes are unshortened, even if the last goes straight
+to size two. Iterating
+$\tau_{i+1}\Ge(1+1/64)\tau_i+\ell_0$ over these changes gives
+\begin{equation*}
+  \tau_j\Ge64\ell_0\bigl((1+1/64)^{j-1}-1\bigr).
+\end{equation*}
+Since $\log(C\ell)=O(\ell_0)$, this implies
+$(j+2)\log(C\ell)\Le\tau_j/8+O(\ell_0)$. Indeed the exponential
+in $j$ dominates any fixed multiple of $j+2$ beyond an absolute
+index, and the finitely many smaller indices fit the additive
+term. Consequently
+\begin{equation*}
+  (C\ell)^{j+2}Q_j^3\Le\ell^{O(1)}2^{11\tau_j/64}.
+\end{equation*}
+The remaining factor in \eqref{eq:depth-cost} is
+$2^{-5\tau_j/64}$, summable over the increasing integers $\tau_j$.
+Since $\Lambda$ is polylogarithmic in $r$, this proves the bound
+for the recursion. The initial size reduction, final composition
+and multiplication by $A_0$ use entries of $O(M\Lambda)$ bits by
+Proposition~\ref{prop:accuracy} and fit the same bound.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:retention}]
+All row changes are unimodular. By Lemmas~\ref{lem:order}
+and~\ref{lem:call-count} the final drop of $y$ is at most
+$\delta_M\Le M\Lambda$. Thus \eqref{eq:profile-error} gives
+$x_i-x_j\Le M\Lambda+1$ for $i\Le j$.
+
+Write a nonzero lattice vector of norm at most $3r^2$ as an
+integer combination of the final rows $b_i$. If its last nonzero
+coefficient is at $j$, projection off the preceding rows gives
+$\|b_j^*\|_2\Le3r^2$. The final model with the scale divided out
+is size-reduced. Its metric error relative to the true rows is
+$\eta<M^{-160}$ by Proposition~\ref{prop:accuracy}. Compare the
+row norms with the model, use size reduction there, then compare
+the orthogonal lengths by Lemma~\ref{lem:metric}. For $i\Le j$
+we obtain
+\begin{equation*}
+  \|b_i\|_2^2\Le2^{2\eta}\sum_{a\Le i}\|b_a^*\|_2^2
+    \Le2^{2\eta}m\,2^{M\Lambda+1}(3r^2)^2\Le R^2,
+\end{equation*}
+using $m\Le3r$, $M<6r$, $r\Ge2$ and \eqref{eq:scales}.
+Thus every row used in the combination survives. The zero vector
+belongs to the span in all cases.
+
+The exact squared norm tests cost $\widetilde O(r^3)$ bit
+operations at the root bit length. Lemma~\ref{lem:reduction-cost}
+and $\mathcal M(M)=O(\mathcal M(r))$ by \eqref{eq:matrix-growth}
+give the claimed total.
+\end{proof}

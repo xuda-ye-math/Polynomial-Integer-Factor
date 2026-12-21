@@ -1,8 +1,8 @@
 The next two procedures use the box in \eqref{eq:box}. In the
 forward direction the data are the coefficients of $A$. In the
 transposed direction they are the weights of the points.
-All output arrays start at zero. Repeated points keep their
-separate indices.
+Each call initializes its output array to zero. Repeated points keep
+their separate indices, also when the weights differ.
 
 \begin{procedure}[!htbp]
 \caption{CurveGrid($q,t$, points, data, direction)}\label{proc:CurveGrid}
@@ -27,7 +27,7 @@ Index this row by $c_{\tau j}$ as in \eqref{eq:coefficient}\;
     }
   }
 }
-\KwRet the accumulated values or low degree coefficients\;
+\KwRet the accumulated values or the coefficients with $|e|\Le h$\;
 \end{procedure}
 
 \begin{procedure}[!htbp]

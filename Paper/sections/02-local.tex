@@ -60,7 +60,17 @@ with unit leading coefficient, reverse the polynomials and invert the
 reversed divisor as a power series. The update $v\mapsto v(2-av)$
 doubles the number of correct coefficients of the inverse of $a$.
 Over a prime field of $\ell$-bit modulus a polynomial extended gcd
-has the same cost up to logarithms.
+has the same cost up to logarithms. Newton iteration also gives
+integer square roots to a prescribed binary precision in quasilinear
+time in the total bit length.
+
+A balanced tree of monic linear factors evaluates a polynomial of length
+at most $m$ at $O(m)$ points by taking remainders, in $\widetilde O(m\ell)$
+bit operations. If all point differences are units, interpolation
+has the same cost. For the product $V$ of the linear factors, start
+at each point with its value divided by the value of $V'$ there.
+At each node multiply each child sum by the opposite child product
+and add. The root gives the Lagrange formula.
 
 For integer moduli of total bit length $L$, a remainder tree reduces
 an integer of length $\ell$ to all the moduli in
@@ -134,11 +144,11 @@ if given and otherwise chooses one from the table.
 
 \begin{proof}
 Compute the content by integer gcds. On each attempt draw $64(d+H)$
-distinct table primes uniformly without replacement. A rejection at any
-step starts a fresh attempt. Reduce the coefficients of $F_0,F_0'$
-to the whole sample by remainder trees. Skip primes dividing
-$d\,\operatorname{lc}(F_0)$ using the computed residues.
-At every remaining prime compute the monic gcd of the reductions of
+distinct table primes uniformly without replacement. If the sample or
+the reconstructed gcd fails a test, start a fresh attempt.
+Reduce $F_0,F_0'$ modulo all sampled primes by remainder trees.
+Use the residues to skip primes dividing $d\,\operatorname{lc}(F_0)$.
+At each remaining prime compute the monic gcd of the reductions of
 $F_0$ and $F_0'$. Its degree is at least $\deg G$, since the leading
 coefficient of $G$ divides that of $F_0$. At a prime not dividing
 \eqref{eq:exceptional}, the two quotients by $G$ remain coprime, so the
@@ -167,7 +177,7 @@ order and reject if it divides the leading coefficient of the candidate.
 For both checks divide modulo the least power of this prime exceeding
 $2^{12(d+H)}$.
 Reject on a nonzero remainder. Center the quotients and reject if any
-coefficient of the candidate or either quotient exceeds $2^{4(d+H)}$
+coefficient of the candidate or either quotient is at least $2^{4(d+H)}$
 in absolute value. Multiply back over $\mathbb Z$ and check both identities.
 The correct gcd and quotients pass by \eqref{eq:heights}.
 Any accepted common divisor has degree at least $\deg G$, so it is $G$
@@ -190,9 +200,10 @@ $p$ and check the degree and squarefreeness of
 $f\bmod p$ directly.
 
 A partial shuffle gives a sample of total bit length $\widetilde O(d+H)$.
-Uniform integers in an interval
-are obtained by rejection from the next power of two, with fewer than
-two draws in expectation. Including modular gcds, reconstruction and the two
+To choose among $a$ possibilities, draw $\lceil\log a\rceil$ bits.
+If their value is at least $a$, repeat this draw alone.
+The expected number of draws is less than two.
+Including modular gcds, reconstruction and the two
 division checks, one attempt costs $\widetilde O(d(d+H))$ bit operations
 in expectation. The success probability is at least $3/4$ on every
 attempt. For any integer $K\Ge 1$, find the least power of $p$ above
@@ -253,8 +264,8 @@ Adding the preceding costs proves the proposition.
 
 % PP local.md#local::def::blocks
 \subsection{Lifting and recombination}
-Fix the output of Proposition~\ref{prop:prepare}. For a positive power
-$P$ of $p$ write $F_i(P)$ for the monic lifts of the $r$ distinct
+Fix the output of Proposition~\ref{prop:prepare}. For $P=p^a$
+with $a\Ge1$ write $F_i(P)$ for the monic lifts of the $r$ distinct
 monic irreducible factors $F_i(p)$ of $f$ modulo $p$. Their degrees
 are $m_i$. They satisfy
 \begin{equation}\label{eq:lift}
@@ -273,7 +284,7 @@ Form a binary product tree of height $O(\log(2r))$ modulo $p$.
 Start at its root with $f/\operatorname{lc}(f)$ modulo $P$.
 Suppose a monic parent has already been lifted. Write $a,b$ for its
 two monic child factors known modulo $p^k$. Take monic representatives
-at the next precision $p^{k'}$, where $k'=\min(2k,\log_p P)$.
+at the next precision $p^{k'}$, where $p^{k'}=\min(p^{2k},P)$.
 If $E$ is the parent minus $ab$ at this precision, choose corrections
 \begin{equation*}
   \delta a=E b^{-1}\bmod a,\qquad
@@ -285,8 +296,8 @@ corrections. Both corrections vanish modulo $p^k$, so their product
 vanishes modulo $p^{k'}$.
 The polynomial $b\,\delta a+a\,\delta b$ agrees with $E$ modulo both
 $a$ and $b$ and has degree below $\deg(ab)$. The Chinese remainder
-theorem gives equality and also uniqueness of the corrections.
-This proves the assertion on compatibility.
+theorem gives equality and uniqueness of the corrections.
+Reducing any lift to a smaller power therefore gives the unique lift there.
 
 Compute the initial inverses by extended gcd over $\mathbb F_p$.
 After correcting both factors, denote them again by $a,b$.
@@ -295,7 +306,8 @@ new quotient ring. The old error is still zero modulo $p^k$, and
 the update squares it. Apply the same argument to the other inverse.
 The work at a node is quasilinear in its degree times $\log P$.
 At each tree level the sum of the degrees is at most $n$.
-This proves the cost bound.
+If $f$ is given over the integers, its initial reduction costs
+$\widetilde O(n(d+H+\log P))$ by \eqref{eq:heights}.
 \end{proof}
 
 \input{algorithms/lift}
@@ -312,8 +324,10 @@ For the block $C$ of $g$, uniqueness in Lemma~\ref{lem:lift} gives
 \begin{equation}\label{eq:block}
   g\equiv\operatorname{lc}(g)\prod_{i\in C}F_i(P)\pmod P.
 \end{equation}
-Let $W\subseteq\mathbb Q^r$ be the space of vectors constant on each
-block. The block indicators form a basis of $W$.
+Call these sets the true blocks and write $t$ for their number. For each such $C$ let $w_C$
+be its indicator. Write $W\subseteq\mathbb Q^r$ and
+$W_2\subseteq\mathbb F_2^r$ for the spaces of vectors constant on
+each block. The $t$ indicators form a basis in either field.
 
 % PP local.md#local::lem::identities
 Write $T\equiv 0\bmod(P,F_i(P))$ when the reduction of $T$ modulo
@@ -354,7 +368,8 @@ and \citet[Lemmas~3.3 and~3.4]{BHKS}. For grouping by equal
 columns followed by trial division, see \citet[Section~3.6]{HHN}.
 Here we bound the cost of a product test even on rejected groups.
 
-Suppose we have rows spanning a rational space $V$ containing $W$.
+Let rows over $\mathbb Q$ or $\mathbb F_2$ span a space $V$
+containing all the block indicators.
 Group the indices by equality of the columns of this list of rows.
 Two columns agree precisely when the corresponding coordinates agree
 on $V$. This criterion does not require a choice of basis.
@@ -385,8 +400,10 @@ $\prod_C a_C=f$ in $\mathbb Z[X]$.
 
 % PP local.md#local::lem::certificate
 \begin{lemma}\label{lem:certificate}
-For $W\subseteq V$, the test accepts if and only if $V=W$. On acceptance
-it gives the irreducible factors of $f$ with their multiplicities in $F_0$.
+Suppose $V$ contains all block indicators. The test accepts precisely
+when $V$ is their span, namely $W$ over $\mathbb Q$ or $W_2$ over
+$\mathbb F_2$. It then gives the irreducible factors of $f$ with their
+multiplicities in $F_0$.
 Given the groups and lifts, the tests cost $\widetilde O(n\log P)$
 bit operations, including on rejection.
 \end{lemma}
@@ -398,10 +415,11 @@ block. If the product test succeeds, each $a_C$ divides $f$.
 By unique factorization it is a product of whole irreducible factors
 of $f$. Its image in \eqref{eq:candidate-test} therefore makes $C$ a
 union of blocks. The blocks are disjoint, so $C$ is a single block.
-Every row is then constant on each block, so $V\subseteq W$.
+Every row is then constant on each block, hence in the span
+of the indicators.
 The common multiplicity is correct by the choice of $p$.
 
-If $V=W$, the groups are exactly the blocks. For the block of $g$,
+If the indicators span $V$, the groups are exactly the blocks. For the block of $g$,
 \eqref{eq:block} shows that the residue inside \eqref{eq:candidate}
 represents $(\operatorname{lc}(f)/\operatorname{lc}(g))g$.
 By \eqref{eq:one-norm} and \eqref{eq:heights} its magnitude in every
@@ -433,7 +451,8 @@ $f$ and its local factors at a good prime of $O(\log(d+H))$ bits. Lift once
 to the least power $P>2^{8(d+H)}$. Among the remaining indices try
 nonempty proper subsets in order of increasing total degree. For
 each subset and its complement in the remaining set, form the two
-primitive parts in \eqref{eq:candidate}. Accept a split if their
+primitive parts in \eqref{eq:candidate}. Omit the common multiplicity
+test, since the complement may contain several blocks. Accept a split if their
 product equals the remaining polynomial in $\mathbb Z[X]$.
 
 For any union of blocks the same bound $2^{4d+2H}$ as above gives

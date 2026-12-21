@@ -1,0 +1,46 @@
+\begin{procedure}[!p]
+\caption{ReduceRows($A_0,r$)}\label{proc:ReduceRows}
+$m\gets$ the order of $A_0$, \quad $\ell\gets\lceil\log(3r)\rceil$, \quad $M\gets2^\ell$, \quad $\ell_0\gets\lceil\log(2\ell)\rceil$\;
+$V\gets\operatorname{Size}(A_0)$, \quad $I\gets\{1,\ldots,m\}$\;
+$W\gets$ \CallProc{ReduceInterval}($VA_0,0,I,M$) with $M,\ell,\ell_0$ fixed throughout\;
+\KwRet $WV$\;
+\end{procedure}
+
+\begin{procedure}[!p]
+\caption{ReduceInterval($A,e,I,u$)}\label{proc:ReduceInterval}
+\If{$|I|<2$}{\KwRet the identity of order $|I|$\;}
+$\widehat y_i\gets\lfloor\log(A_{ii}^2)\rfloor-2e$ on $I$, \quad
+$b\gets\max\widehat y_i-\min\widehat y_i+u+\ell+10$, \quad $T\gets4096b$\;
+$g\gets-\lfloor\log\min_{i\in I} A_{ii}\rfloor$, \quad $e\gets e+g$, \quad $A\gets 2^gA$ rounded to the mesh $2^{-T}$\;
+$W\gets\operatorname{Size}(A)$, \quad $A\gets WA$\;
+\If{$u=2$}{
+  Use Sch\"onhage's planar algorithm to find $(a,c)$ with $a_1=(a,c)A$ shortest and nonzero\;
+  Solve $at-cs=1$ by extended gcd, \quad $a_2\gets(s,t)A$\;
+  $n\gets$ a nearest integer to $\langle a_2,a_1\rangle/\|a_1\|_2^2$\;
+  Set the rows of $V$ to $(a,c)$ and $(s,t)-n(a,c)$\;
+  \KwRet $VW$\;
+}
+$\sigma\gets\min\{\log u-1,\ell_0+\lceil\log(M/u)/64\rceil\}$,\quad $v\gets u/2^\sigma$, \quad $h\gets v/2$, \quad $q\gets u/h$\;
+Partition the $u$ positions into consecutive groups $G_1,\ldots,G_q$ of size $h$\;
+\For{$s=0,\ldots,16\ell(64q^2+q+2)$}{
+  $U\gets$ the identity on $I$, \quad $\widehat y_i\gets\lfloor\log(A_{ii}^2)\rfloor-2e$ on $I$\;
+  \For{$j=1+(s\bmod 2),\,3+(s\bmod 2),\ldots$ with $j<q$}{
+    $I_1\gets I\cap G_j$, \quad $I_2\gets I\cap G_{j+1}$, \quad $J\gets I_1\cup I_2$\;
+    \If{$s>0$}{
+      \If{$I_1=\varnothing$ or $I_2=\varnothing$}{\KwContinue\;}
+      $\widehat A\gets\max_{i\in I_1}\widehat y_i$, \quad $\widehat B\gets\min_{i\in I_2}\widehat y_i$\;
+      \If{$\widehat A<\widehat B-4$}{\KwContinue\;}
+      $a\gets\min\{i\in I_1:\widehat y_i\Ge\widehat B-8\}$, \quad $c\gets\max\{i\in I_2:\widehat y_i\Le\widehat A+8\}$\;
+      $J\gets\{a,\ldots,c\}$\;
+    }
+    \If{$|J|\Ge2$}{
+      Index $J$ from the first slot of $G_j$ to get $J'$ and relabel $A_{J,J}$ on $J'$ as $D$\;
+      Insert \CallProc{ReduceInterval}($D,e,J',v$) in $U_{J,J}$ in the original order\;
+    }
+  }
+  $X\gets UA$, \quad $K\gets XX^{\mathsf T}$ exactly\;
+  Compute $C$ by \eqref{eq:cholesky} on $K$, rounding each root and quotient to the mesh $2^{-T}$\;
+  $V\gets\operatorname{Size}(C)$, \quad $A\gets VC$, \quad $W\gets VUW$\;
+}
+\KwRet $W$\;
+\end{procedure}

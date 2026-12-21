@@ -30,8 +30,7 @@ moduli for each $i$ will depend on $K_i$.
 \subsection{Two integer reconstructions}
 For exact multivariate evaluation over the integers by reduction
 to prime fields, see \citet[Theorem~4.1]{GH}.
-We track the dependence on the entry length separately for
-evaluation and its transpose.
+We track entry lengths separately for evaluation and its transpose.
 
 % PP batch.md#batch::lem::grid
 \begin{lemma}\label{lem:integer-grid}
@@ -58,7 +57,8 @@ Indeed each term has fewer than $L$ coordinate factors and just
 one coefficient or weight.
 
 Choose distinct outer primes with product above $2^u$. Sieve with
-a doubling cutoff until the product suffices. By Chebyshev's bounds
+a doubling cutoff and test the product by a balanced tree at each
+cutoff. By Chebyshev's bounds
 a cutoff of $O(LY)$ suffices and the total bit length of the primes
 is $O(LY)$. Reduce each input by a remainder tree. At each outer
 prime take least nonnegative representatives, now of $O(\ell)$ bits.
@@ -88,14 +88,8 @@ Per integer the outer tree uses $O(LY)$ bits of moduli and each
 of $O(LY)$ inner trees uses $O(L\ell^2)$ bits of moduli. The trees
 of Section~\ref{sec:local} thus cost $\widetilde O(NL^4Y)$ bit
 operations in all, including the reductions of reconstructed outputs.
-This is within the first bound. For the second use \eqref{eq:box}
-and \eqref{eq:radix} to obtain
-\let\ProofEndMark\relax
-\begin{equation*}
-  \tag*{$\square$}
-  5\log B+b\Le\frac{7}{\sqrt 2}\sqrt{\log N}+O(1),
-  \qquad \frac{7}{\sqrt 2}<5.
-\end{equation*}
+This is within the first bound. The second follows from
+\eqref{eq:grid-factor}.
 \end{proof}
 
 \input{algorithms/integer-grid}
@@ -226,8 +220,7 @@ All these costs fit in \eqref{eq:batch-cost} as $L\Le bB$.
 \subsection{The transposed map}
 
 % PP batch.md#batch::thm::transpose
-For transposed multipoint evaluation and interpolation over a common
-ring, see \citet[Sections~6.1--6.3]{BLS}.
+For transposed multipoint evaluation and interpolation over a field, see \citet[Sections~6.1--6.3]{BLS}.
 Given a vector $\xi_i$ of $m_i$ weights modulo $P_i$, define
 \begin{equation}\label{eq:functional}
   \mathcal L_i(T)=\frac{\langle\xi_i,R_i(T)\rangle}{P_i}\pmod 1.
@@ -241,7 +234,7 @@ Under \eqref{eq:batch-budget}, if $\log P=O(Y)$ and $P\Ge 2$, we
 can find integers $0\Le a_k<P$ with
 \begin{equation}\label{eq:transpose}
   \operatorname{dist}\biggl(\frac{a_k}{P}-\sum_i\mathcal L_i(X^k),
-    \mathbb Z\biggr)\Le\frac1P,\qquad 0\Le k<N.
+    \mathbb Z\biggr)<\frac{9}{16P}<\frac1P,\qquad 0\Le k<N.
 \end{equation}
 The algorithm is deterministic with bit cost \eqref{eq:batch-cost}.
 \end{proposition}
@@ -317,8 +310,8 @@ $z_{i\nu t}$. Divide the resulting sums by $Q'$ and round to the
 nearest multiple of $1/P$ modulo one. Break ties downward in both
 roundings. For the digits of $k$ take the least nonnegative
 residue of the resulting numerator as $a_k$. This last rounding
-contributes at most $1/(2P)$. The three errors sum to less than $9/(16P)$,
-which proves \eqref{eq:transpose}.
+contributes at most $1/(2P)$. The three errors have sum less than
+$(1/32+1/32+1/2)/P$, proving \eqref{eq:transpose}.
 
 By \eqref{eq:batch-budget} and \eqref{eq:node-count}, the recurrence,
 first rounding, distribution of residues and transfer to the nodes
@@ -375,9 +368,13 @@ new precision. The corrected factor is $G_i+\Delta$. Uniqueness
 follows from the two-factor lifting argument of Lemma~\ref{lem:lift}.
 
 Recompute \eqref{eq:square-rem} with the corrected factors.
-The new $C_1$ agrees with the previous one modulo $p^a$.
-In the new quotient one Newton update $v\mapsto v(2-C_1v)$ of
-the old inverse squares the error and gives the required inverse.
+Denote the new cofactor residue by $C_1'$. It agrees with $C_1$
+modulo $p^a$. In the corrected quotient update
+\begin{equation*}
+  v\gets v(2-C_1'v)\bmod(p^{a'},G_i+\Delta).
+\end{equation*}
+The error $1-C_1'v$ squares and $a'\Le2a$, so the updated inverse
+is correct modulo $p^{a'}$.
 Each round uses a constant number of simultaneous remainder
 computations with degrees doubled and moduli at most the respective
 targets. The bounds in \eqref{eq:batch-budget} still hold. All

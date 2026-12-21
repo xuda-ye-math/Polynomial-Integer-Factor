@@ -1,0 +1,13 @@
+\section{Recursive reduction of the digit basis}\label{sec:recursive}
+We prove Proposition~\ref{prop:retention}. For the orthogonal rows
+$b_i^*$ of the current basis put $x_i=\log\|b_i^*\|_2^2$.
+If no earlier $x_i$ exceeds a later $x_j$ by much, a bound on one
+orthogonal length controls all preceding row lengths after size
+reduction. We first bound these differences for a list of real
+numbers under operations on adjacent pairs. We then implement
+the operations on projected rows and sum the working precisions
+of the recursive calls.
+
+\input{appendices/c-schedule}
+\input{appendices/c-precision}
+\input{appendices/c-cost}

@@ -4,11 +4,13 @@ imports:
   - model.md
 ---
 
-# A uniform integer matrix multiplication bound
+# Appendix B. The explicit cost at the matrix exponent 9/4
+
+The arithmetic upper bound<sup>[OpenAI_upper](references.md#references::ref::OpenAI_upper)</sup> and matching lower bound<sup>[OpenAI_exact](references.md#references::ref::OpenAI_exact)</sup> identify $9/4$ as an infimum for formal arithmetic circuits. Applying this exponent to integer bit costs requires a quantitative construction.
 
 The fixed-exponent theorem of [Pass_2026](references.md#references::ref::Pass_2026) suffices for every fixed exponent above $9/4$. Here we give a quantitative variant. We group outputs with identical supports before making their left inputs independent, interpolate on a product grid, and track the powers of the formal parameter through every composition. For a related uniform construction counting preprocessing and characteristic-zero field operations see [GBN_2026](references.md#references::ref::GBN_2026). We count integer bit operations throughout.
 
-The notation in this module is local. All logarithms are binary except $\ln$.
+The notation in this module is local. In particular $r$ here counts scalar products in a finite multiplication rule. All logarithms are binary except $\ln$.
 
 ---
 
@@ -26,7 +28,7 @@ A packing computes a list of target products via a list of source products. Two 
 <a id="matrix::lem::rules"></a>`lem::rules` << [def::packing](#matrix::def::packing)
 
 **Lemma (Operations on packings).**
-Tensoring, permuting roles for independent products, deleting targets, and composing with a suitable change of parameter preserve validity. Transposing the right and output roles also preserves the shared-left condition. Suppose each of the three outer maps has Laurent exponents in $[-P,P]$ and each inner map in $[-R,R]$. The composite can use the bound $P+(3P+1)R$.
+Tensoring two independent packings or two shared-left packings, permuting roles for independent products, deleting targets, and composing compatible maps with a suitable change of parameter preserve validity. Transposing the right and output roles also preserves the shared-left condition. Suppose each of the three outer maps has Laurent exponents in $[-P,P]$ and each inner map in $[-R,R]$. The composite can use the bound $P+(3P+1)R$.
 
 **Proof.**
 These are the packing rules of [Pass_2026](references.md#references::ref::Pass_2026). In coefficient coordinates, the entries of the decoded bilinear tensor are polynomials with the required constant terms. Tensor products multiply these polynomials and role exchanges permute their indices. In the shared-left case, fix the common input. Transposing the resulting linear map interchanges and transposes the other two maps, leaving a common left input. A target can be dropped by setting its private inputs to zero.
@@ -40,7 +42,7 @@ For composition the inner products supply the source list of the outer packing. 
 **Definition (Parameters of a finite product).**
 For an integer $c\ge2$ set
 $$
-b=\lceil\log_2 c\rceil,\qquad s=k=c^2 b,\qquad
+b=\lceil\log c\rceil,\qquad s=k=c^2 b,\qquad
 t=\left\lfloor\frac{s+1}{c+2}\right\rfloor,\qquad u=c^{2s}.
 $$
 The number of position patterns, the number of columns in one pattern, and the retained grid are given by
@@ -139,12 +141,12 @@ The final univariate interpolation uses rational constants, so it introduces no 
 **Lemma (Uniform growth estimates).**
 For all sufficiently large $c$ the construction of [rounds](#matrix::lem::rounds) has $\Lambda>1$. With $r=\max(E,v^2)$ it satisfies
 $$
-\log_2 v\sim\frac{8}{\ln 2}c^3b^2,\qquad D\le v,\qquad
-\log_2 r\le\left(\frac94+\frac{9}{2c}\right)\log_2 v .
+\log v\sim\frac{8}{\ln 2}c^3b^2,\qquad D\le v,\qquad
+\log r\le\left(\frac94+\frac{9}{2c}\right)\log v .
 $$
 
 **Proof.**
-In this proof write $\log=\log_2$. From [grouping](#matrix::lem::grouping) and $s=k=c^2 b$,
+From [grouping](#matrix::lem::grouping) and $s=k=c^2 b$,
 $$
 \begin{aligned}
 \log W&=(2+o(1))c^2b^2,\\
@@ -208,7 +210,7 @@ Clear all three maps at all points by the least common multiple $\Delta$ of thei
 $$
 \Delta\mid\prod_{j=1}^M\delta_j^{v^2}.
 $$
-Since $\log_2\delta_j=O(v^2\log v)$, this integer has $O(v^6\log v)$ bits. The magnitude and path bounds show that every cleared entry has at most $v^8$ bits for sufficiently large $v$. The construction therefore uses $v^{O(1)}$ bit operations.
+Since $\log\delta_j=O(v^2\log v)$, this integer has $O(v^6\log v)$ bits. The magnitude and path bounds show that every cleared entry has at most $v^8$ bits for sufficiently large $v$. The construction therefore uses $v^{O(1)}$ bit operations.
 
 **Application.** At each point apply each map one tensor coordinate at a time. Every intermediate array has length at most $r^h$, because $v^2\le r\le v^3$. A single output along a fiber uses at most $v^3$ scalar terms. The encoders and decoder together contribute the common scale $\Delta^{3h}$. After the weighted sum divide exactly by this scale.
 Each linear layer adds at most $v^8+O(\log v)$ bits, and one layer of pointwise products at most doubles the bit length. The weights have $O(M)$ bits. Thus all data have $O(B+v^{10})$ bits. Reordering by indices uses sorting with $O(h\log v)$-bit keys. By [arithmetic](model.md#model::prop::arithmetic) the bit cost is at most
@@ -225,32 +227,34 @@ All logarithmic powers are absolute. $\blacksquare$
 **Theorem (Explicit integer matrix cost).**
 For side $m\ge1$ put
 $$
-\Psi_*(m)=2^{12(\log_2 m)^{3/4}\sqrt{\log_2\log_2(4m)}} .
+\Psi(m)=2^{12(\log m)^{3/4}\sqrt{\log\log(4m)}} .
 $$
 One deterministic algorithm multiplies two $m$-by-$m$ matrices of $B$-bit integers in
 $$
-\widetilde O\big(m^{9/4}\Psi_*(m) B\big)
+\widetilde O\big(m^{9/4}\Psi(m) B\big)
 $$
 bit operations, including construction. The overhead satisfies [costs](model.md#model::def::costs).
 
 **Proof.**
-Put $X=\lceil\log_2(m+2)\rceil$, $Y=\lceil\log_2(X+2)\rceil$. Choose
+Put $X=\lceil\log(m+2)\rceil$, $Y=\lceil\log(X+2)\rceil$. Choose
 $$
 c=\max\left(2,\left\lfloor\frac12(X/Y^2)^{1/4}\right\rfloor\right).
 $$
-Use [parameters](#matrix::def::parameters). If $\Lambda\le1$ use ordinary multiplication immediately. Otherwise use [rounds](#matrix::lem::rounds), set $r=\max(E,v^2)$ and take the least positive $h$ with $v^h\ge m$. Use ordinary multiplication if $h>v$, $D>v$ or $r>v^3$. All choices can be made by integer comparison. These exceptions concern bounded $m$ by [growth](#matrix::lem::growth). The finite rules are algebraically valid even below the thresholds in the growth estimates.
+Use [parameters](#matrix::def::parameters). If $\Lambda\le1$ use ordinary multiplication immediately. Otherwise use [rounds](#matrix::lem::rounds), set $r=\max(E,v^2)$ and take the least positive $h$ with $v^h\ge m$. Use ordinary multiplication if $h>v$, $D>v$ or $r>v^3$. All choices can be made by integer comparison.
+
+Before imposing the lower bound of two, take the largest nonnegative $c$ with $16c^4Y^2\le X$. Take the largest $p$ with $p^b\le g_0$ and find $h$ by comparing powers of $v$ with $m$. These exceptions concern bounded $m$ by [growth](#matrix::lem::growth). The finite rules are algebraically valid even below the thresholds in the growth estimates.
 
 Write $Z=X^{3/4}\sqrt{Y}$. Then $b\sim Y/4$, $c\sim X/(2Z)$ and
 $$
-\log_2 v\sim\frac{8}{\ln 2}c^3 b^2\sim\frac{Z}{16\ln 2}.
+\log v\sim\frac{8}{\ln 2}c^3 b^2\sim\frac{Z}{16\ln 2}.
 $$
 Thus $v^{O(1)}=m^{o(1)}$, and $h\le X\le v$ eventually. Use zero padding and [bit_cost](#matrix::lem::bit_cost). Since $v^h\le mv$,
 $$
 \begin{aligned}
-\log_2(r^h v^{24})-\tfrac94\log_2 m
-&\le\frac{9}{2c}\log_2 m+
-\left(24+\tfrac94+\frac{9}{2c}\right)\log_2 v\\
+\log(r^h v^{24})-\tfrac94\log m
+&\le\frac{9}{2c}\log m+
+\left(24+\tfrac94+\frac{9}{2c}\right)\log v\\
 &\le\left(9+\frac{24+9/4}{16\ln 2}+o(1)\right) Z.
 \end{aligned}
 $$
-The constant in parentheses tends to less than $12$, and $Z\sim(\log_2 m)^{3/4}\sqrt{\log_2\log_2(4m)}$. This proves the bound. The exponent in $\Psi_*$ is increasing and $o(\log m)$. As a function of $\log_2 m$ it has derivative tending to zero, giving $\Psi_*(2m)=O(\Psi_*(m))$. $\blacksquare$
+The first term $9$ pays for the finite packing exponent. The $24$ comes from interpolation and the bit lengths in [bit_cost](#matrix::lem::bit_cost), and $9/4$ in the numerator accounts for padding to a power of $v$. The limiting coefficient is $9+(24+9/4)/(16\ln 2)=11.3669\ldots<12$, and $Z\sim(\log m)^{3/4}\sqrt{\log\log(4m)}$. This proves the bound. The exponent in $\Psi$ is increasing and $o(\log m)$. As a function of $\log m$ it has derivative tending to zero, giving $\Psi(2m)=O(\Psi(m))$. $\blacksquare$

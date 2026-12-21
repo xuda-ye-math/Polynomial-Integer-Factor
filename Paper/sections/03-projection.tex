@@ -1,7 +1,8 @@
 \section{A random projection of logarithmic derivatives}\label{sec:projection}
 % PP local.md#local::def::derivatives
-We seek a row space containing $W$ to which Lemma~\ref{lem:certificate}
-applies. Assume $r\Ge 2$. At a fixed power $P$ of the good prime
+We seek integer rows whose span over $\mathbb Z$ contains the block
+indicators. Reducing such rows modulo two preserves the containment
+needed in Lemma~\ref{lem:certificate}. Assume $r\Ge 2$. At a fixed power $P$ of the good prime
 abbreviate $F_i(P)$ to $F_i$.
 Following \citet[Sections~3 and~5]{BHKS}, differentiate the product
 in \eqref{eq:lift} one factor at a time. Set
@@ -9,7 +10,8 @@ in \eqref{eq:lift} one factor at a time. Set
   D_i=\operatorname{lc}(f) F_i'\prod_{j\ne i} F_j\pmod P.
 \end{equation}
 Identify polynomials of degree below $n$ with their coefficient vectors
-in increasing degree order.
+in increasing degree order. Write $D(z;P)=\sum_i z_iD_i\bmod P$
+for $z\in\mathbb Z^r$.
 
 \begin{lemma}\label{lem:derivatives}
 On the component modulo $(P,F_i)$ the derivative $f'$ is a unit and
@@ -43,13 +45,73 @@ step. The same bound follows. Summing over at most $n$ roots proves
 \eqref{eq:block-sum}.
 \end{proof}
 
-% PP projection.md#projection::def::scales
-% PP projection.md#projection::def::first
-\subsection{One random column}
-Use the scales
-\begin{equation}\label{eq:scales}
-  R=2^{12r},\qquad S=2^{256r(r+1)},\qquad J=2^{32r^2}.
+\subsection{The reduction bound}
+% PP model.md#model::def::costs
+The choice of matrix multiplication algorithm affects the extraction
+of rows. For matrices of order $m$ with $b$-bit integer entries we
+use a bit bound $\widetilde O(\mathcal M(m)b)$, with
+\begin{equation}\label{eq:matrix-cost}
+  \mathcal M(m)=m^3\qquad\text{or}\qquad
+  \mathcal M(m)=m^{9/4}\Psi(m).
 \end{equation}
+The first bound follows by three nested loops. Each sum of products
+has $O(b+\log(2m))$ bits. Proposition~\ref{prop:integer-product} in
+Appendix~\ref{sec:matrix} gives the second bound, including construction.
+In both cases \eqref{eq:overhead} gives, for $1\Le j\Le m$ and any
+fixed positive integer $c$,
+\begin{equation}\label{eq:matrix-growth}
+  \mathcal M(j)\Le (j/m)^{9/4}\mathcal M(m),\qquad
+  \mathcal M(cm)=O(\mathcal M(m)).
+\end{equation}
+
+% PP schedule.md#schedule::def::slots
+Start the recursion at size $M=2^{\lceil\log(3r)\rceil}$ and put
+$\ell=\log M$ and $\ell_0=\lceil\log(2\ell)\rceil$. For a size $u>2$
+the next size $v$ is determined by
+\begin{equation}\label{eq:sizes}
+  \tau=\log(M/u),\qquad
+  \sigma=\min\{\log u-1,\ell_0+\lceil\tau/64\rceil\},\qquad
+  v=u/2^\sigma.
+\end{equation}
+Let $k$ count the changes of size from $M$ to $2$, and put
+$\Lambda=32^k$. Each change except possibly the last increases
+$\tau$ by at least $\ell_0+\tau/64$. Thus $k=O(\log(2\ell))$
+and $\Lambda=\log^{O(1)}(2r)$.
+
+% PP reduction.md#reduction::thm::retention
+\begin{proposition}\label{prop:retention}
+Let $A_0$ be a lower triangular integer matrix of order $m\Le3r$
+with positive diagonal. Suppose its Euclidean operator norm and
+inverse norm satisfy
+\begin{equation}\label{eq:root-norm}
+  \max\{\|A_0\|,\|A_0^{-1}\|\}\Le 2^{512M\Lambda}.
+\end{equation}
+In $\widetilde O(r\mathcal M(r))$ bit operations one can apply
+a unimodular change of rows and retain just the transformed rows
+of Euclidean norm at most $2^{12\Lambda r}$. Their integer span
+contains every vector in the original row lattice of norm at most
+$3r^2$.
+\end{proposition}
+
+Appendix~\ref{sec:recursive} proves Proposition~\ref{prop:retention}.
+It uses dyadic approximations to choose integer row operations and
+applies the resulting change to the input exactly.
+
+\subsection{One random column}
+% PP projection.md#projection::def::scales
+Put $D_p=d+\lceil\log p\rceil+H$ and $L=\Lambda r$. For $1\Le j\Le r$
+set
+\begin{equation}\label{eq:scales}
+  R=2^{12L},\qquad J_j=2^{32Lj},\qquad S_j=2^{256L(j+1)},\qquad
+  \pi_j=5\cdot 2^{-18Lj}.
+\end{equation}
+Write $J=J_r$ and $S=S_r$. We use the smaller indices only in the
+proof. Taking logarithms and using $L\Ge r\Ge2$ gives
+\begin{equation}\label{eq:scale-gaps}
+  (4R+1)^j\Le 2^{14Lj},\qquad 8J_j^2(1+2r)R<S_j.
+\end{equation}
+
+% PP projection.md#projection::def::first
 Take $P\Ge 8n^3\|f\|_\infty S$ and set
 \begin{equation}\label{eq:range}
   L_0=\biggl\lfloor\frac{P}{4n^3\|f\|_\infty S}\biggr\rfloor.
@@ -94,389 +156,278 @@ gives the bound.
 
 \input{algorithms/pair}
 
-\subsection{The cost of basis reduction}
-% PP model.md#model::def::basis
-% PP model.md#model::prop::reduction
-We use the integer basis guaranteed by \citet[Theorem~24]{Storjohann}
-and the three separate cost bounds in its proof. The basis is both
-semi-reduced and size-reduced. The length parameter in (13) of the
-report depends on the Gram determinants of the initial segments of
-the input basis.
-
-\begin{proposition}\label{prop:reduction}
-Let the input rows form a basis of a full rank lattice in $\mathbb Z^m$.
-Suppose $L\Ge m$ and both the squared row norms and the Gram
-determinants of the first $j$ rows, for all $1\Le j\Le m$, are at most
-$2^L$. A deterministic algorithm computes a new basis with bit complexity
-\begin{equation}\label{eq:reduction}
-  \widetilde O_\omega\bigl(m^\omega L+m^{1+1/(5-\omega)}L^2\bigr).
+\subsection{Short rows from one or two columns}
+% PP projection.md#projection::def::extraction
+Let $x_1,\ldots,x_a$ be rational columns of length $r$ modulo one,
+where $a=1$ or $2$. Form the matrix
+$A=(A_{ic})\in(\mathbb Z/S\mathbb Z)^{r\times a}$ by rounding,
+\begin{equation}\label{eq:round-input}
+  A_{ic}=\lfloor S(x_c)_i+1/2\rfloor\bmod S,\qquad
+  B=2^{256\Lambda(r+1)},\qquad B^r=S.
 \end{equation}
-For every $t>0$, all lattice vectors of norm at most
-$t$ lie in the integer span of the output rows of norm at most
-$2^{3m/2}t$.
-\end{proposition}
+Writing $A$ in base $B$ reduces the bit length of each entry from
+$O(\Lambda r^2)$ to $O(\Lambda r)$. For each column $c$ let
+$A_c\in\mathbb Z^{r\times r}$ have in row $i$ the $r$ digits of the
+least nonnegative representative of $A_{ic}$, units first.
+Let $N$ have ones on the superdiagonal and zeros elsewhere. Put
+$C_B=B I_r-N$ and $E=\operatorname{diag}(1,2^{13L},\ldots,2^{13L})$
+of order $r$. Use the integer row basis
+\begin{equation}\label{eq:basis}
+  \mathcal B=
+  \begin{pmatrix}
+    I_r & A_1E & \cdots & A_aE\\
+    0   & C_BE &        & 0\\
+    \vdots &   & \ddots & \\
+    0   & 0    &        & C_BE
+  \end{pmatrix},
+\end{equation}
+with one lower diagonal block per column. Reversing the order of
+both rows and coordinates makes the basis lower triangular.
+
+% PP projection.md#projection::lem::digits
+\begin{lemma}\label{lem:digits}
+The reversed basis satisfies \eqref{eq:root-norm}. In the original
+coordinate order, the lattice vectors of norm at most $R$ correspond
+isometrically to the integer vectors $(z,y)$ of norm at most $R$
+satisfying
+\begin{equation}\label{eq:digits}
+  y\equiv z A\pmod S,\qquad z\in\mathbb Z^r,\qquad y\in\mathbb Z^a.
+\end{equation}
+Insert $r-1$ zeros after each coordinate of $y$ to obtain the
+lattice vector.
+\end{lemma}
 
 \begin{proof}
-Round $L$ up to an integer and take the bound in (13) of the
-report to be $2^L$. We keep the three costs separate to include
-$\omega=3$.
-Section~2 of the report charges integer multiplication, division,
-gcd and Chinese remaindering by a common power of the operand length.
-We use the quasilinear bounds of Section~\ref{sec:local} for these
-operations.
+The row lattice of $C_B$ lies in the kernel of
+$v\mapsto\sum_{j=1}^r B^{j-1}v_j\bmod S$. The determinant $B^r$
+and surjectivity show that both have index $S$ in $\mathbb Z^r$.
+They are equal. In each digit block, all coordinates after the
+first are multiples of $2^{13L}>R$. They must vanish on a short
+vector. The kernel identity now gives \eqref{eq:digits} in both
+directions, and inserting zeros preserves the norm.
 
-For a matrix product modulo an $\ell$-bit integer, multiply integer
-representatives and reduce the output. Entries of the integer product
-have $O(\ell+\log m)$ bits. This gives the required cost also over
-prime fields. Rectangular products use square blocks. The reductions
-of determinant and inversion to matrix products over a field used in
-the report preserve these bounds up to logarithms.
-We can take $\omega$ rational by the choice of matrix algorithm after
-Corollary~\ref{cor:degree-height} and the monotonicity of both powers in
-\eqref{eq:reduction}. Rounding the block sizes then uses only integer
-comparisons.
-
-The first step forms the Gram matrix and the triangular array for
-fraction-free elimination. The entry in position $(i,j)$, $i\Le j$,
-is the minor with rows $1,\ldots,i$ and columns $1,\ldots,i-1,j$
-of the Gram matrix. By the Schur complement formula it equals the
-preceding Gram determinant times the inner product of rows $i,j$
-after orthogonal projection off the first $i-1$ rows. Taking the empty
-determinant to be one, we get an entry bound of $2^{2L}$.
-Theorems~8 and~9 of \citet{Storjohann} give a cost of
-$\widetilde O_\omega(m^\omega L)$ for this step. In the modular
-computation of Theorem~9 we reconstruct only the triangular array.
-Indeed, Theorem~8 applies to arbitrary matrices over each prime field,
-and the required minors commute with reduction. The elimination
-multiplier in that computation need only be formed modulo the primes.
-
-For clarity, consider the singular case of Theorem~8 in a recursive
-call of order $2h$. If the leading block of order $h$ is singular,
-find the largest $k$ for which the first $h$ columns have rank below
-$h$ on the first $h+k$ rows. Binary search includes both endpoints
-$0$ and $h$. By Lemma~6 of the report, rows $h+1,\ldots,h+k$ of
-the elimination multiplier vanish. If $k=h$ this finishes the lower
-half. Otherwise the row transformation in the report makes the
-leading block invertible. With the transformed blocks in the order
-$\bigl(\begin{smallmatrix}A&B\\C&D\end{smallmatrix}\bigr)$, we use
-the Schur complement $D-CA^{-1}B$ as in (8) of the report.
-
-Write $\Delta_i$ for the current Gram determinant of the first $i$
-rows, with $\Delta_0=1$. For the current rows $b_i$ and their
-unnormalized Gram--Schmidt vectors $b_i^*$ the triangular array is
-\begin{equation*}
-  t_{ij}=\Delta_{i-1}\langle b_i^*,b_j\rangle,\qquad
-  t_{ii}=\Delta_i.
-\end{equation*}
-We specify the rounding in Theorem~15 of the report.
-For the whole basis take $M=2^L$. Keep the rows modulo $M$
-and the entries to the right of each pivot modulo
-$\Delta_{i-1}\Delta_i M$. Indeed, $\Delta_{i-1}b_i^*$ is an integer
-combination of the first $i$ rows by Cramer's rule. Adding $M$ times
-this vector to $b_j$ for $j>i$ changes only $t_{ij}$ in the array,
-by $\Delta_{i-1}\Delta_i M$. Each centered array thus represents
-an integer basis congruent to the stored rows modulo $M$.
-For a block projected off the preceding rows, project the same
-integer combination and retain the original prefix determinants.
-
-Compute a unit upper triangular matrix $V$ from the last row upwards.
-For $i<j$ use
-\begin{equation*}
-  a_{ij}=\biggl[t_{ij}+\sum_{i<k<j}t_{ik}V_{kj}\biggr]_{\Delta_{i-1}\Delta_i M},
-  \qquad V_{ij}=-\biggl\lfloor\frac{a_{ij}}{\Delta_i}+\frac12\biggr\rfloor.
-\end{equation*}
-In the one-row case we thus divide by the pivot $\Delta_i$ after
-centering. Applying $V^{\mathsf t}$ to the basis and centering the
-array gives entries $a_{ij}+\Delta_i V_{ij}$ of absolute value at
-most $\Delta_i/2$ for $i<j$. All entries of $V$ have $O(L)$ bits
-when $\log M=O(L)$.
-On an interval of $k$ rows, solve the lower half first, add its
-contributions to the sums for the upper half and solve the upper
-half. The update uses $O(m/k)$ products of order at most $k$,
-followed by reduction in each row. Summing over the intervals gives
-$\widetilde O_\omega(m^\omega L)$ bit operations.
-
-For bounded dimensions ordinary reduction by
-\citet[Proposition~1.26]{LLL} suffices. For larger $m$ take
-$b=\lceil m^{1/(5-\omega)}\rceil$ as the maximum difference of
-the endpoints of a block and put
-\begin{equation*}
-  c=\biggl\lfloor\frac{m}{4+12(m-b-2)/((b+1)(b+2))}\biggr\rfloor.
-\end{equation*}
-Then $1\Le b\Le m-2$, $c\asymp b^2$ and $\tau=c/m$ satisfies
-(31) of \citet{Storjohann}.
-
-Scan the right endpoints $u=2,\ldots,m$, including the last row.
-At $u$ test $1\Le j\Le\min(b,u-1)$ in order. Twice the sum in
-(30) of the report has coefficients $-j$ at both endpoint
-logarithms and $2$ at each interior logarithm. Thus its test
-$S_{u,j}>cj$ is the integer comparison
-\begin{equation*}
-  \prod_{i=u-j}^{u-1}\Delta_i^2
-  >2^{2cj+j(j+1)(j+2)/6}(\Delta_{u-j-1}\Delta_u)^j.
-\end{equation*}
-At the first success reduce rows $u-j,\ldots,u$ and resume at
-$\max(2,u-j)$. Earlier tests remain valid since the preceding
-rows are unchanged. If all tests fail, advance one row. At the
-end Lemma~21 of the report gives semi-reduction.
-
-Each elementary swap decreases one prefix determinant and leaves
-the others unchanged. Size reduction preserves them all. Since
-$j^2\Le b^2=O(m)$ and $m\Le L$, the comparison costs
-$\widetilde O(jL)$ bit operations by product trees. A visit to one
-endpoint costs $\widetilde O(b^2L)$ in comparisons. The potential
-$\sum_{i<m}\log\Delta_i$ starts at most $mL$ and decreases by more
-than $cj$ at each successful test by Lemma~20 of the report.
-The total distance moved backwards is therefore $O(mL/c)$.
-Including unsuccessful visits, the scan costs
-$\widetilde O((m+mL/c)b^2L)=\widetilde O(mL^2)$ bit operations.
-
-In Theorem~18 of the report use the same rounding on the block of
-$j+1$ rows, first modulo $M$ and then with the modulus for recording
-the block transformation. By Lemma~19 of the report the latter
-modulus can be taken to be $2(j+1)^2(3/2)^j2^L+1$. Its bit length
-is $O(L)$. Apply the recovered integer transformation to the block
-as it stood after the first size reduction.
-Write $\mu_{ik}=t_{ki}/\Delta_k$ for $k<i$ in the block.
-The swap test of Section~4 of the report first reduces the adjacent
-coefficient and exchanges the two rows if
-\begin{equation*}
-  \|b_i^*+\mu_{i,i-1}b_{i-1}^*\|_2^2
-  <\tfrac34\|b_{i-1}^*\|_2^2.
-\end{equation*}
-Each swap thus multiplies $\Delta_{i-1}$ by a factor below $3/4$.
-At termination the reverse weak inequality holds for each adjacent
-pair and $|\mu_{ik}|\Le 1/2$ throughout the block.
-For the update (29), dividing each row of the reduced
-triangular block by its pivot gives a unit triangular matrix with
-off-diagonal entries of absolute value at most $1/2$. Its inverse
-has entries bounded by $(3/2)^j$ by back substitution. Thus the
-integer output of (29) also has $O(L)$ bits per entry.
-Each diagonal entry to be inverted is a prefix determinant or
-a product of two consecutive ones. The product of all these entries
-in the diagonal and triangular matrices has at most $3(j+1)L+1$
-bits. A sieve and a remainder tree
-therefore find primes avoiding this product in
-$\widetilde O(jL)$ bit operations. We use $O(L)$ such primes
-of $O(\log L)$ bits for the modular products, taking their
-product larger than twice the entry bound for reconstruction.
-
-Rounding the threshold down changes the charge per unit decrease of
-the potential by at most a constant factor. Dividing the overhead
-for a block of $j+1$ rows by $cj$ as in
-\citet[Lemma~22, (32)--(34)]{Storjohann} gives a cost per unit decrease of
-\begin{equation*}
-  \widetilde O_\omega\bigl((b^{\omega-2}+1)(1+m/b^2)L\bigr)
-  =\widetilde O_\omega(bL),
-\end{equation*}
-since $m\Le b^{5-\omega}$ and $\omega\Le 3$. The total decrease
-is at most $mL$, so the block overhead is
-$\widetilde O_\omega(mbL^2)$ in all.
-The elementary reductions also cost at most
-$\widetilde O_\omega(mbL^2)$ in total by Theorem~18 and the count
-in Lemma~22 of the report. We have retained both factors of $L$,
-one from the potential and one from the work per unit decrease,
-as in step~2 of the proof of Theorem~24.
-After the final size reduction each squared row norm is at most
-$m2^L$, since the squared orthogonal lengths are ratios of consecutive
-prefix determinants. For $m\Ge 5$ we have $M>2\sqrt{m2^L}$, so centering
-recovers the basis by Lemma~13 of the report. The three costs
-sum to~\eqref{eq:reduction}.
-
-For the output rows, size reduction bounds the absolute
-values of the Gram--Schmidt coefficients below the diagonal by
-$1/2$. By (3) of the report, semi-reduction gives
-\begin{equation*}
-  \|b_j^*\|_2^2\Le 2^{m+i-j}\|b_i^*\|_2^2
-  \qquad(1\Le j<i\Le m).
-\end{equation*}
-For a nonzero lattice vector $v$ of norm at most $t$, let $i$ be the
-last index with nonzero coefficient in this basis. Its projection
-orthogonal to the first $i-1$ rows is a nonzero integer multiple
-of $b_i^*$. Hence $\|b_i^*\|_2\Le t$. For every $j\Le i$ we get
-\begin{equation*}
-  \|b_j\|_2^2\Le\sum_{k=1}^j\|b_k^*\|_2^2
-  \Le m\,2^{2m}t^2\Le 2^{3m}t^2.
-\end{equation*}
-These rows suffice to express $v$, as claimed.
+The order is $m=(a+1)r\Le3r$. Every entry of $\mathcal B$ is bounded
+in magnitude by $B2^{13L}$. Its inverse has lower diagonal blocks
+$E^{-1}C_B^{-1}$ and top off-diagonal blocks $-A_c C_B^{-1}$.
+The column sums of
+$C_B^{-1}=\sum_{j=0}^{r-1}B^{-j-1}N^j$ are at most $1/(B-1)$,
+so all inverse entries have magnitude at most one.
+Reversal preserves both norms, and
+$\log(mB2^{13L})\Le512M\Lambda$ by $M\Ge3r$ and $r\Ge2$.
 \end{proof}
 
-\subsection{Short rows}
-% PP projection.md#projection::def::extraction
-% PP projection.md#projection::prop::short_rows
-% PP projection.md#projection::cor::long_columns
-As \citet[Section~5.3]{BHKS} observe in their comparison with
-\citet{Schonhage}, the number of appended columns affects the bound
-on the prefix Gram determinants. We use one or two columns.
-Let $a\in\{1,2\}$.
-Given $a$ columns with entries in $\mathbb Q/\mathbb Z$, round each
-column $x$ entrywise to $\lfloor Sx+1/2\rfloor\bmod S$.
-Write $A$ for the resulting $r$ by $a$ matrix in least nonnegative
-representatives. Form the integer row basis
-\begin{equation}\label{eq:basis}
-  \begin{pmatrix} I_r & A\\ 0 & S I_a \end{pmatrix}.
-\end{equation}
-Apply Proposition~\ref{prop:reduction}. For output rows of Euclidean
-norm at most $R$ keep the first $r$ coordinates.
+Apply Proposition~\ref{prop:retention} to the reversed basis and
+undo the coordinate reversal. Let $Z$ consist of the first $r$
+coordinates of the retained rows.
 
+% PP projection.md#projection::prop::short_rows
 \begin{proposition}\label{prop:rows}
-Suppose the sum of each input column over every block has distance
-at most $1/(4S)$ from an integer. Then the rational span of the retained
-rows contains $W$. Every retained row $z$ satisfies $\|z\|_\infty\Le R$
-and, for each input column $x$,
+Suppose that in each column the sum over every true block has distance
+at most $1/(4S)$ from an integer. Then $Z$ has at most $r+a$ rows
+and their integer span contains every block indicator. Each row $z$
+satisfies
 \begin{equation}\label{eq:distance}
-  \operatorname{dist}(\langle z,x\rangle,\mathbb Z)\Le (1+r)R/S.
+  \|z\|_\infty\Le R,\qquad
+  \operatorname{dist}(\langle z,x_c\rangle,\mathbb Z)
+  \Le(1+r)R/S\qquad(1\Le c\Le a).
 \end{equation}
-Given fractions with $K$-bit numerators and denominators, the bit cost
-of computing these rows is
-\begin{equation*}
-  \widetilde O_\omega\bigl(r^{\alpha(\omega)}+rK\bigr).
-\end{equation*}
+For entries given as $O(K)$-bit fractions, the bit cost is
+$\widetilde O(rK+r\mathcal M(r))$.
 \end{proposition}
 
 \begin{proof}
-Sum the rows of \eqref{eq:basis} indexed by a block. On the first
-$r$ coordinates this gives the indicator of the block. In each
-appended coordinate the distance from a multiple of $S$ is at most
-$1/4+r/2$. The first term is the block sum error multiplied by $S$
-and the second bounds the rounding errors. Subtract multiples of the
-last $a$ rows to obtain a lattice vector of norm at most
-\begin{equation*}
-  \sqrt{r+a(1/4+r/2)^2}\Le 3r^2.
-\end{equation*}
-By \eqref{eq:scales}, $2^{3(r+a)/2}3r^2\Le R$ for $r\Ge 2$.
-Proposition~\ref{prop:reduction} expresses this vector using only
-rows of norm at most $R$. Restricting to the first $r$ coordinates
-proves the containment.
+For each block indicator take the centered residues of its product
+with $A$. Each has magnitude at most $1/4+r/2$ by
+\eqref{eq:round-input} and the hypothesis. This gives a vector
+in \eqref{eq:digits} of norm at most $3r^2\Le R$.
+Lemma~\ref{lem:digits} and Proposition~\ref{prop:retention} express it,
+with zeros inserted, as an integer combination of retained rows.
+Projecting onto the first $r$ coordinates proves the containment.
+Before projection these rows are independent, and only $r+a$ coordinates
+can be nonzero. This proves the row count.
 
-Conversely, the appended coordinate paired with $x$ in a short row
-is congruent modulo $S$ to the dot product of $z$ with the rounded
-column. Its magnitude is at most $R$ and the rounding contributes
-at most $\|z\|_1/2$. Consequently
-\begin{equation*}
-  \operatorname{dist}(S\langle z,x\rangle,S\mathbb Z)
-  \Le R+rR/2,
-\end{equation*}
-which gives \eqref{eq:distance}.
-
-To bound the cost, let $A_j$ consist of the first $j$ rows of $A$,
-where $1\Le j\Le r$. By the determinant identity for rectangular
-products and Hadamard's inequality, the Gram determinant of these
-$j$ rows of \eqref{eq:basis} satisfies
-\begin{equation*}
-  \det(I_j+A_j A_j^{\mathsf T})=\det(I_a+A_j^{\mathsf T}A_j)
-  \Le (1+jS^2)^a.
-\end{equation*}
-Each of the last $a$ rows contributes a factor at most $S^2$,
-the squared norm before orthogonal projection. The initial rows have
-squared norms at most $1+aS^2$. Since $a\Le 2$ and $2r\Le S$,
-the determinants are at most
-$4r^2S^8\Le S^{10}$. Take $L=10\log S=O(r^2)$
-in \eqref{eq:reduction}.
-Reduction costs
-\begin{equation*}
-  \widetilde O_\omega\bigl(r^{\omega+2}+r^{5+1/(5-\omega)}\bigr)
-  =\widetilde O_\omega\bigl(r^{\alpha(\omega)}\bigr),
-\end{equation*}
-as $\omega+2\Le 5$. Forming the basis takes one division of
-$O(K+r^2)$-bit integers per projection entry.
-Take $t$ equal to the largest input row norm in
-Proposition~\ref{prop:reduction}. The indicated output rows span a
-space of dimension $r+a$, so all output rows have norm at most
-$2^{3(r+a)/2}t$. Their entries have $O(r^2)$ bits.
-The basis construction and norm tests cost $\widetilde O(rK+r^4)$ bit
-operations.
+For a retained row each $|y_c|$ is at most $R$. Rounding changes
+the pairing with $Sx_c$ by at most $rR/2$ modulo $S$. Division by $S$
+gives \eqref{eq:distance}. The $O(r)$ rounding operations cost
+$\widetilde O(rK+r^3)$ since $\log S=O(\Lambda r^2)$.
+Writing \eqref{eq:basis} costs $\widetilde O(r^3)$ bits.
+Proposition~\ref{prop:retention} and \eqref{eq:matrix-cost} give
+the stated total.
 \end{proof}
 
 \input{algorithms/rows}
 \FloatBarrier
 
 \subsection{A simultaneous bound}
-The row $z$ in \eqref{eq:distance} may depend on the same weights
-that define the column. We first bound a probability for a fixed row
-and then sum over all possible rows, before any basis is reduced.
+The rows in \eqref{eq:distance} depend on the projected columns.
+We first estimate the probability of a short pairing for a fixed
+row and then sum over a set chosen before the projection.
 
 % PP projection.md#projection::lem::concentration
 \begin{lemma}\label{lem:circle}
-Let $X_0$ be a random variable modulo one and let $M\Ge 2$ be an integer.
+Let $X_0$ be a random variable modulo one and let $M_1\Ge 2$ be an integer.
 If
 \begin{equation*}
-  \bigl|\mathbb E\exp(2\pi\mathrm i kX_0)\bigr|\Le\frac{1}{2M}
-  \qquad(1\Le k<M),
+  \bigl|\mathbb E\exp(2\pi\mathrm i kX_0)\bigr|\Le\frac{1}{2M_1}
+  \qquad(1\Le k<M_1),
 \end{equation*}
 then
 \begin{equation*}
-  \Pr\bigl\{\operatorname{dist}(X_0,\mathbb Z)\Le 1/(4M)\bigr\}<5/M.
+  \Pr\bigl\{\operatorname{dist}(X_0,\mathbb Z)\Le 1/(4M_1)\bigr\}<5/M_1.
 \end{equation*}
 \end{lemma}
 
 \begin{proof}
 Expanding the square in the Fej\'er kernel gives
 \begin{equation*}
-  \mathbb E\,\frac1M\biggl|\sum_{j=0}^{M-1}\exp(2\pi\mathrm i jX_0)\biggr|^2
-  \Le 1+\frac1M\sum_{k=1}^{M-1}(1-k/M)<2.
+  \mathbb E\,\frac1{M_1}\biggl|\sum_{j=0}^{M_1-1}\exp(2\pi\mathrm i jX_0)\biggr|^2
+  \Le 1+\frac1{M_1}\sum_{k=1}^{M_1-1}(1-k/M_1)<2.
 \end{equation*}
 Near zero the kernel satisfies
 \begin{equation*}
-  \frac{\sin^2(\pi My)}{M\sin^2(\pi y)}\Ge \frac{4M}{\pi^2}
-  \qquad\bigl(0<|y|\Le 1/(4M)\bigr).
+  \frac{\sin^2(\pi M_1y)}{M_1\sin^2(\pi y)}\Ge \frac{4M_1}{\pi^2}
+  \qquad\bigl(0<|y|\Le 1/(4M_1)\bigr).
 \end{equation*}
-Indeed, $|\sin(\pi My)|\Ge 2M|y|$ in this interval and the denominator
-is at most $M\pi^2y^2$. At zero the kernel equals $M$.
-Markov's inequality gives the upper bound $\pi^2/(2M)<5/M$.
+Indeed, $|\sin(\pi M_1y)|\Ge 2M_1|y|$ in this interval and the denominator
+is at most $M_1\pi^2y^2$. At zero the kernel equals $M_1$.
+Markov's inequality gives the upper bound $\pi^2/(2M_1)<5/M_1$.
 \end{proof}
 
 % PP projection.md#projection::lem::witnesses
-The following estimate holds for every fixed choice of the lifted factors.
+Fix the lifts and the range in \eqref{eq:range}.
+For $1\Le j\Le r$ let $b_j$ be the largest power of $p$ at most
+$S/S_j$, allowing one, and put $P_j'=P/b_j$. Since
+$P\Ge8n^3\|f\|_\infty S$, each $P_j'$ is a positive power of $p$.
 
 \begin{proposition}\label{prop:simultaneous}
-With probability at least
+Fix $j$ and a set $\mathcal A\subset\mathbb Z^r$ of at most
+$(4R+1)^j$ rows before drawing $u$. With probability at least
+$1-\pi_j$ the following holds for every $z\in\mathcal A$. If
 \begin{equation}\label{eq:probability}
-  1-\frac{5(2R+1)^r}{J}\Ge 1-5\cdot 2^{-19r^2},
+  \operatorname{dist}(\langle z,\theta\rangle,\mathbb Z)
+  \Le (1+2r)R/S,
 \end{equation}
-every $z\in\mathbb Z^r$ with $\|z\|_\infty\Le R$ satisfying
-\eqref{eq:distance} for $x=\theta$ admits an integer $q$ and a polynomial
-$T\in\mathbb Z[X]$ of degree below $n$ such that
+then there are an integer $q$ and a polynomial $T$ with
 \begin{equation}\label{eq:witness}
-  1\Le q<J,\qquad T\equiv q\sum_i z_i D_i\pmod P,\qquad
-  \|T\|_\infty\Le 2^{10d+500r^2+H}.
+  1\Le q<J_j,\qquad T=[D(qz;P_j')]_{P_j'},\qquad
+  \|T\|_\infty\Le 2^{10D_p+600Lj}.
 \end{equation}
 \end{proposition}
 
 \begin{proof}
-By \eqref{eq:range} and the lower bound on $P$, the argument of the
-floor is at least two. Hence
+Multiplying \eqref{eq:first} by $b_j$ gives the same pairing at
+$P_j'$ with the original weights, by compatibility of the lifts.
+For a row passing \eqref{eq:probability}, \eqref{eq:scale-gaps} gives
 \begin{equation*}
-  \frac{PJ}{L_0}\Le 8n^3\|f\|_\infty SJ\Le 2^{10d+500r^2+H}.
+  \operatorname{dist}\biggl(\frac{\langle u,D(z;P_j')\rangle}{P_j'},
+    \mathbb Z\biggr)
+   \Le (1+2r)R/S_j<1/(4J_j).
 \end{equation*}
-The last inequality follows from \eqref{eq:heights}, $\log n\Le d$
-and $\log(SJ)\Le 416r^2$ for $r\Ge 2$.
+The floor in \eqref{eq:range} has argument at least two. Since
+$b_j>S/(pS_j)$, \eqref{eq:heights} and $\log S_j\Le512Lj$ imply
+\begin{equation*}
+  P_j'J_j/L_0\Le 8n^3\|f\|_\infty p S_jJ_j
+  \Le 2^{10D_p+600Lj}.
+\end{equation*}
 
-Fix a row $z$ in the box for which \eqref{eq:witness} has no solution.
-Let $x_j$ be the coefficient of $X^j$ in $\sum_i z_iD_i$ divided
-by $P$, modulo one. For each integer $k$ with $1\Le k<J$,
-some coordinate satisfies
+Fix a row with no solution to \eqref{eq:witness}. Let $x_l$ be
+the coefficient of $X^l$ in $D(z;P_j')$ divided by $P_j'$ modulo one.
+For every $1\Le k<J_j$ there is an $l$ with
+$\operatorname{dist}(kx_l,\mathbb Z)>J_j/L_0$, since otherwise
+$q=k$ works. Independence and the geometric sum in that coordinate
+give
 \begin{equation*}
-  \operatorname{dist}(kx_j,\mathbb Z)>J/L_0.
+  \biggl|\mathbb E\exp\biggl(2\pi\mathrm i k\sum_i u_ix_i\biggr)\biggr|
+  \Le\frac{1}{2L_0\operatorname{dist}(kx_l,\mathbb Z)}<\frac1{2J_j}.
 \end{equation*}
-Otherwise take $q=k$ and the centered polynomial
-$[k\sum_i z_iD_i]_P$. The coordinate may depend on $k$.
-
-Now $\langle z,\theta\rangle$ equals $\sum_j u_j x_j$ modulo one.
-Independence bounds the magnitude of its Fourier coefficient at
-$k$ by that of the single coordinate just found. Summing a geometric
-progression gives
-\begin{equation*}
-  \frac1{L_0}\biggl|\sum_{h=0}^{L_0-1}\exp(2\pi\mathrm i khx_j)\biggr|
-  \Le\frac{1}{2L_0\operatorname{dist}(kx_j,\mathbb Z)}<\frac1{2J}.
-\end{equation*}
-Here we used $|\sin(\pi y)|\Ge 2\operatorname{dist}(y,\mathbb Z)$.
-Since $4J(1+r)R<S$ by \eqref{eq:scales}, Lemma~\ref{lem:circle} with
-$M=J$ bounds the probability of \eqref{eq:distance} for this row by
-$5/J$. There are at most $(2R+1)^r$ rows to consider. The union
-bound and $2R+1\Le 2^{13r}$ give \eqref{eq:probability}.
+Here $|\sin(\pi y)|\Ge2\operatorname{dist}(y,\mathbb Z)$.
+Lemma~\ref{lem:circle} with $M_1=J_j$ bounds the probability of
+\eqref{eq:probability} for this row by $5/J_j$.
+Summing over the fixed set costs at most
+$5(4R+1)^j/J_j\Le\pi_j$ by \eqref{eq:scales} and \eqref{eq:scale-gaps}.
 \end{proof}
 
-In particular the estimate applies to all the rows returned by
-Proposition~\ref{prop:rows} when one of the columns is $\theta$.
-No independence between the reduced basis and the column is required.
+\subsection{A rank bound from resultants}
+% PP rank.md#rank::def::records
+Let $Z$ be any integer matrix with $r$ columns and let $I$ be a
+subset of the indices. In each true block $C$ meeting $I$, subtract
+one reference column in $I\cap C$ from all columns there. Write
+$k_C$ for the rational rank of these differences and put $k_C=0$
+when $I\cap C$ is empty. Changing the reference preserves their span.
+
+% PP rank.md#rank::prop::bound
+\begin{proposition}\label{prop:rank}
+Fix $1\Le j\Le r$, a power $P>2^{1024Lj}$ of $p$, and powers $P_i$
+of $p$ with $m_i\log P_i\Ge Q>0$ for $i\in I$.
+For each row $z$ of $Z$ suppose there are an integer $c_z\ne0$
+and a polynomial $T\in\mathbb Z[X]$ of degree below $n$ such that
+$v=c_z z$ and $T$ satisfy
+\begin{equation}\label{eq:rank-data}
+  \begin{aligned}
+    T&\equiv D(v;P)\pmod P,&
+    T&\equiv v_i f'\pmod{(P_i,F_i(P_i))}\quad(i\in I),\\
+    \|v\|_\infty&\Le 2^{80Lj},&
+    \|T\|_\infty&\Le 2^{10D_p+640Lj}.
+  \end{aligned}
+\end{equation}
+Then
+\begin{equation}\label{eq:rank-sum}
+  Q\sum_C k_C\Le 2048n(D_p+Lj).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Rescale the rows by their multipliers. This preserves each $k_C$
+over $\mathbb Q$. Adjoin the all-ones row with polynomial $f'$.
+It satisfies \eqref{eq:rank-data} by \eqref{eq:heights} and
+Lemma~\ref{lem:derivatives}. In this row the differences vanish
+and the reference entry is one. Thus for $k_C>0$
+the restriction to $I\cap C$ has rank $l=k_C+1$.
+
+% PP rank.md#rank::lem::zeros
+Choose $l$ independent rows on this restriction. We form an integer
+combination vanishing on any specified $\lfloor l/2\rfloor$ columns
+there. Put $A_*=2^{80Lj}$ and $B_*=4lA_*$. For coefficients in
+$\{0,\ldots,B_*\}^l$ the number of distinct images on these columns
+is at most
+\begin{equation*}
+  (2lB_*A_*+1)^{\lfloor l/2\rfloor}
+  =(B_*^2/2+1)^{\lfloor l/2\rfloor}<(B_*+1)^l.
+\end{equation*}
+Subtract two coefficient lists
+with the same image. Independence makes the resulting combination
+nonzero on $I\cap C$.
+
+Use these coefficients on the full rows and their polynomials,
+obtaining a row $b$ and a polynomial $T_C$. Since $l\Le r$,
+\begin{equation*}
+  \|b\|_\infty\Le4r^2\,2^{160Lj}<P,\qquad
+  \|T_C\|_2\Le\sqrt n\,4r^2\,2^{10D_p+720Lj}
+              \Le2^{12D_p+730Lj}.
+\end{equation*}
+At some $i\in I\cap C$ we have $0<|b_i|<P$. The first congruence
+in \eqref{eq:rank-data} gives $T_C\equiv b_i f'$ modulo $(P,F_i(P))$
+by \eqref{eq:component}. Constants modulo $P$ embed in this quotient
+since $F_i(P)$ is monic of positive degree. As $f'$ is a unit, the
+class of $b_i f'$ is nonzero even if $p\mid b_i$. Thus the irreducible
+factor $g$ of block $C$ cannot divide $T_C$, by Gauss's lemma and
+\eqref{eq:block}. In particular $\operatorname{Res}(g,T_C)\ne0$.
+
+At the specified zero coordinates the second congruence in
+\eqref{eq:rank-data} gives the divisibility in \eqref{eq:resultant}.
+There are at least $k_C/2$ such coordinates. Summing their contributions
+and applying Hadamard's inequality to the Sylvester matrices gives
+\begin{equation*}
+  \begin{aligned}
+    \frac Q2\sum_C k_C
+      &\Le \sum_{C:k_C>0}\log|\operatorname{Res}(g,T_C)|\\
+      &\Le n\sum_{g\mid f}\log\|g\|_2+n(12D_p+730Lj)\\
+      &\Le n\bigl(n+\log\|f\|_2+12D_p+730Lj\bigr)
+       \Le1024n(D_p+Lj).
+  \end{aligned}
+\end{equation*}
+Here $g$ runs through the distinct primitive irreducible factors
+of $f$ with positive leading coefficient. The last line uses
+\eqref{eq:one-norm} for their product and \eqref{eq:heights}.
+If all $k_C$ vanish the bound is immediate.
+\end{proof}

@@ -15,11 +15,11 @@ The goal is linear dependence on a common bit budget, even when some local modul
 <a id="batch::def::budget"></a>`def::budget` << [grid::def::box](grid.md#grid::def::box)
 
 **Definition (Batch data).**
-Let $N\ge2$, $Y\ge\lceil\log_2(2N)\rceil$ be the parameters of [box](grid.md#grid::def::box). Take a finite list of monic polynomials $G_i$ of positive degrees $m_i$ over $\mathbb Z/P_i$ with $P_i\ge2$. Write $\operatorname{bits}(v)=1+\lfloor\log_2 v\rfloor$ for a positive integer $v$. Put $K_i=\operatorname{bits}(P_i)$ and require
+Let $N\ge2$, $Y\ge\lceil\log(2N)\rceil$ be the parameters of [box](grid.md#grid::def::box). Take a finite list of monic polynomials $G_i$ of positive degrees $m_i$ over $\mathbb Z/P_i$ with $P_i\ge2$. Write $\operatorname{bits}(v)=1+\lfloor\log v\rfloor$ for a positive integer $v$, with $\operatorname{bits}(0)=1$. Put $K_i=\operatorname{bits}(P_i)$ and require
 $$
 \sum_i m_i=O(N),\qquad\sum_i m_iK_i=O(NY).
 $$
-The constants are fixed. Moduli may repeat. Write $R_i(g)$ for the remainder of $g$ modulo $(P_i,G_i)$. We may also have weights $w_i\in(\mathbb Z/P_i)^{m_i}$ and an output modulus $P_*\ge2$ with $\log_2 P_*=O(Y)$. Define
+The constants are fixed. Moduli may repeat. Write $R_i(g)$ for the remainder of $g$ modulo $(P_i,G_i)$. We may also have weights $w_i\in(\mathbb Z/P_i)^{m_i}$ and an output modulus $P_*\ge2$ with $\log P_*=O(Y)$. Define
 $$
 \mathcal L(g)=\sum_i\frac{\langle w_i,R_i(g)\rangle}{P_i}\pmod1 .
 $$
@@ -44,9 +44,9 @@ $$
 can be computed exactly and deterministically in $\widetilde O(NY\Phi(N))$ bit operations.
 
 **Proof.**
-For an empty list return the empty evaluation or the zero array. Otherwise both integer outputs have $O(LY)$ bits per entry. In each monomial the weight occurs just once. For a concrete signed bound use $R_1$ equal to the maximum coefficient or weight bit length, plus $L$ times the maximum coordinate bit length, plus $\lceil\log_2(2M+2B^b)\rceil+2$. Each absolute output is below $2^{R_1-1}$.
+For an empty list return the empty evaluation or the zero array. Otherwise both integer outputs have $O(LY)$ bits per entry. In each monomial the weight occurs just once. For a concrete signed bound use $R_1$ equal to the maximum coefficient or weight bit length, plus $L$ times the maximum coordinate bit length, plus $\lceil\log(2M+2B^b)\rceil+2$. Each absolute output is below $2^{R_1-1}$.
 
-**Outer reconstruction.** Use distinct primes $p'$ of product above $2^{R_1}$, obtained by sieving with a doubling cutoff until the product is sufficient. A cutoff $O(LY)$ suffices by Chebyshev's estimates, and the number and total bit length of the primes are both $O(LY)$. Distribute the inputs with remainder trees and take nonnegative representatives of $O(\ell)$ bits at each $p'$.
+**Outer reconstruction.** Use distinct primes $p'$ of product above $2^{R_1}$, obtained by sieving with a doubling cutoff until the product is sufficient. At each cutoff check its length by a balanced product tree. A cutoff $O(LY)$ suffices by Chebyshev's estimates, and the number and total bit length of the primes are both $O(LY)$. Distribute the inputs with remainder trees and take nonnegative representatives of $O(\ell)$ bits at each $p'$.
 
 **Inner reconstruction.** Compute the same integer problem on the new representatives for each $p'$. Using the preceding bit bound with the largest outer prime gives a common $R_2=O(L\ell)$. Obtain $R_2+1$ distinct primes $q$ once by [supply](grid.md#grid::lem::supply), using the actual requested count in the search.
 Their product exceeds $2^{R_2}$. If the search fails, $N$ is bounded uniformly in $Y$. Direct evaluation of the original sums then costs $\widetilde O(Y)$ by [arithmetic](model.md#model::prop::arithmetic).
@@ -72,7 +72,7 @@ Take the least nonnegative coefficient representatives of
 $$
 U_{ij}=R_i(X^{B^j}),\qquad
 M_i=Lm_i,\qquad
-T_i=Y+L(K_i+\lceil\log_2(2m_i)\rceil)+\lceil\log_2(2B^b)\rceil+4 .
+T_i=Y+L(K_i+\lceil\log(2m_i)\rceil)+\lceil\log(2B^b)\rceil+4 .
 $$
 For each $i$ use pairwise coprime auxiliary prime powers $q_{i\nu}$ with bases greater than $\max_i M_i$, and product
 $$
@@ -87,7 +87,7 @@ For forward evaluation one may set $P_*=2$. For $0\le t<M_i$ take the point with
 **Lemma (Cost of the auxiliary data).**
 The auxiliary prime powers can be taken of $O(Y)$ bits, with
 $$
-\log_2 Q_i=O(L(Y+K_i)),\qquad
+\log Q_i=O(L(Y+K_i)),\qquad
 M=\sum_i M_i\#\{\nu\text{ for }i\}=O(NL^2).
 $$
 The data are computable in $\widetilde O(NL^2Y)$ bits. Every $U_i^e$ and every sum of these monomials with coefficients of absolute value below $2^Y$ have degree below $M_i$ and coefficients of magnitude below $2^{T_i}$.
@@ -112,12 +112,12 @@ The lower cutoff is also $O(NL)$. A sieve to $\widetilde O(NL)$ suffices. The pr
 $$
 \begin{aligned}
 M&=\sum_i M_i s_i=O(NL^2),\\
-\sum_i M_i\log_2 Q_i&=O\left(L^2\sum_i m_i(Y+K_i)\right)=O(NL^2Y).
+\sum_i M_i\log Q_i&=O\left(L^2\sum_i m_i(Y+K_i)\right)=O(NL^2Y).
 \end{aligned}
 $$
 Use remainder trees on the coefficients before univariate evaluation at the nodes of each auxiliary modulus. All node differences within each interpolation problem are units. By [arithmetic](model.md#model::prop::arithmetic) the total cost, up to fixed logarithmic powers, is bounded by
 $$
-O\left(b\sum_i m_i(K_i+\log_2 Q_i)+bMY\right)
+O\left(b\sum_i m_i(K_i+\log Q_i)+bMY\right)
 \subseteq\widetilde O(NL^2Y).
 $$
 This includes the auxiliary powers, product trees and writing all coordinates. $\blacksquare$
@@ -171,11 +171,11 @@ $$
 
 Take least nonnegative node weights. Choose the first power of two $Q'$ strictly above $16P_*(M+1)(1+\max q_{i\nu})^{L}$. Round each fraction in the last sum to a multiple of $1/Q'$. On any one monomial the total error is below $1/(32P_*)$ by the point bounds.
 Apply [grid](#batch::lem::grid) to the integer numerators. They have $O(LY)$ bits while the point coordinates still have $O(Y)$ bits. The integer sums have $O(LY)$ bits as well. Divide by $Q'$ and round to the nearest multiple of $1/P_*$ modulo one.
-The last rounding costs at most $1/(2P_*)$, proving the assertion.
+The last rounding costs at most $1/(2P_*)$. The total error is below $(1/32+1/32+1/2)/P_*=9/(16P_*)$.
 
 In particular the total length of the large denominators charged once per coefficient satisfies
 $$
-\sum_i M_i\log_2 Q_i=O\left(L^2\sum_i m_i(Y+K_i)\right)=O(NL^2Y).
+\sum_i M_i\log Q_i=O\left(L^2\sum_i m_i(Y+K_i)\right)=O(NL^2Y).
 $$
 The recurrence, first rounding, CRT and interpolation use $\widetilde O(NL^2Y)$ by [arithmetic](model.md#model::prop::arithmetic) and the total sizes in [preparation](#batch::lem::preparation). The second and final roundings cost $\widetilde O((M+B^b)LY)\subseteq\widetilde O(NL^3Y)$.
 The weighted computation in [grid](#batch::lem::grid) costs $\widetilde O(NY\Phi(N))$, which covers all these terms by [sizes](grid.md#grid::lem::sizes). No product of all input moduli is required. $\blacksquare$
@@ -195,5 +195,5 @@ $$
 Use the inverse of $C_1$ modulo $(p^a,G_i)$, initialized modulo $p$ by the same square remainder and field extended gcd using squarefreeness. Put $\Delta=C_0 C_1^{-1}\bmod G_i$ at the new precision using any lift of this inverse.
 Since $p^a\mid C_0$, also $p^a\mid\Delta$. The quotient in $C_0-\Delta C_1=G_i Q$ modulo $p^{a'}$ is divisible by $p^a$ by monic division. Thus modulo $G_i+\Delta$, both $G_i Q$ and $G_i^2 T$ vanish. This proves the correction with a plus sign.
 
-Recompute the square remainder with the new factor. Its new cofactor agrees with the old one at the old precision, so one Newton inverse update suffices. Each round is batched over all unfinished factors with degrees at most doubled and precisions bounded by their individual targets.
+Recompute the square remainder with the new factor. The new cofactor $C_1'$ agrees with the old one at the old precision. Update its inverse by $v\gets v(2-C_1'v)$ in the new quotient modulo $(p^{a'},G_i+\Delta)$. The inverse error squares and $a'\le 2a$. Each round is batched over all unfinished factors with degrees at most doubled and precisions bounded by their individual targets.
 There are $O(\log(NY))$ rounds by $a_i\le K_i=O(NY)$. Each has a constant number of forward calls and $\widetilde O(NY)$ additional bit operations by [arithmetic](model.md#model::prop::arithmetic). $\blacksquare$

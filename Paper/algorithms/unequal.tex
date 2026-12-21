@@ -7,8 +7,8 @@ modular factors even if larger lifts are available.
 
 \begin{procedure}[!htbp]
 \caption{LocalLifts($T,p$, factors and target powers)}\label{proc:LocalLifts}
-For each selected index $i$ set $G_i\gets F_i(p)$ and $P_i'\gets p$\;
-Keep a list of active indices with $P_i'<P_i$\;
+For each index $i$ set $G_i$ to its input monic factor of $T\bmod p$ and $P_i'\gets p$\;
+Keep a list of active indices with $P_i'<P_i$ and omit calls on empty lists\;
 Take square remainders on the active list and set $v_i\gets C_{1i}^{-1}\bmod(p,G_i)$ by extended gcd\;
 \While{the active list is nonempty}{
   $P_i'\gets\min((P_i')^2,P_i)$ for all active $i$\;

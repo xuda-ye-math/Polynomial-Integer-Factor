@@ -2,7 +2,7 @@
 % PP pivots.md#pivots::def::state
 Fix the data of Proposition~\ref{prop:prepare} with $r\Ge 2$.
 Algorithm~\ref{alg:single} lifts all local factors to a modulus of
-$\Theta(n(d+r^2+H))$ bits. Their degrees sum to $n$, giving the
+$\widetilde O(n(d+H))$ bits by \eqref{eq:single-length}. Their degrees sum to $n$, giving the
 term $n^2H$ in the lifting bound. In the second algorithm we choose
 the local precisions according to the degrees and an upper bound
 on the number of factors selected at a stage.
@@ -10,23 +10,23 @@ on the number of factors selected at a stage.
 For the first column lift all factors once to the least power $P$
 of $p$ at least $2^Y$, where
 \begin{equation}\label{eq:common}
-  Y=65536(d+r^3+H).
+  Y=65536(D_p+Lr).
 \end{equation}
 By minimality, $Y\Le\log P<Y+\log p$. Thus $\log P=O(Y)$
 by Proposition~\ref{prop:prepare}. As in Section~\ref{sec:single},
 \begin{equation*}
-  \log\bigl(8n^3\|f\|_\infty S\bigr)\Le 7d+384r^2+H<Y.
+  \log\bigl(8n^3\|f\|_\infty S\bigr)\Le 7d+384Lr+H<Y.
 \end{equation*}
 Thus we can draw the column $\theta$ of \eqref{eq:first} at $P$.
 This modulus also suffices for Lemma~\ref{lem:certificate}.
 
-Each trial starts with $V=\mathbb Q^r$ and a fresh $\theta$.
+Each trial starts with $V=\mathbb F_2^r$ and a fresh $\theta$.
 We retain $\theta$ throughout the trial. The first stage has
 $s=\lfloor r/2\rfloor$. After each stage we replace $s$ by
 $\lfloor s/2\rfloor$ and stop when it reaches zero. At a stage with
-$W\subseteq V$, we aim to reduce $\dim V-\dim W$ from at most $2s$
+$W_2\subseteq V$ and $h=\dim V$, we aim to reduce $h-t$ from at most $2s$
 to less than $s$ by intersecting $V$ with a second space.
-The algorithm uses neither the blocks nor $\dim W$.
+The algorithm uses neither the blocks nor $t$.
 
 \subsection{Bases for intersections}
 Choose pivot indices for $V$ so that restriction to these coordinates
@@ -36,69 +36,49 @@ $i$ and zeros at all other pivots.
 
 % PP pivots.md#pivots::lem::intersections
 \begin{lemma}\label{lem:intersections}
-Let $V$ be the intersection of the rational row spans of at most
-$\lfloor\log r\rfloor$ integer matrices, each with $r$ columns, at
-most $r+2$ rows and entries of absolute value at most $R$.
-We can find pivots and normalized rows in $\widetilde O(r^5)$ bit
-operations. Each numerator and denominator has
-$\widetilde O(r^2)$ bits.
+Let a binary basis of $V\supseteq W_2$ be given. Suppose $Z$ is the
+integer matrix of Proposition~\ref{prop:rows} under its block sum
+hypothesis. Set
+\begin{equation}\label{eq:intersection}
+  V'=V\cap\operatorname{row}_{\mathbb F_2}(Z\bmod 2).
+\end{equation}
+Then $V'$ contains $W_2$. Computing its pivots and normalized rows costs
+$\widetilde O(r^3)$ bit operations.
 \end{lemma}
 
 \begin{proof}
-For the empty intersection use the identity. Otherwise, for the
-given matrices $Z_j$ impose
-\begin{equation*}
-  v=x_j Z_j\qquad\text{for every }j,
-\end{equation*}
-with a common row $v$ and separate unknown rows $x_j$.
-Eliminate the variables of all $x_j$ before those of $v$, skipping
-columns without an available pivot. The equations left on $v$ alone
-are sufficient as well as necessary, since any solution extends by
-back substitution. The free coordinates of $v$ are the desired
-pivot indices for $V$.
+Every block indicator is an integer combination of rows of $Z$.
+Reducing that combination modulo two proves the containment.
+By Proposition~\ref{prop:rows} the matrix has at most $r+2$ rows
+with $O(L)$ bits per entry. Reading it costs $\widetilde O(r^3)$ bits.
 
-The system has $O(r\log r)$ rows and columns, with $O(r)$-bit entries
-by \eqref{eq:scales}. All minors have $\widetilde O(r^2)$ bits by
-Hadamard's inequality. Use fraction-free elimination with row
-exchanges. After choosing a nonsingular pivot submatrix, store each
-remaining entry as the determinant obtained by adjoining its row and
-column to this submatrix. Initially the pivot determinant is one.
-The Schur complement identity gives each new entry as a two by two
-determinant of stored entries divided exactly by the previous pivot
-determinant. This bounds the intermediate lengths by a constant
-multiple of the bound for minors.
-
-Let $\delta$ be the determinant of the final pivot submatrix.
-Set the free auxiliary variables to zero and take the free coordinates
-of $v$ successively equal to $\delta$ times the coordinate vectors.
-By Cramer's rule the solutions are integral and bounded by minors.
-Back substitution uses exact divisions and sums of $O(r\log r)$ products
-of the stated lengths. Divide each resulting $v$ by $\delta$.
-Elimination and all solves together take $\widetilde O(r^3)$ arithmetic
-operations. The arithmetic bounds of Section~\ref{sec:local} give the
-claim.
+With $U$ the given basis matrix, solve $xU=y(Z\bmod2)$ over
+$\mathbb F_2$. The images $xU$ of a basis of solutions span $V'$.
+Row reduction of these images gives a basis with identity pivot
+columns. All matrices have $O(r)$ rows and columns, so ordinary
+elimination and multiplication cost $O(r^3)$ field operations.
 \end{proof}
 
 \subsection{Selecting pivots}
 % PP pivots.md#pivots::lem::pivot_count
-Suppose $W\subseteq V$. Every block contains a pivot. Its indicator
-belongs to $W$ and cannot vanish on all pivots. The sum of the normalized
+Suppose $W_2\subseteq V$. Every block contains a pivot. Its indicator
+belongs to $W_2$ and cannot vanish on all pivots. The sum of the normalized
 rows at the pivots in a block agrees with the indicator on every pivot and
 hence everywhere. A block with just one pivot therefore gives its
 indicator as a normalized row.
 
 The number of pivots in blocks with at least two pivots is at most
-$2(\dim V-\dim W)$. To see this, a block with $j\Ge 2$ pivots
+$2(h-t)$. To see this, a block with $j\Ge 2$ pivots
 contributes $j\Le 2(j-1)$, and the sum of $j-1$ over all blocks is
-$\dim V-\dim W$. We seek a small set containing these pivots.
+$h-t$. We seek a small set containing these pivots.
 
 % PP pivots.md#pivots::prop::selection
 \begin{proposition}\label{prop:selection}
-Given the normalized rows of Lemma~\ref{lem:intersections} with
-$W\subseteq V$, one can select a set $I$ of pivots such that
+Given a normalized basis of $V$ with
+$W_2\subseteq V$, one can select a set $I$ of pivots such that
 for every draw
 \begin{equation}\label{eq:marks}
-  |I|\Le 4(\dim V-\dim W).
+  |I|\Le 4(h-t).
 \end{equation}
 Conditional on the history before sampling the test primes, the
 probability of omitting any pivot in a block with at least two
@@ -106,24 +86,24 @@ pivots is at most
 \begin{equation}\label{eq:miss}
   d\,4^{-\lceil8\log(2d)\rceil}.
 \end{equation}
-The expected cost is $\widetilde O(nY+n^2+r^4)$ bit operations.
+The expected cost is $\widetilde O(nY+n^2+r^3)$ bit operations.
 \end{proposition}
 
 \begin{proof}
-Mark the pivot of each row having an entry outside $\{0,1\}$.
+Start with all pivots unmarked.
 Scan pairs of unmarked rows. Whenever their supports meet, mark
 both pivots and remove the two rows from consideration. The remaining
 supports are pairwise disjoint.
 
-For each remaining support $C$ form $a_C$ by \eqref{eq:candidate}
+Draw $\lceil8\log(2d)\rceil$ independent uniform primes with replacement
+from the table of Lemma~\ref{lem:primes}. Use this fresh sample for all
+remaining candidates. For each remaining support $C$ form $a_C$ by \eqref{eq:candidate}
 at $P$. Mark its pivot if the residue is zero or if any of the
 individual tests fails. These tests check the degree, the leading
 coefficient, \eqref{eq:candidate-test} and equality of the
 multiplicities on $C$.
 
-Draw $\lceil8\log(2d)\rceil$ independent uniform primes with replacement
-from the table of Lemma~\ref{lem:primes}. Use this fresh sample for all
-remaining candidates. For each candidate skip primes dividing its
+For each candidate skip primes dividing its
 leading coefficient. Mark its pivot as soon as the candidate fails
 to divide $f$ modulo a sampled prime preserving its degree.
 Take $I$ to be the set of marked pivots.
@@ -145,8 +125,8 @@ fewer than one quarter of the table primes are skipped or fail to
 detect this for a given nondivisor. Independence of the draws and a union
 bound over at most $r\Le d$ candidates give \eqref{eq:miss}.
 
-Scanning the entries costs $\widetilde O(r^4)$ bit operations and
-comparing supports takes $O(r^3)$ Boolean operations. The remaining
+Reading the basis takes $O(r^2)$ bit operations. Comparing supports
+takes $O(r^3)$ Boolean operations. The remaining
 supports have total degree at most $n$. As in the proof of
 Lemma~\ref{lem:certificate}, their construction and individual checks
 cost $\widetilde O(nY)$. Reduce $f$ once per sampled prime and share
@@ -163,7 +143,7 @@ an expected logarithmic number of bits per draw.
 \subsection{The precision budget}
 % PP stages.md#stages::lem::precision
 At stage $s$ restart the trial if $|I|>8s$. By \eqref{eq:marks}
-this cannot occur when $\dim V-\dim W\Le 2s$.
+this cannot occur when $h-t\Le 2s$.
 If $|I|\Le 8s$, for each $i\in I$ take the least power $P_i$
 of $p$ satisfying
 \begin{equation}\label{eq:local-precision}

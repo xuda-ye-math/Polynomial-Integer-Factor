@@ -4,10 +4,12 @@
 
 Prism is a C++20 library built on FLINT 3.6.0 \citep{FLINT}.
 Its front end adapts FLINT's factorization and Zassenhaus routines.
-For recombination Prism uses the single projection of
-Algorithm~\ref{alg:single}.
-A call can finish before reaching that step. The following choices
-depend on the polynomial and its modular factors.
+Algorithm~\ref{alg:single} suggests a test for recombination.
+Applying the same linear functional to the logarithmic derivatives
+of the local factors gives an additive constraint on each true block.
+Prism can use this test at a common lifting precision. Its choice
+of constraints and precision depends on the input, and a call can
+finish before any projection.
 
 \begin{enumerate}
   \item \emph{Preprocessing.}
@@ -35,27 +37,33 @@ depend on the polynomial and its modular factors.
 
   \item \emph{Recombination.}
     Prism can test constraints from traces, power sums or
-    symmetries before drawing dense random weights. A search
+    symmetries before drawing dense random weights. It can use
+    several such constraints at the same precision. A search
     over two halves of the index set or a lattice reduction
-    gives a proposed grouping of the local factors.
+    gives a proposed grouping of the local factors. Floating-point
+    computations can guide row operations. Prism checks the resulting
+    lattice and the bounds for discarding rows in integer arithmetic.
 
   \item \emph{Verification.}
-    Prism checks in exact arithmetic that no group meets two
-    distinct true blocks. For the test by equality of columns,
+    The grouping test must separate indices in distinct true blocks.
+    For the test by equality of columns,
     it suffices that the retained rows span the indicators of
     all but at most one true block. One of any two blocks then
     has an indicator in the span that distinguishes them.
     In particular, it suffices to cover blocks containing at
-    most half the local factors. Prism checks the reconstructed
-    factors by exact multiplication. A test that proves only
+    most half the local factors. Prism checks each reconstructed
+    factor against its prescribed local factors modulo $p$ and
+    checks that the product equals the input component. A test that proves only
     divisibility leaves the factors to be split further.
 \end{enumerate}
 
-An unsuccessful trial can lead to a new projection or to higher
-lifting precision. Prism does not use the second projection at
-unequal precisions in Algorithm~\ref{alg:double}. The complexity
-bounds in Theorems~\ref{thm:single} and~\ref{thm:double} apply to
-the algorithms stated there.
+A failed trial may lead to a new projection or higher lifting
+precision. The measured library uses its own reduction routines
+and FLINT's LLL routines. It uses neither the recursive reduction of
+Appendix~\ref{sec:recursive} nor the second projection at unequal
+precisions in Algorithm~\ref{alg:double}. Theorems~\ref{thm:single}
+and~\ref{thm:double} bound the costs of the two algorithms as stated.
+The timings below cover complete library calls.
 
 \subsection{Single calls to the two libraries}
 
@@ -87,7 +95,8 @@ range from 1 to 16,384. We had used the same parameter settings
 during development. The new seeds therefore sample familiar input
 distributions.
 
-On each input we made one call to FLINT and two to Prism.
+On each input we made one call to FLINT and two to Prism in
+sequence on the same physical core.
 The two Prism calls shared a seed derived from the input seed.
 One used the default configuration. The other used FLINT's
 three-prime selection and disabled several early tests. It can
@@ -273,7 +282,7 @@ polynomial S10, we called each library once. Prism
 took $5.65$ ms and FLINT reached the 600-second limit. We omit
 a ratio for that observation.
 
-The supplementary archive \texttt{Prism-data.zip} contains the parameters,
+The supplementary data archive contains the parameters,
 seeds and individual timings, along with code for generating the test
 polynomials and performing the statistical calculations.
 For the 22 fixed inputs it includes

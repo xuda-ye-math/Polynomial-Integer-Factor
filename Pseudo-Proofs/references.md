@@ -21,6 +21,12 @@ A. K. Lenstra, H. W. Lenstra Jr. and L. Lovász, [Factoring polynomials with rat
 
 ---
 
+<a id="references::ref::NS_planar"></a>`ref::NS_planar`
+
+A. Neumaier and D. Stehlé, [Faster LLL-type reduction of lattice bases](https://perso.ens-lyon.fr/damien.stehle/downloads/n4b.pdf#page=3). The paragraph on two-dimensional reduction on PDF p. 3 gives Schönhage's planar algorithm with rational Gram–Schmidt input, a unimodular output transformation and a quasi-linear bit bound. We use this planar subroutine on pairs of projected rows.
+
+---
+
 <a id="references::ref::Storjohann_1996"></a>`ref::Storjohann_1996`
 
 A. Storjohann, [Faster Algorithms for Integer Lattice Basis Reduction](https://www.research-collection.ethz.ch/server/api/core/bitstreams/35646918-3eff-4bdb-b698-81f9ab9d8aa9/content#page=23), ETH Zürich technical report 249, 1996. See formula (3) on PDF p. 3, the arithmetic model on PDF p. 4, theorems 8–9 on PDF pp. 8–9, lemma 13 and formula (13) on PDF pp. 12–13, theorem 15 and its one-row case on PDF pp. 16–17, theorem 18, lemma 19 and (29) on PDF pp. 19–21, lemmas 20–21 and (30)–(31) on PDF pp. 21–22, and lemma 22, (32)–(34) and theorem 24 on PDF pp. 22–23.
@@ -64,7 +70,7 @@ M. L. Doğan, V. Lysikov, K. Sakabe and M. Walter, [Tensor value and the 9/4 bou
 
 <a id="references::ref::BHKS_2009"></a>`ref::BHKS_2009`
 
-K. Belabas, M. van Hoeij, J. Klüners and A. Steel, [Factoring polynomials over global fields](https://www.math.u-bordeaux.fr/~kbelabas/research/factor-2008.pdf#page=14), J. Théor. Nombres Bordeaux 21 (2009), 15–39. See §§3 and 5, especially proposition 5.6, lemma 5.7, theorem 5.8 and §5.3, for logarithmic derivatives, short rows, resultants and the comparison with Schönhage. In the [published version, p. 33](https://www.numdam.org/article/JTNB_2009__21_1_15_0.pdf), corollary 5.3 counts deterministic modular factorization at a small prime. For that row of the comparison table use $p=\widetilde O(d(d+H))$ as in the [deterministic preparation](comparison.md#comparison::lem::deterministic).
+K. Belabas, M. van Hoeij, J. Klüners and A. Steel, [Factoring polynomials over global fields](https://www.math.u-bordeaux.fr/~kbelabas/research/factor-2008.pdf#page=14), J. Théor. Nombres Bordeaux 21 (2009), 15–39. See §§3 and 5, especially proposition 5.6, lemma 5.7, theorem 5.8 and §5.3, for logarithmic derivatives, short rows, resultants and the comparison with Schönhage. In the [published version, p. 33](https://www.numdam.org/article/JTNB_2009__21_1_15_0.pdf), corollary 5.3 counts deterministic modular factorization at a small prime. For that row of the comparison table use $p=\widetilde O(d(d+H))$ as in the deterministic preparation in Appendix A.
 
 In the [published proof of theorem 5.2](https://www.numdam.org/item/10.5802/jtnb.655.pdf#page=19), retain $p$ in $p^{\widetilde\ell}\le p\,2^{d-1}d\|F\|_2$. The truncated polynomial then has norm at most $2^{O(d+H+\log p)}$ by the estimate before the use of the small-prime bound. Hadamard's inequality gives $O(d(d+H+\log p))=O(d(d+H))$ bits for the resultant.
 

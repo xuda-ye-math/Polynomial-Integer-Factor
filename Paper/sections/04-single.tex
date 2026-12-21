@@ -2,14 +2,14 @@
 For $r\Ge2$ we lift every local factor to the least power $P$ of $p$
 satisfying
 \begin{equation}\label{eq:single-precision}
-  P\Ge 2^{4096n(d+r^2+H)}.
+  P\Ge 2^{65536n(D_p+L)}.
 \end{equation}
 The modulus exceeds $2^{8(d+H)}$, so Lemma~\ref{lem:certificate} applies.
 It also allows the sampling in \eqref{eq:range}. Indeed, by
 \eqref{eq:heights} and \eqref{eq:scales},
 \begin{equation*}
   \log\bigl(8n^3\|f\|_\infty S\bigr)
-  \Le 7d+384r^2+H<\log P.
+  \Le 7d+384Lr+H<\log P.
 \end{equation*}
 We keep the lifted tree and draw a new projection after each
 failed test.
@@ -17,50 +17,67 @@ failed test.
 \input{algorithms/01-single}
 \FloatBarrier
 
-\subsection{Separation by a resultant}
+\subsection{Separation by one column}
 % PP single.md#single::lem::separation
 \begin{lemma}\label{lem:separation}
-Let $P$ satisfy \eqref{eq:single-precision}. If $z\in\mathbb Z^r$ has
-$\|z\|_\infty\Le R$ and admits $q,T$ as in \eqref{eq:witness}, then
-$z\in W$.
+Let $P$ satisfy \eqref{eq:single-precision}. Except on an event of
+probability at most $\sum_{j=1}^r\pi_j<1/2$, every integer row
+satisfying \eqref{eq:distance} for the single column $\theta$ belongs
+to $W$.
 \end{lemma}
 
 \begin{proof}
-Suppose $z_i\ne z_j$ for two indices in the block of $g$.
-Put $B=T-qz_i f'$. By \eqref{eq:component} and \eqref{eq:witness},
+Choose a reference index $i_C$ in each true block $C$. For a row
+$z$ as in the statement put
 \begin{equation*}
-  B\equiv 0\pmod{(P,F_i)},\qquad
-  B\equiv q(z_j-z_i)f'\pmod{(P,F_j)}.
+  z'=z-\sum_C z_{i_C}w_C.
 \end{equation*}
-The integer multiplier satisfies
+Its reference coordinates vanish and $\|z'\|_\infty\Le2R$.
+By \eqref{eq:distance-block} and \eqref{eq:distance},
 \begin{equation*}
-  0<|q(z_j-z_i)|\Le 2JR<P.
+  \operatorname{dist}(\langle z',\theta\rangle,\mathbb Z)
+  \Le(1+r)R/S+tR/(4S)\Le(1+2r)R/S.
 \end{equation*}
-Scalars modulo $P$ embed into the quotient by the monic polynomial
-$F_j$ of positive degree. Since $f'$ is a unit there by
-Lemma~\ref{lem:derivatives}, the second residue is nonzero.
-If $g$ divided $B$ over $\mathbb Q$, Gauss's lemma and \eqref{eq:block}
-would force this residue to vanish. Since $g$ is irreducible, the
-resultant is nonzero. The first congruence and Lemma~\ref{lem:resultant} give
-\begin{equation}\label{eq:divisor}
-  P^{m_i}\mid\operatorname{Res}(g,B).
-\end{equation}
 
-On the other hand, $\deg B<n$ and $\|f'\|_\infty\Le n\|f\|_\infty$.
-The bounds in \eqref{eq:witness} and \eqref{eq:heights} yield
+Before drawing $u$, start with the set $\mathcal A$ of all integer
+rows with maximum norm at most $2R$ and zero reference coordinates.
+Start at $j=r$. Replace $\mathcal A$ by the subset $\mathcal A'$
+of rows for which there exist $q,T$ in \eqref{eq:witness} at this $j$.
+Stop after processing $j=1$. Otherwise replace $j$ by
+$\lfloor j/2\rfloor$ and repeat. These sets depend only
+on the fixed lifts and the reference indices. The algorithm never
+forms them.
+
+At the start of a step suppose that the rational span of $\mathcal A$
+has dimension at most $j$, as holds initially. Projection onto at most
+$j$ suitable coordinates is injective on this span, so
+$|\mathcal A|\Le(4R+1)^j$. Put the rows of $\mathcal A'$ in a matrix.
+For each such row the multiplier $q$ gives
+\eqref{eq:rank-data} with all indices selected and both the common
+and individual moduli equal to $P_j'$. Indeed, $2RJ_j\Le2^{80Lj}$
+and the individual congruences follow from \eqref{eq:component}.
+By \eqref{eq:scales} and \eqref{eq:single-precision},
 \begin{equation*}
-  \|B\|_2\Le\sqrt n\bigl(2^{10d+500r^2+H}+JRn\,2^{2d+H}\bigr)
-  \Le 2^{12d+500r^2+H},
+  \log P_j'\Ge65536n(D_p+L)-256L(r-j)
+     \Ge65000n(D_p+L)>1024Lj.
 \end{equation*}
-where $\log(JR)=32r^2+12r$ and $\log n\Le d$. Also
-$\|g\|_2\Le 2^{2d+H}$ by \eqref{eq:one-norm} applied to $F_0$.
-The Sylvester matrix contains $\deg B$ rows from $g$ and $\deg g$
-rows from $B$. Hadamard's inequality gives
+Take $Q=\log P_j'$ since all $m_i\Ge1$. The reference columns
+vanish, so the rank of the whole matrix is bounded by the sum of
+the ranks within the blocks. Thus \eqref{eq:rank-sum} gives
 \begin{equation*}
-  \log|\operatorname{Res}(g,B)|
-  \Le n(14d+500r^2+2H)<\log P.
+  \dim_{\mathbb Q}\operatorname{span}(\mathcal A')
+  \Le\frac{2048n(D_p+Lj)}{\log P_j'}
+  \Le\frac{2048}{65000}j<j/2.
 \end{equation*}
-This contradicts \eqref{eq:divisor}, since $m_i\Ge 1$.
+This proves the induction for the next index $\lfloor j/2\rfloor$.
+After $j=1$ only the zero row remains.
+
+Apply Proposition~\ref{prop:simultaneous} to each fixed input set
+with the same $u$. By \eqref{eq:scales} the probability of any
+failure is at most $\sum_{j=1}^r5\cdot2^{-18Lj}<1/2$.
+On the complementary event, every $z'$ above survives every step,
+since it satisfies \eqref{eq:probability} throughout. Hence $z'=0$
+and $z\in W$. This union bound requires no independence between steps.
 \end{proof}
 
 \subsection{Correctness and expected cost}
@@ -74,25 +91,26 @@ $n$, their coefficients have $O(d+H)$ bits by \eqref{eq:one-norm}
 applied to $F_0$, and each multiplicity is at most $d$.
 
 Assume $r\Ge 2$. In every trial the block sums satisfy \eqref{eq:distance-block}.
-By Proposition~\ref{prop:rows}, the retained rows span a space $V$
-containing $W$. Lemma~\ref{lem:certificate} proves that every accepted
-output is correct, including the multiplicities. On the event of
-Proposition~\ref{prop:simultaneous}, each retained row admits $q,T$
-as in \eqref{eq:witness}, since it satisfies \eqref{eq:distance}.
-Lemma~\ref{lem:separation} gives $V\subseteq W$. Thus $V=W$ and the
-test accepts.
+By Proposition~\ref{prop:rows}, the rational span $V$ of the retained
+rows contains $W$. Comparing integer columns tests equality of the
+corresponding coordinates on $V$. Lemma~\ref{lem:certificate} proves
+that every accepted output is correct, including the multiplicities.
+Lemma~\ref{lem:separation} gives $V\subseteq W$ with probability
+greater than $1/2$ for every fixed preparation. In this case $V=W$
+and the test accepts.
 
-By \eqref{eq:probability}, the probability of acceptance exceeds
-$1/2$ for each fixed preparation. Fresh independent weights give the
+Fresh independent weights give the
 same bound conditional on every sequence of failures. The number of
 trials is therefore almost surely finite and has
 expectation less than two.
 
 Let $K=\operatorname{bits}(P)$. The minimality in
-\eqref{eq:single-precision} gives $P<p\,2^{4096n(d+r^2+H)}$.
-By the size bound on $p$ in Proposition~\ref{prop:prepare},
+\eqref{eq:single-precision} gives $P<p\,2^{65536n(D_p+L)}$.
+Using $r\Le d$, the size of $p$ in Proposition~\ref{prop:prepare}
+and the bound on $\Lambda$ following \eqref{eq:sizes}, we get
 \begin{equation}\label{eq:single-length}
-  K\Le 4096n(d+r^2+H)+\lceil\log p\rceil=O\bigl(n(d+r^2+H)\bigr).
+  K\Le65536n(D_p+L)+\lceil\log p\rceil
+    =\widetilde O\bigl(n(d+H)\bigr).
 \end{equation}
 Finding the power, reducing $f$ and building the lifted tree once
 cost $\widetilde O(nK)$ bit operations by Lemma~\ref{lem:lift} and
@@ -101,28 +119,26 @@ $O(K)$ bit operations per weight in expectation. The column costs
 $\widetilde O(nK)$ bit operations by
 Lemma~\ref{lem:projection}.
 
-The entries of $\theta$ have common denominator $P$. The reduction
-in Proposition~\ref{prop:rows} costs
-$\widetilde O_\omega(r^{\alpha(\omega)})$ bit operations. The basis
-construction and norm tests cost $\widetilde O(rK+r^4)$, which is
-$\widetilde O(nK)$ since $K\Ge nr^2$ and $r\Le n$.
-There are at most $r+1$ retained rows with $O(r)$ bits per entry.
+The entries of $\theta$ have common denominator $P$.
+With $\mathcal M(r)=r^3$ in \eqref{eq:matrix-cost},
+Proposition~\ref{prop:rows} gives bit cost
+$\widetilde O(rK+r^4)$ for extraction.
+There are at most $r+1$ retained rows with $O(L)$ bits per entry.
 Sorting the $r$ columns lexicographically takes
 $\widetilde O(r^3)$ bit operations, without computing a row echelon
 form. Certification costs $\widetilde O(nK)$ by
 Lemma~\ref{lem:certificate}, whether or not the trial succeeds.
 
-Thus each trial requires one basis reduction and
-$\widetilde O(nK)$ further bit operations in expectation, conditional
-on reaching that trial. Summing these costs weighted by the probabilities
+Since $r^3\Le nK$, a trial costs $\widetilde O(r^4+nK)$ in
+expectation conditional on reaching it. Summing these costs weighted by the probabilities
 of reaching the trials uses only the geometric tail bound.
 Including the lift and substituting \eqref{eq:single-length}, we obtain
 the conditional expected cost after preparation
 \begin{equation*}
-  \widetilde O_\omega\bigl(r^{\alpha(\omega)}+n^2(d+r^2+H)\bigr).
+  \widetilde O\bigl(r^4+n^2(d+H)\bigr).
 \end{equation*}
 This also covers the immediate return when $r=1$. Use $n\Le d$
 and average over the preparation. Only $r$ can vary in the bound,
 and it is fixed when $p$ is prescribed. The expected preparation
-cost $\widetilde O(d(d+H))$ is absorbed by $d^2(d+r^2+H)$.
+cost $\widetilde O(d(d+H))$ is absorbed by $d^2(d+H)$.
 \end{proof}

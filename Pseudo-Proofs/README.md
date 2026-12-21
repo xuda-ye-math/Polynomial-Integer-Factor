@@ -2,160 +2,166 @@
 
 [Read the proofs offline](dependencies.html) · [Paper](../Paper/main.pdf) · [Project page](../index.html)
 
-For nonzero $F\in\mathbb Z[X]$ of degree $d\ge2$, let $H=1+\lceil\log_2\|F\|_\infty\rceil$. For a fixed matrix multiplication exponent $\omega$ write
-$$
-\alpha(\omega)=5+\frac{1}{5-\omega},\qquad \frac94<\omega\le3.
-$$
-Both algorithms return signed content, distinct positive-leading primitive irreducible factors and their multiplicities. Both are Las Vegas on every input. The expectation is over the internal random choices. No hypothesis on zeta functions is used.
+For nonzero $F\in\mathbb Z[X]$ of degree $d\ge2$, let $H=1+\lceil\log\|F\|_\infty\rceil$. All logarithms are binary except $\ln$. Both algorithms return the signed content, distinct positive-leading primitive irreducible factors and their multiplicities. Each is Las Vegas on every input. The bounds include preparation, random bits, failed trials, verification and output.
 
-Let $r$ count the distinct monic irreducible factors of the primitive squarefree part modulo the good prime $p$ used by [preprocessing](local.md#local::prop::preprocessing). In the table the expectation on the right is over the choice of $p$ and can be dropped when a good prime of $O(\log(d+H))$ bits is supplied.
+Let $r=r(p)$ count the distinct monic irreducible factors of the primitive squarefree part modulo the good prime $p$ obtained in [preparation](local.md#local::prop::preprocessing). On the right-hand sides $\mathbb E_p$ averages only over the choice of $p$. Omit it for a prescribed good prime of $O(\log(d+H))$ bits. The tilde suppresses fixed powers of $\log(d+H)$.
 
-| Algorithm | Expected bit cost including preparation | Proof |
-| --- | --- | --- |
-| [1. One projection at uniform precision](single.md#single::def::algorithm) | $\widetilde O_\omega(\mathbb E[r^{\alpha(\omega)}+d^2(d+r^2+H)])$ | [Separation by one nonzero resultant](single.md#single::thm::uniform) |
-| [2. Two projections at unequal precisions](main.md#main::def::algorithm) | $\widetilde O_\omega(\mathbb E[r^{\alpha(\omega)}+d\,2^{5\sqrt{\log_2 d}}(d+r^3+H)])$ | [Staged rank descent](main.md#main::thm::factorization) |
+## Expected bit costs
 
-Using $r\le d$ gives the [bounds in the two input parameters](main.md#main::cor::degree_height),
+**Theorem 1. [One projection](single.md#single::thm::uniform).** [Algorithm 1](single.md#single::def::algorithm) uses a uniform lift and ordinary matrix multiplication. Its expected bit cost is
+
 $$
-\widetilde O_\omega(d^{\alpha(\omega)}+d^2H),\qquad
-\widetilde O_\omega(d^{\alpha(\omega)}+d\,2^{5\sqrt{\log_2 d}}H).
+\widetilde O\left(\mathbb E_p[r^4]+d^2(d+H)\right).
 $$
 
-For a proof of Algorithm 1 alone read the arithmetic and reduction model, local factors, projection and single-projection modules. Algorithm 1 reuses one lift at uniform precision. After a failed test it redraws only the projection. Algorithm 2 reuses the first column across stages. It replaces full separation in one step by a rank estimate for selected components. Neither algorithm calls the other.
+**Theorem 2. [Two projections](main.md#main::thm::factorization).** [Algorithm 2](main.md#main::def::algorithm) uses unequal local precisions and the integer matrix product of [Appendix B](matrix.md#matrix::thm::integer_product). Its expected bit cost is
 
-## Choices of matrix multiplication
-
-The following estimates count bit operations with fast integer and polynomial arithmetic. The first two choices require no quantitative refinement of the matrix multiplication theorem.
-
-| Choice | Algorithm 1 | Algorithm 2 |
-| --- | --- | --- |
-| [Three nested loops](main.md#main::cor::cubic), $\omega=3$ | $\widetilde O(d^{11/2}+d^2H)$ | $\widetilde O(d^{11/2}+d\,2^{5\sqrt{\log_2 d}}H)$ |
-| [Fixed $\epsilon>0$](main.md#main::cor::fast), $\omega\downarrow9/4$ | $\widetilde O_\epsilon(d^{59/11+\epsilon}+d^2H)$ | $\widetilde O_\epsilon(d^{59/11+\epsilon}+d\,2^{5\sqrt{\log_2 d}}H)$ |
-| [Explicit overhead](matrix.md#matrix::thm::integer_product) | $\widetilde O(d^{59/11}\Psi_*(d)+d^2H)$ | $\widetilde O(d^{59/11}\Psi_*(d)+d\,2^{5\sqrt{\log_2 d}}H)$ |
-
-The third row uses a quantitative variant of [Pass's construction](references.md#references::ref::Pass_2026), with
 $$
-\Psi_*(d)=2^{12(\log_2 d)^{3/4}\sqrt{\log_2\log_2(4d)}} .
+\widetilde O\left(\mathbb E_p\left[
+r^{13/4}\,2^{12(\log r)^{3/4}\sqrt{\log\log(4r)}}
++d\,2^{5\sqrt{\log d}}(d+r^2+H)\right]\right).
 $$
-The [upper bound over $\mathbb C$](references.md#references::ref::OpenAI_upper) and [matching lower bound](references.md#references::ref::OpenAI_exact) identify $9/4$ as the infimum of arithmetic exponents. For integer bit costs we use the [construction for fixed $\omega>9/4$](model.md#model::prop::exponents). At the endpoint the third row keeps the overhead explicit.
 
-A [separate check](main.md#main::cor::classical_height) gives Algorithm 2 the same height estimate with the original 1982 reduction algorithm, at a cost of $d^7$ for the degree term.
+**Corollary 1. [Bounds in the input parameters](main.md#main::cor::degree_height).** Since $r\le d$, the respective bounds are
 
-## Notation for the proof
+$$
+\begin{aligned}
+\text{Algorithm 1}\quad&
+\widetilde O\left(d^4+d^2H\right),\\[3pt]
+\text{Algorithm 2}\quad&
+\widetilde O\left(d^{13/4}\,2^{12(\log d)^{3/4}\sqrt{\log\log(4d)}}
++d\,2^{5\sqrt{\log d}}H\right).
+\end{aligned}
+$$
 
-| Symbols | Meaning |
-| --- | --- |
-| $F,d,H$ | Original input, degree and coefficient length, with $D=d+H$ |
-| $f,n,t$ | Primitive squarefree part, its degree and the number of distinct rational factors |
-| $p,r,m_i$ | Chosen good prime, number of local factors and their degrees |
-| $I_\nu,W$ | Local indices of the $\nu$-th true factor and the span of all block indicators |
-| $V,h,s$ | Current space, its dimension and the target for the excess $h-t$ |
-| $P_0,P_i$ | Common modulus and individual moduli for the second projection |
-| $N,Y$ | Length and bit budgets for one batch |
-| $\omega,\alpha(\omega)$ | Chosen matrix exponent and the resulting degree exponent |
+The second estimate is $\widetilde O(d^{13/4+o(1)}+d^{1+o(1)}H)$. Each small exponent depends only on $d$. Both algorithms are quasi-linear in $H$ at fixed degree. No hypothesis on zeros of zeta functions is used.
 
-For the optional explicit refinement, $(\sigma,\Psi)$ records a matrix cost $m^\sigma\Psi(m)$ up to bit length and logarithms. The leading power alone need not be available. The auxiliary grid and matrix constructions use local indices within their own modules.
+## How the estimates arise
 
-## What determines the two terms
+- **One projection.** [Uniform separation](single.md#single::lem::separation) tests a single draw against a sequence of sets fixed before sampling. The upper bound on the dimension of their rational spans halves at each step. These sets occur only in the proof. The algorithm lifts once, extracts once per trial and groups equal integer columns.
+- **Two projections.** A trial keeps its first column. The [pivot test](pivots.md#pivots::prop::selection) selects where the second column needs local data. A [transposed calculation](batch.md#batch::thm::transpose) produces that column on all indices. Each [intersection over the binary field](stages.md#stages::prop::progress) preserves the block indicators. Both algorithms use the same [exact certificate](local.md#local::lem::certificate).
+- **A common rank estimate.** For each block, a [bounded integer combination](rank.md#rank::lem::zeros) vanishes at about half the independent coordinates. Summing [resultant bounds](rank.md#rank::prop::bound) then controls all difference ranks. The argument allows distinct multipliers for the rows.
+- **Degree term.** The [weighted carry basis](projection.md#projection::lem::digits) has order at most $3r$. A [delayed estimate](schedule.md#schedule::lem::delay) bounds the [total precision](reduction.md#reduction::lem::budgets) of the recursive calls. [Short-row extraction](projection.md#projection::prop::short_rows) charges the matrix cost at a bit length quasi-linear in $r$. The [explicit product](matrix.md#matrix::thm::integer_product) accounts for the factor with constant $12$, including construction, padding and interpolation.
+- **Height term.** The [grid calculation](grid.md#grid::lem::sizes) bounds the batch overhead by $B^5 2^b$ with $b=\lceil\sqrt{2\log N}\rceil$ and $B=\lceil N^{1/b}\rceil$. Here $5\log B+b\le(7/\sqrt2)\sqrt{\log N}+O(1)$ and $7/\sqrt2<5$. This gives [a near-linear bound in the dense input size](main.md#main::cor::large_height) at sufficiently large $H$.
 
-The squarefree part has degree $n$ and splits into $r$ local factors at the chosen prime. One random projection of logarithmic derivatives controls a fixed box of possible rows by [simultaneous witnesses](projection.md#projection::lem::witnesses). At full uniform precision this gives a [single projection](single.md#single::thm::uniform) with height term $d^2H$.
+## Comparing the two algorithms
 
-Algorithm 2 keeps that projection across stages. It [selects pivots](pivots.md#pivots::prop::selection), assigns local precisions to the selected components and computes a second projection by [approximate transposition](batch.md#batch::thm::transpose). Adding local resultant valuations proves [rank descent](stages.md#stages::prop::progress). The [certificate](local.md#local::lem::certificate) turns this into an exact algorithm.
+To compare the number of projections with a common matrix routine, use the [ordinary products](main.md#main::cor::cubic) or the [fast products](main.md#main::cor::fast) in both. The former gives degree term $d^4$ in both bounds, and the latter gives the same explicit degree term as Theorem 2. The height terms stay $d^2H$ and $d\,2^{5\sqrt{\log d}}H$, respectively. The [output size](main.md#main::prop::output_size) is $\Omega(dH)$ bits in the worst case.
 
-- Both algorithms use [short rows](projection.md#projection::prop::short_rows) in dimension $r+1$ or $r+2$. The [prefix Gram determinants](projection.md#projection::cor::long_columns) have $O(r^2)$ bits. The two reduction charges are bounded by $r^{\omega+2}$ and $r^{\alpha(\omega)}$ up to logarithms. The latter dominates even at $\omega=3$. The alternative [overlapping windows](projection.md#projection::cor::windows) reduce the entry length to $O(r)$ for classical LLL.
-- With $N=n+1$ and $Y=65536(d+r^3+H)$, [two integer reconstructions](batch.md#batch::lem::grid) and [finite grids](grid.md#grid::thm::leaf) cost $\widetilde O(NY B^5 2^b)$. Here $b=\lceil\sqrt{2\log_2 N}\rceil$ and $B=\lceil N^{1/b}\rceil$. The [size estimate](grid.md#grid::lem::sizes) gives $5\log_2 B+b\le(7/\sqrt2)\sqrt{\log_2 N}+O(1)$, with $7/\sqrt2<5$.
-
-The [height coefficient](main.md#main::cor::coefficient_height) is $d^{1+o(1)}$ uniformly in $H$. Compare this with the [output benchmark](main.md#main::prop::output_size) of $\Omega(dH)$ bits in the worst case. If $d^{\alpha(\omega)-1}\le 2^{5\sqrt{\log_2 d}}H$, the [full expected cost](main.md#main::cor::large_height) is within a factor of $2^{5\sqrt{\log_2 d}}=d^{o(1)}$ of this lower bound up to logarithms. For fixed $d$ the cost is quasi-linear in $H$. The [choice of projection](main.md#main::cor::choice) also provides the smaller of the two displayed height terms. For $H=O(d^\tau)$ with fixed $\tau\ge0$, the [total bounds](main.md#main::cor::regimes) save a fixed power over $d^6$ for $\tau<4$ and $\tau<5$, respectively.
-
-## Scope of comparison
-
-The [Zassenhaus search](local.md#local::cor::zassenhaus) takes $\widetilde O(2^r d(d+H))$ bit operations including the lift, given the primitive squarefree part and its local factors at a good prime of $O(\log(d+H))$ bits. This estimate uses our fast arithmetic model. With $r\le d$ it gives $\widetilde O(d^2 2^d)$ for $H=O(d)$ and a height term $\widetilde O(d\,2^d H)$.
-
-The [2010 table](references.md#references::ref::HN_2010), [working draft](references.md#references::ref::HNH_draft) and [2013 tutorial](references.md#references::ref::H_2013) separate costs differently. The tutorial gives $\widetilde O(r^6)$ for reduction and $\widetilde O(r^6)+\mathrm{Poly}_{\le 5}(d,H)$ for the full cost, where the polynomial has total degree at most five. The [deterministic comparison](comparison.md#comparison::thm::baseline) combines older results and matches the degree exponent in the [two-parameter corollary](main.md#main::cor::degree_height) when $H=O(d)$, with quadratic height dependence. The main contribution is the joint bound in $d,H$. This comparison concerns the stated upper bounds and establishes no claim of historical priority.
+The [Zassenhaus search](local.md#local::cor::zassenhaus) costs $\widetilde O(2^r d(d+H))$ with the stated lifting and arithmetic conventions. The [deterministic comparison](comparison.md#comparison::thm::baseline) combines classical reduction results and has quadratic dependence on $d+H$. The [2010 table](references.md#references::ref::HN_2010), [working draft](references.md#references::ref::HNH_draft) and [2013 tutorial](references.md#references::ref::H_2013) distinguish the reduction cost from the remaining work. These comparisons concern theoretical upper bounds.
 
 ## Dependency Graph
 
-Each arrow points from a prerequisite to a file that uses it. The bibliography is shown even though references are exempt from YAML imports. The matrix module is needed only for the explicit overhead in the fast corollary. The edge from the single-projection module to the final module is for the joint corollaries.
+Each arrow points from a prerequisite to a module that uses it. Bibliographic links are included. The proof of Theorem 1 does not require Appendix B.
 
 ```mermaid
 flowchart TD
     a["references.md"]
     b["model.md"]
-    c["matrix.md"]
-    d["local.md"]
-    e["projection.md"]
-    f["single.md"]
-    g["grid.md"]
-    h["batch.md"]
-    i["pivots.md"]
-    j["stages.md"]
-    k["main.md"]
-    l["comparison.md"]
+    c["local.md"]
+    d["schedule.md"]
+    e["precision.md"]
+    f["reduction.md"]
+    g["projection.md"]
+    h["rank.md"]
+    i["single.md"]
+    j["pivots.md"]
+    k["grid.md"]
+    l["batch.md"]
+    m["stages.md"]
+    n["matrix.md"]
+    o["main.md"]
+    p["comparison.md"]
     a --> b
-    b --> c
     a --> c
-    b --> d
-    a --> d
-    d --> e
+    b --> c
+    a --> e
     b --> e
+    d --> e
     b --> f
     d --> f
     e --> f
     b --> g
-    a --> g
-    g --> h
+    c --> g
+    d --> g
+    e --> g
+    f --> g
     b --> h
-    a --> h
-    d --> i
-    e --> i
+    c --> h
+    g --> h
     b --> i
+    c --> i
+    d --> i
+    g --> i
+    h --> i
     b --> j
-    d --> j
-    e --> j
-    i --> j
-    h --> j
-    b --> k
-    d --> k
-    i --> k
-    e --> k
-    j --> k
-    g --> k
+    c --> j
+    g --> j
     a --> k
-    f --> k
-    c --> k
-    b --> l
-    d --> l
+    b --> k
     a --> l
+    b --> l
+    k --> l
+    b --> m
+    c --> m
+    g --> m
+    h --> m
+    j --> m
+    l --> m
+    a --> n
+    b --> n
+    a --> o
+    b --> o
+    c --> o
+    d --> o
+    g --> o
+    i --> o
+    j --> o
+    k --> o
+    m --> o
+    n --> o
+    a --> p
+    b --> p
+    c --> p
+    n --> p
 ```
 
 ## File Overview
 
 | Module | Role | Key tags |
 | --- | --- | --- |
-| [references.md](references.md) | Literature and exact locations | `ref::Storjohann_1996`, `ref::LLL_1982` |
-| [model.md](model.md) | Output, heights, arithmetic and reduction | `def::input`, `prop::reduction` |
-| [local.md](local.md) | Preparation, projection evaluation, exact checking and subset search | `prop::preprocessing`, `lem::identities`, `lem::certificate`, `cor::zassenhaus` |
-| [projection.md](projection.md) | Concentration, simultaneous witnesses and two encodings | `lem::witnesses`, `cor::long_columns`, `prop::short_rows`, `cor::windows` |
-| [single.md](single.md) | Separation by a resultant and the one-projection theorem | `def::algorithm`, `lem::separation`, `thm::uniform` |
-| [pivots.md](pivots.md) | Selection and exact space arithmetic | `prop::selection`, `lem::intersections` |
-| [grid.md](grid.md) | Growing boxes, prime supply and both directions of grid evaluation | `lem::supply`, `lem::coefficient`, `thm::leaf` |
-| [batch.md](batch.md) | Unequal moduli and approximate transposition | `thm::remainders`, `thm::transpose`, `cor::unequal_lifts` |
-| [stages.md](stages.md) | Two projections and the rank argument | `lem::records`, `prop::progress` |
-| [matrix.md](matrix.md) | Optional quantitative matrix construction | `lem::independent`, `lem::growth`, `thm::integer_product` |
-| [main.md](main.md) | Two projections and bounds for both algorithms | `def::algorithm`, `thm::factorization`, `cor::degree_height`, `cor::fast`, `cor::cubic`, `cor::large_height`, `cor::regimes` |
-| [comparison.md](comparison.md) | Independent deterministic benchmark | `lem::degree_test`, `thm::baseline` |
+| [references.md](references.md) | Sources, assumptions and pinpoint citations | `ref::NS_planar` · `ref::Pass_2026` |
+| [model.md](model.md) | Input, arithmetic and two matrix cost budgets | `def::input` · `def::costs` · `lem::height` |
+| [local.md](local.md) | Good primes, local data, lifting and exact tests | `prop::preprocessing` · `lem::identities` · `lem::certificate` |
+| [schedule.md](schedule.md) | Fixed slots, alternating pairs and the comparison profile | `def::slots` · `lem::delay` · `thm::order` |
+| [precision.md](precision.md) | Dyadic arrays, exact integer operations and local costs | `def::routine` · `lem::rebuild` · `prop::accuracy` |
+| [reduction.md](reduction.md) | Sum of the local costs and integral retention | `lem::budgets` · `prop::sum` · `thm::retention` |
+| [projection.md](projection.md) | Weighted carries, extraction and simultaneous witnesses | `def::extraction` · `prop::short_rows` · `lem::witnesses` |
+| [rank.md](rank.md) | Integer combinations and resultant divisibility | `lem::zeros` · `prop::bound` |
+| [single.md](single.md) | Algorithm 1 and Theorem 1 | `lem::separation` · `def::algorithm` · `thm::uniform` |
+| [pivots.md](pivots.md) | Selection and binary subspaces | `def::state` · `prop::selection` · `lem::intersections` |
+| [grid.md](grid.md) | Prime supply, interpolation and finite grids | `lem::sizes` · `lem::supply` · `thm::leaf` |
+| [batch.md](batch.md) | Unequal precisions and batched polynomial operations | `thm::remainders` · `thm::transpose` · `cor::unequal_lifts` |
+| [stages.md](stages.md) | Second column and binary rank descent | `def::second` · `lem::records` · `prop::progress` |
+| [matrix.md](matrix.md) | Appendix B. Explicit multiplication at the limiting exponent | `lem::growth` · `lem::bit_cost` · `thm::integer_product` |
+| [main.md](main.md) | Algorithm 2, Theorem 2, Corollary 1 and variants | `def::algorithm` · `thm::factorization` · `cor::degree_height` |
+| [comparison.md](comparison.md) | Appendix A. Separate deterministic bound | `prop::reduction` · `lem::degree_test` · `thm::baseline` |
 
 ## Reading Order
 
-1. [references.md](references.md)
-2. [model.md](model.md)
-3. [local.md](local.md)
-4. [projection.md](projection.md)
-5. [single.md](single.md)
-6. [pivots.md](pivots.md)
-7. [grid.md](grid.md)
-8. [batch.md](batch.md)
-9. [stages.md](stages.md)
-10. [matrix.md](matrix.md)
-11. [main.md](main.md)
-12. [comparison.md](comparison.md)
+1. [references.md](references.md) Check the external ingredients as needed.
+2. [model.md](model.md) Fix the arithmetic conventions and coefficient heights.
+3. [local.md](local.md) Obtain the local factorization and the common certificate.
+4. [schedule.md](schedule.md) Prove the delayed bound and convergence for a list of real numbers.
+5. [precision.md](precision.md) Realize the comparison profile using finite precision.
+6. [reduction.md](reduction.md) Charge each level to the fixed group cuts and recover exact rows.
+7. [projection.md](projection.md) Encode one or two columns and prove the probability estimate.
+8. [rank.md](rank.md) Bound the sum of the difference ranks on the selected components.
+9. [single.md](single.md) Conclude the single-column proof with ordinary products.
+10. [pivots.md](pivots.md) Choose the local indices for each stage of Algorithm 2.
+11. [grid.md](grid.md) Bound grid evaluation and its transpose.
+12. [batch.md](batch.md) Convert the local precision budget into bit costs.
+13. [stages.md](stages.md) Bound the excess dimension after each intersection.
+14. [matrix.md](matrix.md) Derive the integer matrix cost used in Theorem 2.
+15. [main.md](main.md) Combine the two proofs and compare the height terms.
+16. [comparison.md](comparison.md) Compare with a classical deterministic method.

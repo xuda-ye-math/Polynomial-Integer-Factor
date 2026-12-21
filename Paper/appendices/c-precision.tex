@@ -1,0 +1,343 @@
+% PP precision.md#precision::def::metric
+\subsection{Projected rows and dyadic arithmetic}
+Represent a full rank row system in orthonormal coordinates by a
+lower triangular matrix with positive diagonal. Its diagonal entries
+are the lengths obtained by orthogonalizing each row against its
+predecessors. We call such a matrix $A$ size-reduced if
+$|A_{ij}|\Le A_{jj}/2$ for $i>j$. All matrix norms in this appendix
+are Euclidean operator norms.
+
+For systems $A,B$ with the same number of rows write
+\begin{equation}\label{eq:metric}
+  A\sim_\eta B
+  \quad\Longleftrightarrow\quad
+  2^{-\eta}BB^{\mathsf T}\preceq AA^{\mathsf T}\preceq
+  2^\eta BB^{\mathsf T},
+\end{equation}
+where $\preceq$ is the positive semidefinite order. A dyadic model
+stores an array and a scale $2^e$. We divide the array by $2^e$
+when comparing it with the true rows.
+
+% PP precision.md#precision::lem::invariance
+\begin{lemma}\label{lem:metric}
+Errors in \eqref{eq:metric} add under composition. A common
+invertible row operation preserves the bound. So does restriction
+to an interval of rows followed by orthogonal projection off all
+preceding rows. Corresponding logarithms of squared orthogonal
+lengths differ by at most $\eta$.
+\end{lemma}
+
+\begin{proof}
+The inequalities bound the squared norm of every linear combination.
+This gives the first two claims. Hold the coefficients on the
+interval fixed, set later coefficients to zero and minimize both
+quadratic forms over the preceding coefficients. The inequalities
+pass to the minima. In triangular coordinates this projection
+takes the diagonal subarray indexed by the interval. Taking one
+row gives the last claim.
+\end{proof}
+
+% PP precision.md#precision::lem::triangular
+\begin{lemma}\label{lem:triangular}
+Let $A$ be lower triangular of order $w\Le b$ with positive diagonal,
+dyadic entries of $O(b)$ bits and $\|A\|,\|A^{-1}\|\Le 2^{O(b)}$.
+Exact size reduction, including its integer transformation, costs
+$\widetilde O(\mathcal M(w)b)$ bit operations. The same bound
+holds for triangular substitution with $O(w)$ right-hand sides
+and quotients rounded to a fixed dyadic mesh, provided all
+intermediate values have $O(b)$ bits.
+\end{lemma}
+
+\begin{proof}
+Split the diagonal into two nearly equal parts. Size-reduce both
+diagonal blocks recursively and apply their changes to the full
+rows. In the lower left rectangle eliminate columns from right to
+left by subtracting the nearest integral multiples of the upper
+rows. Break ties toward the smaller integer. Solve first on the
+right half of the rectangle, update the left half by a matrix
+product and continue on the left. This implements the successive
+scalar divisions exactly. For forward substitution reverse the order.
+
+A diagonal subarray on an interval and its inverse occur in the
+input and its inverse. A size-reduced array is a unit lower
+triangular matrix times the original diagonal. The unit factor and
+its inverse have norms at most $w2^w$, by triangular substitution.
+Thus every reduced diagonal block and its inverse have norms
+$2^{O(b)}$. Multiplication by the input block inverse gives the
+same bound on its integer transformation.
+
+In the rectangle, the multipliers already found are entries of the
+completed solve. The multiplier matrix is the difference of the
+initial and final rectangles times the reduced upper block inverse.
+The preceding bounds apply to these three matrices, so the partial
+residuals also have magnitude $2^{O(b)}$. All row operations
+preserve a common denominator of $O(b)$ bits. Thus the entries,
+including the multipliers, have $O(b)$ bits.
+
+At block width $j$ the substitution uses $O((w/j)^2)$ products
+of order $O(j)$ on splitting the right-hand sides into groups.
+By \eqref{eq:matrix-growth} their cost is
+$\widetilde O(\mathcal M(w)b)$. Summing over widths and then over
+the diagonal recursion, including composition of the integer
+transformations, adds only logarithmic factors.
+\end{proof}
+
+% PP precision.md#precision::lem::rebuild
+\begin{lemma}\label{lem:rebuild}
+Let $w\Le b$, $b\Ge\ell$ and $T=4096b$. Suppose a dyadic Gram
+matrix $K=XX^{\mathsf T}$ of order $w$ has entries of $O(b)$ bits
+and eigenvalues in $[2^{-256b},2^{256b}]$. In
+$\widetilde O(\mathcal M(w)b)$ bit operations one can compute
+a lower triangular $C$ with positive diagonal on the mesh $2^{-T}$
+such that $C\sim_{M^{-200}}X$.
+\end{lemma}
+
+\begin{proof}
+Use Cholesky factorization. At order one round the positive
+square root to the nearest mesh point. Otherwise split the
+diagonal as in Lemma~\ref{lem:triangular} and factor $K_{11}$
+recursively. Solve for $C_{21}$ in ascending column order and
+use the resulting trailing block for the second recursion,
+\begin{equation}\label{eq:cholesky}
+  C_{21}C_{11}^{\mathsf T}\simeq K_{21},\qquad
+  C_{22}C_{22}^{\mathsf T}\simeq K_{22}-C_{21}C_{21}^{\mathsf T}.
+\end{equation}
+Round each quotient once to the mesh. Sums and products are exact.
+The denominator of each recursive input divides the least
+common multiple of the original common denominator and $2^{2T}$.
+
+Rounding the root of a pivot $s_0$ changes its square by at most
+$2^{-T}(2\sqrt{s_0}+2^{-T})$. In column $j$ of the rectangular
+solve the residual in each entry is at most $2^{-T}|(C_{11})_{jj}|$,
+since subsequent unknowns do not occur in this column. Add each
+residual to the corresponding block of the input, with its
+transpose for an off-diagonal block. This accounts for the
+errors even at deeper levels. Indeed, with the eliminated data
+fixed, adding a matrix to the trailing block adds the same matrix
+to its Schur complement. The next elimination uses the computed
+entries of the factor.
+
+While the accumulated perturbation has norm below $2^{-256b-1}$,
+all principal blocks and Schur complements in use have spectrum in
+$[2^{-256b-1},2^{256b+1}]$. For the lower bound on a Schur complement
+minimize the quadratic form over preceding coordinates. For the
+upper bound set them to zero. Thus the rounded pivot root stays
+positive, and every new residual entry has magnitude below
+$2^{132b-T}$. Counting both triangles, their absolute sum is at most
+\begin{equation*}
+  2w^2\,2^{132b-T}<2^{-256b-3}M^{-200}.
+\end{equation*}
+This proves the spectral bounds by induction. Relative to $K$ the
+error in quadratic forms is below $M^{-200}/8$, which gives the
+claim by \eqref{eq:metric}.
+
+Each completed part of a solve satisfies the perturbed equation
+on the corresponding leading columns. The spectral bounds control
+the inverse of that triangular block, so its solutions and all
+partial sums have magnitude $2^{O(b)}$. The denominator bound
+then gives $O(b)$ bits per entry. Use Lemma~\ref{lem:triangular}
+for the solves and quasilinear integer arithmetic for the scalar
+roots and divisions. The products and the two diagonal recursions
+at each split give the stated cost by \eqref{eq:matrix-growth}.
+\end{proof}
+
+\subsection{Integer changes of rows}
+% PP precision.md#precision::def::instance
+Start with $A_0$ as in Proposition~\ref{prop:retention} on the first
+$m$ of the $M$ positions. The true rows are obtained by applying
+the integer transformations in order to these input rows. A
+unimodular operation on an interval preserves the orthogonal lengths
+outside that interval, since the span removed from each later row
+is unchanged. Size reduction preserves all orthogonal lengths.
+By \eqref{eq:root-norm} and the reciprocal diagonals of $A_0^{-1}$
+the initial range of $x_i=\log\|b_i^*\|_2^2$ is at most
+\begin{equation}\label{eq:root-range}
+  2048M\Lambda\Le M^{10},
+\end{equation}
+since $M\Ge8$ and $\Lambda=32^k\Le M^5$.
+
+% PP precision.md#precision::def::routine
+A call on $u$ positions receives the principal subarray on its
+active interval $I$, with its parent's scale. For an array $A$
+at scale $2^e$ the estimates and the budget at entry are
+\begin{equation}\label{eq:working-bits}
+  \widehat y_i=\lfloor\log(A_{ii}^2)\rfloor-2e,\qquad
+  b=\max_{i\in I}\widehat y_i-\min_{i\in I}\widehat y_i+u+\ell+10,
+  \qquad T=4096b.
+\end{equation}
+Compute the floors by integer bit lengths. Refresh the estimates
+at each phase and keep $b,T$ fixed. The notation $\operatorname{Size}(A)$
+denotes the unimodular change in Lemma~\ref{lem:triangular}, so
+$\operatorname{Size}(A)A$ is size-reduced. All rounding uses a
+nearest value with ties toward the smaller one.
+
+% PP precision.md#precision::lem::pair
+\begin{lemma}\label{lem:planar}
+For a nonsingular dyadic pair with $O(b)$ bits per entry, finding
+a shortest first row and size-reducing the second costs
+$\widetilde O(b)$ bit operations. This acts on the logarithms of
+squared orthogonal lengths by \eqref{eq:pair-motion} and leaves
+drop below $1/2$.
+\end{lemma}
+
+\begin{proof}
+The squared orthogonal lengths and the projection coefficient
+are rational with $O(b)$ bits. Apply Sch\"onhage's two-dimensional
+algorithm as stated by \citet[p.~375]{NS}, using rows. It returns
+a unimodular change. We use only its first row $(a,c)$, for which
+$a_1=(a,c)A$ is a shortest nonzero vector. Since $A$ is nonsingular
+with $O(b)$-bit dyadic entries, $\|A\|$ and $\|A^{-1}\|$ are
+$2^{O(b)}$ by the $2\times 2$ determinant formula. Thus
+\begin{equation*}
+  \|(a,c)\|_2\Le\|a_1\|_2\|A^{-1}\|\Le\|A\|\,\|A^{-1}\|=2^{O(b)}.
+\end{equation*}
+The coefficients are coprime. Extended gcd gives $s,t$ of $O(b)$
+bits with $at-cs=1$ in quasilinear time. Size reduction of $(s,t)A$
+against $a_1$ uses one rational quotient of $O(b)$ bits.
+
+The new first length is at most the old first length. It is at
+least the smaller old orthogonal length. Indeed a combination with
+nonzero second coefficient projects onto a nonzero integral multiple
+of the second orthogonal vector, and the other combinations use the
+first row alone. The product of the lengths is invariant. On taking
+logarithms of squares we obtain the stated interpolation. The
+second row is at least as long as the new first row and its parallel
+component has at most half that first length. Its squared orthogonal
+length is therefore at least $3/4$ of the first squared length.
+Since $\log(4/3)<1/2$ this proves the drop bound.
+\end{proof}
+
+\input{algorithms/recursive}
+\FloatBarrier
+
+\CallProc{ReduceRows} makes the initial size reduction exactly.
+In \CallProc{ReduceInterval} the active interval keeps its position
+within the $u$ slots. Each child uses the two groups as its $v$
+slots and numbers them from left to right. For each phase we use
+the same parent array for all decisions. Only the integer
+transformations return from the children. The parent applies them
+to its own array, reconstructs the triangular coordinates and
+size-reduces again.
+
+% PP precision.md#precision::prop::accuracy
+\begin{proposition}\label{prop:accuracy}
+At every decision in the recursion the unscaled model
+and the true projected rows satisfy \eqref{eq:metric} with
+$\eta<M^{-160}$. There is a list $y$, initially equal to $x$,
+which evolves by \eqref{eq:pair-motion} at the planar operations
+and satisfies
+\begin{equation}\label{eq:profile-error}
+  \|x-y\|_\infty<M^{-120},\qquad |\widehat y_i-y_i|<2.
+\end{equation}
+In each planar call the final drop of the pair in $y$ is at most
+one. After conversion to the mesh of a call, the arrays and integer
+transformations stored by the recursion use $O(b)$ bits per entry. The initial reduction
+of $A_0$ and final exact multiplication use $O(M\Lambda)$ bits
+per entry.
+\end{proposition}
+
+\begin{proof}
+Follow the execution up to a first possible failure of the bounds
+below. Apply the integer operations also to the true rows. Within
+each phase take the children in increasing order of position.
+Earlier children operate on disjoint intervals and preserve the
+span projected out for a later child. Thus each child inherits the
+parent's error by Lemma~\ref{lem:metric}, even though it reads
+the array at the start of the phase. Once the children finish,
+the parent applies their combined operation $U$ to that same array.
+Its error increases only by the error of a single reconstruction.
+Size reduction acts exactly on both systems.
+
+At each planar call apply \eqref{eq:pair-motion} to $y$ with the
+parameter from Lemma~\ref{lem:planar} for the model. Removing
+the scale translates both logarithms by the same amount. Before
+and after the operation the model logarithms differ from $x$ by
+at most the current metric error. By nonexpansiveness, the
+discrepancy between $x$ and $y$ increases by at most twice that
+error. The remaining updates preserve the true orthogonal lengths
+or have already been counted in the children. In particular $y$
+stays in its entry range in each call, for any choice of intervals.
+
+At entry the diagonal subarray is size-reduced. After rescaling,
+its smallest diagonal lies in $[1,2)$ and its squared diagonal
+logarithms have range at most $b+1$ by \eqref{eq:working-bits}. Write
+$A_{\rm in}$ for this array before rounding. The unit lower
+triangular factor and its inverse have norms at most $u2^u$.
+Consequently $\|A_{\rm in}\|,\|A_{\rm in}^{-1}\|\Le 2^{5b}$.
+For the rounding perturbation $E$ we have
+\begin{equation*}
+  \|A_{\rm in}^{-1}E\|\Le u2^{5b-T}.
+\end{equation*}
+Since $A_{\rm in}+E=A_{\rm in}(I+A_{\rm in}^{-1}E)$,
+the triangle inequality on row combinations gives a new error
+below $M^{-200}$ in \eqref{eq:metric}.
+
+At each later size-reduced stage of this call the scaled squared
+diagonal logarithms lie in $[-10,b+10]$. Indeed they start in
+$[0,b+3]$, the range of $y$ stays within its initial bounds, and
+the metric and comparison errors at both ends total less than one.
+The same triangular factorization bounds the norms of the current
+array $A_{\rm out}$ and its inverse by $2^{20b}$. At a planar exit
+we may use the exact triangular coordinates for this estimate,
+without computing them.
+
+For the accumulated transformation $W$, comparison with the true
+rows at entry and at the current stage gives
+$A_{\rm out}\sim_\eta W A_{\rm in}$ with $\eta<1$. Hence
+\begin{equation*}
+  \|W\|\Le 2^{\eta/2}\|A_{\rm out}\|\,\|A_{\rm in}^{-1}\|,\qquad
+  \|W^{-1}\|\Le 2^{\eta/2}\|A_{\rm in}\|\,\|A_{\rm out}^{-1}\|.
+\end{equation*}
+Both norms are at most $2^{50b}$. This also bounds each completed
+child transformation in terms of its own budget. At entry to any
+call the range of the estimates differs from that of $y$ by at
+most four. Since $y$ stays in range, a child budget is at most
+$b+8\Le 2b$. Thus the block diagonal $U$ and its inverse have
+norms at most $2^{100b}$. It follows that $X=UA$ and its inverse
+have norms at most $2^{120b}$. The eigenvalues of $XX^{\mathsf T}$
+are in $[2^{-240b},2^{240b}]$, so Lemma~\ref{lem:rebuild} applies
+and contributes less than $M^{-200}$ in metric error before
+the next size reduction.
+
+The mesh and its square bound the dyadic denominators. The norm
+bounds and Lemma~\ref{lem:triangular} give $O(b)$ bits per
+local entry, including intermediate products. The scale
+exponent has magnitude $O(M\Lambda)$ by \eqref{eq:root-norm}
+and the range bound for $y$ at the root. It takes
+$O(\ell)$ bits. For the initial exact size reduction apply
+Lemma~\ref{lem:triangular} at bit length $O(M\Lambda)$.
+The root budget is also $O(M\Lambda)$. Composing with the saved
+initial transformation and multiplying by $A_0$ use this bit
+length per entry.
+
+Lemma~\ref{lem:call-count} counts fewer than $M^{30}$ events
+independently of the drop bounds. Each entry rounding and each
+phase reconstruction contributes at most $M^{-200}$. Thus the total
+metric error is at most $M^{30}M^{-200}<M^{-160}$ and the total
+discrepancy is at most $2M^{30}M^{-160}<M^{-120}$. The floor in
+\eqref{eq:working-bits} adds less than one to the error. At a
+planar exit Lemma~\ref{lem:planar} bounds the drop of the
+comparison pair by $1/2+2(M^{-120}+M^{-160})<1$. This proves
+\eqref{eq:profile-error} and excludes a first failure.
+\end{proof}
+
+% PP precision.md#precision::cor::node
+\begin{corollary}\label{cor:local-cost}
+Outside its children a call with budget $b$ costs
+$\widetilde O(q^2\mathcal M(u)b)$ bit operations, with $q=1$
+for $u=2$. Initialization costs
+$\widetilde O(\mathcal M(M)M\Lambda)$ bit operations.
+\end{corollary}
+
+\begin{proof}
+Charge reading and converting the child inputs to the parent.
+The disjoint subarrays have at most $u^2$ entries per phase and
+the child budgets are at most $2b$ by the proof of
+Proposition~\ref{prop:accuracy}. Thus conversion costs
+$\widetilde O(u^2b)$ bit operations. Exact products, size reduction
+and reconstruction cost $\widetilde O(\mathcal M(u)b)$ per phase
+by Lemmas~\ref{lem:triangular} and~\ref{lem:rebuild}. There are
+$O(\ell q^2)$ phases. At a leaf use Lemma~\ref{lem:planar}.
+Charge the first reading and conversion at the root to the initial
+size reduction at bit length $O(M\Lambda)$.
+\end{proof}

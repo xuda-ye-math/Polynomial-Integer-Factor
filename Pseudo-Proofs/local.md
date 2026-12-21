@@ -16,10 +16,10 @@ Use the dense input<sup>[input](model.md#model::def::input)</sup> and the bit mo
 A good prime $p$ preserves the degree of $F_0$ and makes $f\bmod p$ squarefree. Denote its distinct monic irreducible factors by $\bar F_1,\ldots,\bar F_r$, of degrees $m_i$. For $P=p^a$, $a\ge1$, let $F_i(P)$ be the compatible monic Hensel lifts with product $f/\lambda\bmod P$. Write $I_\nu$ for the indices dividing $g_\nu\bmod p$, $w_\nu$ for their indicator, and
 
 $$
-W=\operatorname{span}_{\mathbb Q}\{w_\nu:1\le\nu\le t\}\subseteq\mathbb Q^r.
+W_K=\operatorname{span}_K\{w_\nu:1\le\nu\le t\}\subseteq K^r,\qquad K=\mathbb Q\ \text{or}\ \mathbb F_2.
 $$
 
-Thus $W$ consists of vectors constant on each block. The blocks are disjoint and nonempty, since the leading coefficients survive and the reduction is squarefree. Uniqueness of lifting gives
+Write $W=W_{\mathbb Q}$ and $W_2=W_{\mathbb F_2}$. In each field $W_K$ consists of vectors constant on each block. The blocks are disjoint and nonempty, since the leading coefficients survive and the reduction is squarefree. Uniqueness of lifting gives
 $$
 g_\nu\equiv\operatorname{lc}(g_\nu)\prod_{i\in I_\nu}F_i(P)\pmod P.
 $$
@@ -116,7 +116,7 @@ Over the $p$-adic integers the quotient by $g_\nu$ is free and decomposes as the
 <a id="local::lem::tree"></a>`lem::tree` << [model::def::input](model.md#model::def::input), [def::blocks](#local::def::blocks), [def::derivatives](#local::def::derivatives), [model::def::costs](model.md#model::def::costs)
 
 **Lemma (Uniform lifting and projection).**
-Let $K=\lceil\log_2 P\rceil$. Given the modular factorization, the coefficients of $f$ including $\lambda$ reduced modulo $P$, and one $u\in(\mathbb Z/P)^n$ in standard representatives, all lifts and all values $\langle u,D_i\rangle\bmod P$ cost $\widetilde O(nK)$ bits. With the original integer $f$ instead, reduction adds at most $\widetilde O(n(D+K))$ bits.
+Let $K=\lceil\log P\rceil$. Given the modular factorization, the coefficients of $f$ including $\lambda$ reduced modulo $P$, and one $u\in(\mathbb Z/P)^n$ in standard representatives, all lifts and all values $\langle u,D_i\rangle\bmod P$ cost $\widetilde O(nK)$ bits. With the original integer $f$ instead, reduction adds at most $\widetilde O(n(D+K))$ bits.
 
 **Proof.**
 First reduce the integer input if needed, using [height](model.md#model::lem::height) and [arithmetic](model.md#model::prop::arithmetic). Use a balanced tree on the local factors with degree sum $n$ at each level. At a split lift a pair of coprime monic factors $a,b$ of the parent by doubling precision, truncating the last step.
@@ -142,19 +142,19 @@ Before taking the primitive part, reject a zero centered product or unequal reco
 <a id="local::lem::certificate"></a>`lem::certificate` << [model::def::input](model.md#model::def::input), [def::blocks](#local::def::blocks), [def::candidate](#local::def::candidate), [model::def::costs](model.md#model::def::costs)
 
 **Lemma (Exact acceptance).**
-Let $P>2^{8D}$ be a power of the good prime. Given a rational space $V\supseteq W$ by a spanning list of rows, group indices by equality of the corresponding columns. Require [candidate](#local::def::candidate) to succeed on every group, then require
+Let $P>2^{8D}$ be a power of the good prime. Given a space $V$ over either field containing all block indicators, represented by a spanning list of rows, group indices by equality of the corresponding columns. Require [candidate](#local::def::candidate) to succeed on every group, then require
 $$
 \sum_{C}\operatorname{bits}(\|a_C\|_1)
 \le 3n+\operatorname{bits}(A)+\operatorname{bits}(n),
 \qquad
 \prod_{C} a_C=f ,
 $$
-where $\operatorname{bits}(v)=1+\lfloor\log_2 v\rfloor$ for positive integers. Acceptance gives exactly the true factors. For $V=W$ acceptance is certain. Given the groups and lifts, these checks cost $\widetilde O(nK)$ bits for $K=\lceil\log_2 P\rceil$.
+where $\operatorname{bits}(v)=1+\lfloor\log v\rfloor$ for positive integers. Acceptance gives exactly the true factors. When $V$ is the span of the indicators, acceptance is certain. Given the groups and lifts, these checks cost $\widetilde O(nK)$ bits for $K=\lceil\log P\rceil$.
 
 **Proof.**
 Different true blocks have different columns because their indicators belong to $V$. Each group is therefore contained in one true block. Conversely a successful product makes each candidate a divisor of $f$. Its monic image identifies the group as a union of whole blocks. Thus every group is a block. Multiplicities are correct by [preprocessing](#local::prop::preprocessing).
 
-If $V=W$, groups are exactly the blocks. The centered product for a block recovers $(\lambda/\operatorname{lc}(g_\nu))g_\nu$ by [height](model.md#model::lem::height). The one-norm product is bounded by $2^n\sqrt{n+1}A$ by the same argument applied to $f$, and rounding costs at most one bit per factor. This gives the displayed gate.
+If the indicators span $V$, groups are exactly the blocks. The centered product for a block recovers $(\lambda/\operatorname{lc}(g_\nu))g_\nu$ by [height](model.md#model::lem::height). The one-norm product is bounded by $2^n\sqrt{n+1}A$ by the same argument applied to $f$, and rounding costs at most one bit per factor. This gives the displayed gate.
 
 Compute modular candidate products on disjoint sets by trees and take contents by integer gcds. Check the gate before multiplying over the integers. Every intermediate product then has coefficients of $O(D)$ bits by submultiplicativity of the one-norm. Product trees and [arithmetic](model.md#model::prop::arithmetic) give the cost even on rejection. $\blacksquare$
 

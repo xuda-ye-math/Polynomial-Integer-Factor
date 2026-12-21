@@ -1,14 +1,12 @@
-In the pseudocode $\mathcal P$ denotes the prime table, $c$ the signed
+Here $\mathcal P$ is the prime table, $c$ the signed
 content and $e_i$ the multiplicity of $F_i(p)$ in $F_0\bmod p$.
-Each draw uses fresh random bits and is uniform on its stated set
-conditional on the previous choices. A \textbf{continue} starts a
-new pass of the current loop. All gcds over finite fields are monic.
-The optional input is a prime. Failure of the good reduction check
-terminates the call and reports the invalid input.
+Draws use fresh bits and are conditionally uniform on the indicated
+sets. A \textbf{continue} restarts the innermost loop. Finite field
+gcds are monic. Check good reduction for any prescribed prime.
 
 \begin{procedure}[!htbp]
 \caption{LocalFactors($F_0,f,p$)}\label{proc:LocalFactors}
-Use the images of $F_0,f$ modulo $p$ computed once for this call\;
+Reduce $F_0,f$ modulo $p$ once\;
 $n\gets\deg f$, \quad $A\gets f/\operatorname{lc}(f)\bmod p$, \quad $w\gets X\bmod(p,f)$\;
 \For{$j=1,\ldots,n$}{
   $w\gets w^p\bmod(p,f)$, \quad $a_j\gets\gcd(A,w-X)$, \quad $A\gets A/a_j$ over $\mathbb F_p$\;
@@ -45,13 +43,13 @@ Sieve the first $1024d(d+H)$ primes into $\mathcal P$ (Lemma~\ref{lem:primes})\;
   Keep only the $q$ with $\deg g_q=t$, preserving their order\;
   Compute the product of the retained primes using a balanced tree\;
   \lIf{this product is below $2^{12(d+H)}$}{\KwContinue}
-  $U\gets$ centered CRT of $(\operatorname{lc}(F_0)\bmod q)g_q$ over the retained primes\;
-  \lIf{$U=0$}{\KwContinue}
-  $G\gets\operatorname{pp}(U)$, \quad $q\gets$ first retained prime\;
+  $B\gets$ centered CRT of $(\operatorname{lc}(F_0)\bmod q)g_q$ over the retained primes\;
+  \lIf{$B=0$}{\KwContinue}
+  $G\gets\operatorname{pp}(B)$, \quad $q\gets$ first retained prime\;
   \lIf{$\deg G\ne t$ or $q\mid\operatorname{lc}(G)$}{\KwContinue}
   $Q\gets$ least power of $q$ exceeding $2^{12(d+H)}$\;
   Divide $F_0,F_0'$ by $G$ modulo $Q$, taking centered quotients $f,v$\;
-  \lIf{either remainder is nonzero or $\max\{\|G\|_\infty,\|f\|_\infty,\|v\|_\infty\}>2^{4(d+H)}$}{\KwContinue}
+  \lIf{either remainder is nonzero or $\max\{\|G\|_\infty,\|f\|_\infty,\|v\|_\infty\}\Ge 2^{4(d+H)}$}{\KwContinue}
   \lIf{$Gf=F_0$ and $Gv=F_0'$ over $\mathbb Z$}{\KwBreak}
 }
 \lIf{no prime was prescribed}{$p\gets q$}

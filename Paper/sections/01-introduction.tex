@@ -1,12 +1,10 @@
 \section{Factoring integer polynomials}\label{sec:introduction}
 % PP model.md#model::def::input
-% PP model.md#model::def::costs
-% PP model.md#model::prop::exponents
 We factor a nonzero polynomial $F\in\mathbb Z[X]$ given by its dense list
 of coefficients. We bound the cost in terms of its degree and coefficient
 length, measured by
 \begin{equation*}
-  d=\deg F\Ge 2,\qquad H=1+\lceil\log_2\|F\|_\infty\rceil,
+  d=\deg F\Ge 2,\qquad H=1+\lceil\log\|F\|_\infty\rceil,
 \end{equation*}
 where $\|F\|_\infty$ is the maximum absolute value of a coefficient.
 The output consists of the signed content, the distinct primitive
@@ -15,31 +13,18 @@ multiplicities. We return the content as one integer.
 Constant and linear inputs take $\widetilde O(H)$ bit operations.
 
 For fixed $d$, quasilinear dependence on $H$ already follows from
-\citet{HN}. Our two algorithms keep the degree term below $d^6$.
-Up to logarithmic factors, the second has a coefficient of $H$ of
-order $d^{1+o(1)}$ uniformly in the number of local factors.
+\citet{HN}. We give a bound in which the coefficient of $H$ is
+$d^{1+o(1)}$ and the term independent of $H$ is $d^{13/4+o(1)}$,
+up to logarithmic factors. Both small exponents depend only on $d$.
 
 We count bit operations, including the generation of independent fair
 bits, all failed trials and the writing of the output. A Las Vegas
-algorithm terminates almost surely and gives a correct answer whenever
+algorithm terminates almost surely and is correct whenever
 it returns. The expectation is over its random choices for each fixed
-input. Unless stated otherwise, logarithms have base two.
-We use $\widetilde O$ to suppress fixed powers of logarithms of the
-size parameters. Constants and logarithmic powers may depend on a
-subscripted parameter.
-
-Fix a matrix multiplication exponent $\omega$. We require a deterministic
-algorithm that multiplies two $m$ by $m$ matrices of $\ell$-bit integers
-in $\widetilde O_\omega(m^\omega\ell)$ bit operations, including setup.
-Write
-\begin{equation}\label{eq:exponent}
-  \alpha(\omega)=5+\frac{1}{5-\omega},
-  \qquad \frac94<\omega\Le 3.
-\end{equation}
-
-For the degree terms we use the semi-reduction theorem of
-\citet[Theorem~24]{Storjohann}, with the costs of its three steps
-kept separate.
+input. All logarithms are binary except $\ln$.
+$\widetilde O$ hides fixed powers of logarithms of the
+size parameters, in particular of $d+H$ for complete factorization.
+A subscript allows the constants to depend on that parameter.
 
 A prime $p$ is good if the primitive squarefree part of $F$ retains
 its degree and remains squarefree modulo $p$. We call its monic
@@ -53,9 +38,10 @@ of $p$ alone and can be omitted for a prescribed prime.
 % PP single.md#single::thm::uniform
 \begin{maintheorem}\label{thm:single}
 Algorithm~\ref{alg:single} is a Las Vegas algorithm for factoring $F$
-with one random projection per trial. Its expected bit complexity is
+with one random projection per trial and ordinary matrix multiplication.
+Its expected bit complexity is
 \begin{equation*}
-  \widetilde O_\omega\bigl(\mathbb E[r^{\alpha(\omega)}+d^2(d+r^2+H)]\bigr).
+  \widetilde O\bigl(\mathbb E_p[r^4]+d^2(d+H)\bigr).
 \end{equation*}
 \end{maintheorem}
 
@@ -66,8 +52,9 @@ with two random projections. It fixes the first throughout each trial
 and resamples the second on selected local factors. Its expected bit
 complexity is
 \begin{equation*}
-  \widetilde O_\omega\bigl(\mathbb E[r^{\alpha(\omega)}
-     +d\,2^{5\sqrt{\log_2 d}}(d+r^3+H)]\bigr).
+  \widetilde O\Bigl(\mathbb E_p\Bigl[
+    r^{13/4}\,2^{12(\log r)^{3/4}\sqrt{\log\log(4r)}}
+    +d\,2^{5\sqrt{\log d}}(d+r^2+H)\Bigr]\Bigr).
 \end{equation*}
 \end{maintheorem}
 
@@ -76,38 +63,21 @@ complexity is
 In terms of $d$ and $H$ alone, the expected bit complexities in
 Theorems~\ref{thm:single} and~\ref{thm:double} are respectively
 \begin{equation*}
-  \widetilde O_\omega\bigl(d^{\alpha(\omega)}+d^2H\bigr),\qquad
-  \widetilde O_\omega\bigl(d^{\alpha(\omega)}+d\,2^{5\sqrt{\log_2 d}}H\bigr).
+  \widetilde O\bigl(d^4+d^2H\bigr),\qquad
+  \widetilde O\Bigl(d^{13/4}\,2^{12(\log d)^{3/4}\sqrt{\log\log(4d)}}
+     +d\,2^{5\sqrt{\log d}}H\Bigr).
 \end{equation*}
 \end{maincorollary}
 
 \begin{proof}
-For every choice of $p$ we have $r\Le d$. Hence
+For every choice of $p$ we have $r\Le d$. The bounds are
+increasing in $r$, and
 \begin{equation*}
-  d^2(d+r^2)\Le 2d^4,\qquad
-  d\,2^{5\sqrt{\log d}}(d+r^3)\Le 2d^4\,2^{5\sqrt{\log d}}=d^{4+o(1)}.
+  d\,2^{5\sqrt{\log d}}(d+r^2)\Le 2d^3\,2^{5\sqrt{\log d}}
+  =d^{3+o(1)}=O(d^{13/4}).
 \end{equation*}
-Both terms are absorbed by $d^{\alpha(\omega)}$ since $\alpha(\omega)>5$.
+The claim follows before averaging over $p$.
 \end{proof}
-
-% PP main.md#main::cor::cubic
-% PP main.md#main::cor::fast
-% PP main.md#main::cor::coefficient_height
-Ordinary matrix multiplication gives $\alpha(3)=11/2$.
-For each fixed $\omega$ in \eqref{eq:exponent}, the matrix bound follows
-from \citet[Theorem~1.1 and its proof in Section~4.3]{Pass}.
-Indeed, one can fix a rational exponent in $(9/4,\omega]$ and use the
-corresponding block identity. The intermediate entries have
-$O_\omega(\ell+\log m)$ bits. Quasilinear integer arithmetic gives the
-stated bit bound, including the exact divisions in the recursion.
-Since
-\begin{equation*}
-  \alpha(\omega)-\frac{59}{11}
-  =\frac{4(\omega-9/4)}{11(5-\omega)},
-\end{equation*}
-Corollary~\ref{cor:degree-height} allows the degree term
-$d^{59/11+\epsilon}$ for each fixed
-$\epsilon>0$, with constants depending on $\epsilon$.
 
 \subsection{Comparison with earlier bounds}
 The number $r$ can depend on $p$ even when $F$
@@ -147,17 +117,17 @@ van Hoeij~\citep{Hoeij} (2013) & Tutorial
   & $r^6+\mathrm{Poly}_{\Le 5}(d,H)$ & $d^6$ & Unspecified \\
 \midrule
 \hyperref[prop:deterministic]{Appendix~A, degree test} & Deterministic
-  & $d^{\alpha-2}(d+H)^2$ & $d^\alpha$ & $d^{\alpha-2}H^2$ \\
+  & $d^{37/11+o(1)}(d+H)^2$ & $d^{59/11+o(1)}$ & $d^{37/11+o(1)}H^2$ \\
 Theorem~\ref{thm:single}, one projection & Las Vegas
-  & $r^\alpha+d^2(d+r^2+H)$ & $d^\alpha$ & $d^2H$ \\
+  & $r^4+d^2(d+H)$ & $d^4$ & $d^2H$ \\
 Theorem~\ref{thm:double}, two projections & Las Vegas
-  & $r^\alpha+d\,2^{5\sqrt{\log d}}(d+r^3+H)$ & $d^\alpha$ & $d\,2^{5\sqrt{\log d}}H$ \\
+  & $r^{13/4+o(1)}+d^{1+o(1)}(d+r^2+H)$ & $d^{13/4+o(1)}$ & $d^{1+o(1)}H$ \\
 \bottomrule
 \end{tabularx}\par
 \endgroup
 \caption{Bit costs with fast arithmetic, where $r$ counts the local
-factors modulo $p$ and $\alpha=\alpha(\omega)$. The first row starts
-with the primitive squarefree part and its local factors at a good
+factors modulo $p$. Each $o(1)$ depends only on the base of its power.
+The first row starts with the primitive squarefree part and its local factors at a good
 prime of $O(\log(d+H))$ bits. The fourth assumes a primitive
 squarefree input and a good prime $p=\widetilde O(d(d+H))$.
 The first four bounds are deterministic under the stated assumptions.
@@ -235,11 +205,12 @@ this bound. Its cost estimate controls the sum of the precisions
 weighted by the local degrees.
 
 For example, suppose $H=O(d)$ and a prescribed good prime gives
-$r\Le d^{1/3}$. Since $\alpha(\omega)\Le 11/2$, the last two rows
-give expected bit costs
+$r\Le\sqrt d$. The terms in $r$ alone are then bounded by
+$d^2$ and $d^{13/8+o(1)}$, respectively. Theorems~\ref{thm:single}
+and~\ref{thm:double} give
 \begin{equation*}
-  \widetilde O_\omega(d^3),\qquad
-  \widetilde O_\omega\bigl(d^2\,2^{5\sqrt{\log d}}\bigr),
+  \widetilde O(d^3),\qquad
+  \widetilde O\bigl(d^2\,2^{5\sqrt{\log d}}\bigr),
 \end{equation*}
 respectively, including preparation.
 
@@ -249,23 +220,36 @@ Zassenhaus estimate already gives a height term $\widetilde O(dH)$.
 Its multiplier grows exponentially with $r$. Substituting $r\Le d$
 gives a height term $d^5H$ in \citet{HN} and $d^4H$ in the
 qualified estimate of the draft.
-The deterministic comparison in Appendix~A matches the degree
-exponent in Corollary~\ref{cor:degree-height} for $H=O(d)$ and has quadratic
-dependence on $H$. The multiplier of $H$ in Theorem~\ref{thm:single}
-is $d^2$. In Theorem~\ref{thm:double} it is
+For $H=O(d)$ the deterministic comparison in Appendix~A has
+degree exponent $59/11+o(1)$. Its dependence on $H$ is quadratic.
+% PP main.md#main::cor::coefficient_height
+The multiplier of $H$ in Theorem~\ref{thm:single} is $d^2$.
+In Theorem~\ref{thm:double} it is
 \begin{equation*}
   d\,2^{5\sqrt{\log d}}=d^{1+5/\sqrt{\log d}}.
 \end{equation*}
-The exponent on the right tends to one independently of $H$.
+For every fixed $\delta>0$ this is at most $d^{1+\delta}$
+once $\log d\Ge25/\delta^2$. Absorbing the finitely many smaller
+degrees into the constant gives $\widetilde O_\delta(d^{1+\delta}H)$
+uniformly in $H$.
 
-The endpoint $9/4$ in \eqref{eq:exponent} is the arithmetic exponent
-of square matrix multiplication. \citet[Theorem~1.1]{OpenAIUpper}
-proved the upper bound over $\mathbb C$ using polynomial multiplication
-tensors. \citet[Theorem~1.1]{OpenAIExact} proved the matching lower
-bound for formal arithmetic circuits over every field.
-This exponent is an infimum. For integer bit costs we use
-\citet{Pass} for fixed $\omega>9/4$ and retain the explicit
-overhead of Appendix~B at $9/4$.
+In the proofs we abbreviate the two factors in Theorem~\ref{thm:double} by
+\begin{equation}\label{eq:overhead}
+  \Phi(x)=2^{5\sqrt{\log x}},\qquad
+  \Psi(x)=2^{12(\log x)^{3/4}\sqrt{\log\log(4x)}}\qquad(x\Ge1).
+\end{equation}
+Both increase with $x$ and are $x^{o(1)}$. For fixed $c\Ge1$,
+both ratios at $cx$ and $x$ are bounded, since the derivatives
+of their logarithms with respect to $\log x$ tend to zero.
+The evaluation of remainders at unequal precisions contributes
+$\Phi(d)$. The factor $\Psi(r)$ comes from integer matrix multiplication.
+\citet[Theorem~1.1]{OpenAIUpper} proved the arithmetic upper bound
+$9/4$ over $\mathbb C$ using polynomial multiplication tensors.
+\citet[Theorem~1.1]{OpenAIExact} proved the matching lower bound
+for formal arithmetic circuits over every field.
+This exponent is an infimum. The construction of \citet{Pass}
+allows each fixed exponent above $9/4$. In Appendix~B we give
+a uniform construction with an explicit bit cost, including setup.
 
 \subsection{Recombination by projection}
 Consider the squarefree part of the input. In the method of
@@ -286,32 +270,37 @@ We use the logarithmic derivatives of \citet[Sections~3 and~5]{BHKS}.
 After multiplication by the squarefree part, their sum over a true
 factor has integer coefficients bounded independently of the lifting
 precision. We apply one random linear functional to all the coefficient
-vectors and append the rounded values as one column to the identity
-matrix. The lattice reduction uses this column to select the rows,
-so a probability estimate for a single row fixed in advance would
-not suffice.
+vectors. The lattice records the rounded values in digits and gives
+a large weight to carries. This keeps the entries short while preserving
+integer combinations of the rows that represent true factors.
+The reduced rows depend on the projection, so we need a simultaneous
+probability estimate for all of them.
 
-We prove a simultaneous bound over all integer rows in a prescribed
-box. With high probability, for every row in the box that passes the
-projected test, some small positive multiple of the corresponding
-combination has small centered coefficients. At the uniform precision of
-the first algorithm, a resultant bound then excludes every such row
-that separates local factors of the same rational irreducible factor.
-For each fixed preparation a trial succeeds with probability greater
-than $1/2$. Exact certification permits a fresh projection on the same
-lifts after a failed trial.
+A small projected value usually gives a small integer multiple whose
+logarithmic derivative has small centered coefficients. To bound the
+rank of the resulting rows on one true factor, we take a short integer
+combination vanishing on half of a set of independent coordinates.
+The zeros force divisibility of a nonzero resultant. Summing over
+the true factors bounds the total rank of the differences within them.
 
-The second algorithm keeps one projection throughout a trial and
-resamples a second on selected local factors. We bound the number
-selected in terms of the excess dimension of the current space over
-the true factor space. The precision assigned to each selected factor
-varies inversely with its degree. Each successful stage halves the
-upper bound on the excess dimension. This controls the
-total bit length of the lifts even when a few factors need high precision.
+The first algorithm draws one column and reduces once per trial.
+We apply the rank bound at a decreasing sequence of precisions
+to sets fixed before the draw. Each step halves a bound on the
+dimension of the possible differences. The second algorithm keeps
+the first column and stores the surviving row space over $\mathbb F_2$.
+It selects at most four times as many local factors as the excess
+of this dimension over the number of true factors. It draws fresh
+weights on these factors and evaluates the second column at every
+index. Assigning precision
+inversely proportional to local degree then controls the total size
+of the lifts. Both algorithms certify the result by exact arithmetic.
 
-Sections~2--4 develop the local computations and projection estimate
-and prove Theorem~\ref{thm:single}. Section~5 selects factors and assigns
-precisions. Sections~6 and~7 compute remainders and linear functionals.
-Section~8 proves the dimension decrease and Theorem~\ref{thm:double}.
-Section~9 compares Prism with FLINT. Appendix~A gives two
-comparisons with classical reduction.
+Sections~\ref{sec:local}--\ref{sec:single} prove Theorem~\ref{thm:single}.
+Section~\ref{sec:pivots} selects local factors for a second
+projection. Sections~\ref{sec:grid} and~\ref{sec:batch} compute
+remainders and linear functionals at unequal precisions.
+Section~\ref{sec:double} proves Theorem~\ref{thm:double}.
+Section~\ref{sec:prism} compares Prism with FLINT.
+Appendix~\ref{sec:comparison} gives two comparisons with classical reduction.
+Appendices~\ref{sec:matrix} and~\ref{sec:recursive} bound the bit costs
+of matrix multiplication and recursive reduction.

@@ -1,4 +1,233 @@
 \section{Two comparisons with classical reduction}\label{sec:comparison}
+\subsection{The cost of basis reduction}
+% PP comparison.md#comparison::def::basis
+% PP comparison.md#comparison::prop::reduction
+We use the integer basis guaranteed by \citet[Theorem~24]{Storjohann}
+and the three separate cost bounds in its proof. For a basis
+$b_1,\ldots,b_m$ write $b_i^*$ for its unnormalized Gram--Schmidt
+vectors. Size reduction bounds the absolute values of the
+Gram--Schmidt coefficients below the diagonal by $1/2$.
+Semi-reduction gives the inequalities in (3) of the report,
+\begin{equation}\label{eq:semi-reduced}
+  \|b_j^*\|_2^2\Le 2^{m+i-j}\|b_i^*\|_2^2
+  \qquad(1\Le j<i\Le m).
+\end{equation}
+The length parameter in (13) of the report depends on the Gram
+determinants of the initial segments of the input basis. Here
+and in the degree test, $L$ bounds their binary logarithms.
+
+\begin{proposition}\label{prop:reduction}
+Let the input rows form a basis of a full rank lattice in $\mathbb Z^m$.
+Suppose $L\Ge m$ and both the squared row norms and the Gram
+determinants of the first $j$ rows, for all $1\Le j\Le m$, are at most
+$2^L$. A deterministic algorithm computes a semi-reduced, size-reduced
+basis with bit complexity
+\begin{equation}\label{eq:reduction}
+  \widetilde O\bigl(\Psi(m)(m^{9/4}L+m^{15/11}L^2)\bigr).
+\end{equation}
+For every $t>0$, all lattice vectors of norm at most
+$t$ lie in the integer span of the output rows of norm at most
+$2^{3m/2}t$.
+\end{proposition}
+
+\begin{proof}
+Round $L$ up to an integer and take the bound in (13) of the
+report to be $2^L$. We estimate its three steps separately.
+Section~2 of the report charges integer multiplication, division,
+gcd and Chinese remaindering by a common power of the operand length.
+We use the quasilinear bounds of Section~\ref{sec:local} for these
+operations.
+
+For a matrix product modulo an $\ell$-bit integer, multiply integer
+representatives and reduce the output. Entries of the integer product
+have $O(\ell+\log m)$ bits. This gives the required cost also over
+prime fields. Rectangular products use square blocks. The reductions
+of determinant and inversion to matrix products over a field used in
+the report preserve these bounds up to logarithms.
+Use Proposition~\ref{prop:integer-product} for every product.
+Since all sides are $O(m)$, \eqref{eq:matrix-growth} allows a
+common factor $O(\Psi(m))$ in the sum of their costs.
+
+The first step forms the Gram matrix and the triangular array for
+fraction-free elimination. The entry in position $(i,j)$, $i\Le j$,
+is the minor with rows $1,\ldots,i$ and columns $1,\ldots,i-1,j$
+of the Gram matrix. By the Schur complement formula it equals the
+preceding Gram determinant times the inner product of rows $i,j$
+after orthogonal projection off the first $i-1$ rows. Taking the empty
+determinant to be one, we get an entry bound of $2^{2L}$.
+Theorems~8 and~9 of \citet{Storjohann} give a cost of
+$\widetilde O(m^{9/4}\Psi(m)L)$ for this step. In the modular
+computation of Theorem~9 we reconstruct only the triangular array.
+Indeed, Theorem~8 applies to arbitrary matrices over each prime field,
+and the required minors commute with reduction. The elimination
+multiplier in that computation need only be formed modulo the primes.
+
+Consider the singular case of Theorem~8 in a recursive
+call of order $2h$. If the leading block of order $h$ is singular,
+find the largest $k$ for which the first $h$ columns have rank below
+$h$ on the first $h+k$ rows. Binary search includes both endpoints
+$0$ and $h$. By Lemma~6 of the report, rows $h+1,\ldots,h+k$ of
+the elimination multiplier vanish. If $k=h$ this finishes the lower
+half. Otherwise the row transformation in the report makes the
+leading block invertible. With the transformed blocks in the order
+$\bigl(\begin{smallmatrix}A&B\\C&D\end{smallmatrix}\bigr)$, we use
+the Schur complement $D-CA^{-1}B$ as in (8) of the report.
+
+Write $\Delta_i$ for the current Gram determinant of the first $i$
+rows, with $\Delta_0=1$. For the current rows $b_i$ and their
+unnormalized Gram--Schmidt vectors $b_i^*$ the triangular array is
+\begin{equation*}
+  t_{ij}=\Delta_{i-1}\langle b_i^*,b_j\rangle,\qquad
+  t_{ii}=\Delta_i.
+\end{equation*}
+We specify the rounding in Theorem~15 of the report.
+For the whole basis take $M=2^L$. Keep the rows modulo $M$
+and the entries to the right of each pivot modulo
+$\Delta_{i-1}\Delta_i M$. Indeed, $\Delta_{i-1}b_i^*$ is an integer
+combination of the first $i$ rows by Cramer's rule. Adding $M$ times
+this vector to $b_j$ for $j>i$ changes only $t_{ij}$ in the array,
+by $\Delta_{i-1}\Delta_i M$. Each centered array thus represents
+an integer basis congruent to the stored rows modulo $M$.
+For a block projected off the preceding rows, project the same
+integer combination and retain the original prefix determinants.
+
+Compute a unit upper triangular matrix $V$ from the last row upwards.
+For $i<j$ use
+\begin{equation*}
+  a_{ij}=\biggl[t_{ij}+\sum_{i<k<j}t_{ik}V_{kj}\biggr]_{\Delta_{i-1}\Delta_i M},
+  \qquad V_{ij}=-\biggl\lfloor\frac{a_{ij}}{\Delta_i}+\frac12\biggr\rfloor.
+\end{equation*}
+In the one-row case we thus divide by the pivot $\Delta_i$ after
+centering. Applying $V^{\mathsf t}$ to the basis and centering the
+array gives entries $a_{ij}+\Delta_i V_{ij}$ of absolute value at
+most $\Delta_i/2$ for $i<j$. All entries of $V$ have $O(L)$ bits
+when $\log M=O(L)$.
+On an interval of $k$ rows, solve the lower half first, add its
+contributions to the sums for the upper half and solve the upper
+half. The update uses $O(m/k)$ products of order at most $k$,
+followed by reduction in each row. Summing over the intervals gives
+$\widetilde O(m^{9/4}\Psi(m)L)$ bit operations.
+
+For bounded dimensions ordinary reduction by
+\citet[Proposition~1.26]{LLL} suffices. For larger $m$ take
+$b=\lceil m^{4/11}\rceil$ as the maximum difference of
+the endpoints of a block and put
+\begin{equation*}
+  c=\biggl\lfloor\frac{m}{4+12(m-b-2)/((b+1)(b+2))}\biggr\rfloor.
+\end{equation*}
+Then $1\Le b\Le m-2$, $c\asymp b^2$ and $\tau=c/m$ satisfies
+(31) of \citet{Storjohann}.
+
+Scan the right endpoints $u=2,\ldots,m$, including the last row.
+At $u$ test $1\Le j\Le\min(b,u-1)$ in order. Twice the sum in
+(30) of the report has coefficients $-j$ at both endpoint
+logarithms and $2$ at each interior logarithm. The constant term
+is $-j(j+1)(j+2)/6$. Thus the test in (30) is the integer comparison
+\begin{equation*}
+  \prod_{i=u-j}^{u-1}\Delta_i^2
+  >2^{2cj+j(j+1)(j+2)/6}(\Delta_{u-j-1}\Delta_u)^j.
+\end{equation*}
+At the first success reduce rows $u-j,\ldots,u$ and resume at
+$\max(2,u-j)$. Earlier tests remain valid since the preceding
+rows are unchanged. If all tests fail, advance one row. At the
+end Lemma~21 of the report gives semi-reduction.
+
+Each elementary swap decreases one prefix determinant and leaves
+the others unchanged. Size reduction preserves them all. Since
+$j^2\Le b^2=O(m)$ and $m\Le L$, the comparison costs
+$\widetilde O(jL)$ bit operations by product trees. A visit to one
+endpoint costs $\widetilde O(b^2L)$ in comparisons. The potential
+$\sum_{i<m}\log\Delta_i$ starts at most $mL$ and decreases by more
+than $cj$ at each successful test by Lemma~20 of the report.
+The total distance moved backwards is therefore $O(mL/c)$.
+Including unsuccessful visits, the scan costs
+$\widetilde O((m+mL/c)b^2L)=\widetilde O(mL^2)$ bit operations.
+
+In Theorem~18 of the report use the same rounding on the block of
+$j+1$ rows, first modulo $M$ and then with the modulus for recording
+the block transformation. By Lemma~19 of the report the latter
+modulus can be taken to be $2(j+1)^2(3/2)^j2^L+1$. Its bit length
+is $O(L)$. Apply the recovered integer transformation to the block
+as it stood after the first size reduction.
+Write $\mu_{ik}=t_{ki}/\Delta_k$ for $k<i$ in the block.
+The swap test of Section~4 of the report first reduces the adjacent
+coefficient and exchanges the two rows if
+\begin{equation*}
+  \|b_i^*+\mu_{i,i-1}b_{i-1}^*\|_2^2
+  <\tfrac34\|b_{i-1}^*\|_2^2.
+\end{equation*}
+Each swap thus multiplies $\Delta_{i-1}$ by a factor below $3/4$.
+At termination the reverse weak inequality holds for each adjacent
+pair and $|\mu_{ik}|\Le 1/2$ throughout the block.
+The bound on the modulus also follows by comparing the two
+size-reduced projected bases before and after the block reduction.
+Their orthogonal lengths lie in $[2^{-L/2},2^{L/2}]$ by the
+determinant bounds. Each final row has norm at most
+$\sqrt{j+1}\,2^{L/2}$. Its coefficients in the first orthogonal
+basis are therefore at most $\sqrt{j+1}\,2^L$ in absolute value.
+The inverse of the initial unit triangular coefficient matrix
+has entries bounded by $(3/2)^j$ by substitution. Thus every entry
+of the integer change $U$ has magnitude less than half the stated
+modulus.
+
+For the update (29) of the report let $B$ be the rows of the
+first projected basis. On the block let $C$ have rows
+$\Delta_{i-1} b_i^*$ and set $D=CC^{\mathsf T}$ and
+$T=CB^{\mathsf T}$. Then $D$ has diagonal entries
+$\Delta_{i-1}\Delta_i$ and $B=T^{\mathsf T}D^{-1}C$.
+Use primes for the corresponding matrices after $B'=UB$. We get
+\begin{equation*}
+  C'=D'({T'}^{-1})^{\mathsf T}UT^{\mathsf T}D^{-1}C.
+\end{equation*}
+The block to the right of $T$ changes by this same left multiplier.
+Dividing each row of $T'$ by its pivot gives a unit triangular
+matrix with off-diagonal entries of magnitude at most $1/2$.
+Its inverse satisfies the same $(3/2)^j$ bound. The integer entries
+of the updated block therefore have $O(L)$ bits before reduction.
+Each diagonal entry to be inverted is a prefix determinant or
+a product of two consecutive ones. The product of all these entries
+in the diagonal and triangular matrices has at most $3(j+1)L+1$
+bits. A sieve and a remainder tree
+therefore find primes avoiding this product in
+$\widetilde O(jL)$ bit operations. We use $O(L)$ such primes
+of $O(\log L)$ bits for the modular products, taking their
+product larger than twice the entry bound for reconstruction.
+
+Rounding the threshold down changes the charge per unit decrease of
+the potential by at most a constant factor. Dividing the overhead
+for a block of $j+1$ rows by $cj$ as in
+\citet[Lemma~22, (32)--(34)]{Storjohann} gives a cost per unit decrease of
+\begin{equation*}
+  \widetilde O\bigl((b^{1/4}+1)(1+m/b^2)L\Psi(m)\bigr)
+  =\widetilde O(bL\Psi(m)),
+\end{equation*}
+since $m\Le b^{11/4}$. The total decrease
+is at most $mL$, so the block overhead is
+$\widetilde O(mbL^2\Psi(m))$ in all.
+The elementary reductions also cost at most
+$\widetilde O(mbL^2\Psi(m))$ in total by Theorem~18 and the count
+in Lemma~22 of the report. We have retained both factors of $L$,
+one from the potential and one from the work per unit decrease,
+as in step~2 of the proof of Theorem~24.
+After the final size reduction each squared row norm is at most
+$m2^L$, since the squared orthogonal lengths are ratios of consecutive
+prefix determinants. For $m\Ge 5$ we have $M>2\sqrt{m2^L}$, so centering
+recovers the basis by Lemma~13 of the report. The three costs
+sum to \eqref{eq:reduction} since $mb=O(m^{15/11})$.
+
+For a nonzero lattice vector $v$ of norm at most $t$, let $i$ be the
+last index with nonzero coefficient in the output basis. Its projection
+orthogonal to the first $i-1$ rows is a nonzero integer multiple
+of $b_i^*$. Hence $\|b_i^*\|_2\Le t$. For every $j\Le i$,
+size reduction and \eqref{eq:semi-reduced} give
+\let\ProofEndMark\relax
+\begin{equation*}
+  \tag*{$\square$}
+  \|b_j\|_2^2\Le\sum_{k=1}^j\|b_k^*\|_2^2
+  \Le m\,2^{2m}t^2\Le 2^{3m}t^2.
+\end{equation*}
+\end{proof}
+
 \subsection{A deterministic degree test}
 We combine the polynomial lattice of \citet[(2.6) and
 Proposition~2.13]{LLL} with the reduction cost in
@@ -7,10 +236,9 @@ controls all its initial Gram determinants.
 
 % PP comparison.md#comparison::thm::baseline
 \begin{proposition}\label{prop:deterministic}
-Under the matrix multiplication assumption of Section~\ref{sec:introduction},
-a deterministic algorithm factors $F$ with bit complexity
+A deterministic algorithm factors $F$ with bit complexity
 \begin{equation*}
-  \widetilde O_\omega\bigl(d^{\alpha(\omega)-2}(d+H)^2\bigr).
+  \widetilde O\bigl(d^{37/11}\Psi(d)(d+H)^2\bigr).
 \end{equation*}
 \end{proposition}
 
@@ -104,29 +332,26 @@ the blocks thus cost $\widetilde O(d^3(d+H))$ bit operations in all.
 By \eqref{eq:reduction} the reductions
 over the distinct $g$ cost at most
 \begin{equation*}
-  \widetilde O_\omega\biggl(\sum_{g}
-  \bigl(k^\omega d(d+H)+k^{\alpha(\omega)-4}d^2(d+H)^2\bigr)\biggr),
-  \qquad k=\deg g.
+  \widetilde O\biggl(\Psi(d)\sum_g
+   \bigl(k^{9/4}d(d+H)+k^{15/11}d^2(d+H)^2\bigr)\biggr),
+   \qquad k=\deg g.
 \end{equation*}
-Both powers of $k$ exceed one, so each sum of powers is bounded
-by the same power of $d$. The first term and the preparation cost
-are at most $\widetilde O_\omega(d^4(d+H))$. The second absorbs
-this bound since $\alpha(\omega)>5$ and $d+H\Ge d$.
+Both powers of $k$ exceed one. Their sums are bounded by the
+corresponding powers of $d$. The second term gives
+$d^{37/11}\Psi(d)(d+H)^2$. This absorbs both the first term and
+the preparation cost since $13/4\Le4$, $37/11>3$ and $d+H\Ge d$.
 \end{proof}
 
-For $H=O(d)$ this bound has the same degree exponent as
-Corollary~\ref{cor:degree-height}.
+For $H=O(d)$ this gives $\widetilde O(d^{59/11}\Psi(d))$.
 
-\subsection{Overlapping windows for classical reduction}
-For the projection test in Proposition~\ref{prop:rows} we can
-also use the original reduction of \citet{LLL}.
-We split each column into overlapping windows to shorten the entries
-of the input basis.
+\subsection{Classical LLL on the digit basis}
+The height term of Theorem~\ref{thm:double} also holds with the
+original reduction of \citet{LLL}. The input for this comparison
+is the same basis \eqref{eq:basis} used by both projections.
 
-% PP projection.md#projection::cor::windows
 % PP main.md#main::cor::classical_height
 \begin{proposition}\label{prop:classical}
-With classical reduction and the window construction below,
+With classical LLL in place of the recursive row reduction,
 Algorithm~\ref{alg:double} is Las Vegas with expected bit complexity
 \begin{equation*}
   \widetilde O\bigl(d^7+d\,2^{5\sqrt{\log d}}H\bigr).
@@ -134,59 +359,27 @@ Algorithm~\ref{alg:double} is Las Vegas with expected bit complexity
 \end{proposition}
 
 \begin{proof}
-Suppose $r\Ge 2$. Put $\beta=2^{256r}$, so $S=\beta^{r+1}$ in
-\eqref{eq:scales}. For each of the $a$ original projections $x$,
-replace its column of $A$ in \eqref{eq:basis} by $r$ columns with entries
-\begin{equation}\label{eq:windows}
-  \lfloor\beta^{j+2}x_i+1/2\rfloor\bmod\beta^2,
-  \qquad 0\Le j<r,\quad 1\Le i\Le r.
-\end{equation}
-Replace the lower diagonal block by $\beta^2 I_{ar}$.
-The dimension is $(a+1)r\Le 3r$. Retain the first $r$ coordinates
-of the reduced rows of norm at most $R$.
-
-Each $\beta^{j+2}$ is a multiple of $\beta^2$ and at most $S$.
-Thus the lift of a block indicator from
-Proposition~\ref{prop:rows} has each appended entry bounded by
-$1/4+r/2$ in absolute value. Its norm is at most
+Assume $r\Ge2$. Apply classical LLL with parameter $3/4$ to
+\eqref{eq:basis}, of order $m\Le3r$. For the reduced rows $b_i$
+the squared orthogonal lengths satisfy
+$\|b_{i-1}^*\|_2^2\Le2\|b_i^*\|_2^2$.
+If a nonzero lattice vector of norm at most $3r^2$ has last nonzero
+coefficient at $j$, then $\|b_j^*\|_2\Le3r^2$ by projection.
+Size reduction gives, for $i\Le j$,
 \begin{equation*}
-  \sqrt{r+ar(1/4+r/2)^2}\Le 3r^2.
+  \|b_i\|_2\Le\sqrt{m\,2^m}\,3r^2\Le R.
 \end{equation*}
-The size and adjacent length conditions of \citet[(1.4)--(1.5)]{LLL}
-give $\|b_{i-1}^*\|_2^2\Le 2\|b_i^*\|_2^2$.
-The last paragraph of the proof of Proposition~\ref{prop:reduction}
-therefore applies. Since $2^{9r/2}3r^2\Le R$, the retained rows
-span a space containing $W$.
+Thus the retained rows still contain all the required vectors in
+their integer span. Lemma~\ref{lem:digits} and the proof of
+Proposition~\ref{prop:rows} give the same row count and distance
+bounds. The binary intersections and all probability estimates
+remain valid.
 
-For a retained row $z$ put $y=\langle z,x\rangle$. By
-\eqref{eq:windows}, the appended entries and the rounding errors
-give integers $u_j$ with
-\begin{equation*}
-  |\beta^j y-u_j|\Le (1+r)R/\beta^2,\qquad 0\Le j<r.
-\end{equation*}
-For consecutive indices,
-\begin{equation*}
-  |u_{j+1}-\beta u_j|\Le(\beta+1)(1+r)R/\beta^2<1.
-\end{equation*}
-Hence $u_{r-1}=\beta^{r-1}u_0$. Dividing the last approximation
-by $\beta^{r-1}$ gives \eqref{eq:distance}.
-
-For $K$-bit fractions one division per entry gives the first
-$\log S+1$ binary fractional digits, padding with zeros when the
-expansion terminates. Reading each window with its rounding bit
-gives the basis in $\widetilde O(rK+r^3)$ bit operations.
-The squared row norms have $O(r)$ bits. By
-\citet[Proposition~1.26]{LLL}, reduction uses $O(r^5)$ arithmetic
-operations on integers of $O(r^2)$ bits, at total bit cost
-$\widetilde O(r^7)$. This includes the cost of testing the norms
-of the resulting rows. In Section~\ref{sec:double} the probability
-estimates and certification use only the containment and the bounds
-on the retained rows. With at most $3r$ rows per matrix, the system
-in the proof of Lemma~\ref{lem:intersections} still has $O(r\log r)$
-rows and columns. The same $\widetilde O(r^5)$ cost bound applies.
-Substitution of the new reduction cost proves the proposition.
+By \eqref{eq:round-input} the squared input row norms are bounded
+by $B_0=m B^2 2^{26L}$ with $L=\Lambda r$, so $\log B_0=O(\Lambda r)$.
+By \citet[Proposition~1.26]{LLL}, reduction uses $O(m^4\log B_0)$
+arithmetic operations on $O(m\log B_0)$-bit integers.
+This costs $\widetilde O(r^7)$ bit operations, including the norm
+tests. In \eqref{eq:extract-cost} replace $r\mathcal M(r)$ by
+$r^7$. Use $r\Le d$ as in Corollary~\ref{cor:degree-height}.
 \end{proof}
-
-The exponent $11/2$ at $\omega=3$ in Corollary~\ref{cor:degree-height}
-uses the faster reduction of \citet{Storjohann} with ordinary
-matrix multiplication.

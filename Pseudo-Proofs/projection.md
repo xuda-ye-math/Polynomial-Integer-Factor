@@ -3,132 +3,162 @@ namespace: projection
 imports:
   - local.md
   - model.md
+  - schedule.md
+  - precision.md
+  - reduction.md
 ---
 
-# Projected logarithmic derivatives
+# One or two columns of projected logarithmic derivatives
 
-Work with the local data<sup>[blocks](local.md#local::def::blocks)</sup> for $r\ge2$. Write $\|x\|_{\mathbb T}$ for the distance to the nearest integer, with $\mathbb T=\mathbb R/\mathbb Z$. All implemented projections are rational modulo one.
-
----
-
-<a id="projection::def::scales"></a>`def::scales` << [local::def::blocks](local.md#local::def::blocks)
-
-**Definition (Thresholds).**
-For both algorithms fix
-$$
-R=2^{12r},\qquad J=2^{32r^2},\qquad S=2^{256r(r+1)},\qquad E=(1+r)R/S .
-$$
-In particular $JE<1/(8J)$. Set $\mathcal Z=\{z\in\mathbb Z^r:\|z\|_\infty\le R\}$ and $\pi_r=5(2R+1)^r/J\le 5\cdot2^{-19r^2}$.
+Fix the local data<sup>[blocks](local.md#local::def::blocks)</sup> with $r\ge2$. For $x\in\mathbb T=\mathbb R/\mathbb Z$ let $\|x\|_{\mathbb T}$ be its distance to the nearest integer. All sampled columns have rational entries modulo one.
 
 ---
 
-<a id="projection::lem::concentration"></a>`lem::concentration`
+<a id="projection::def::scales"></a>`def::scales` << [model::def::input](model.md#model::def::input), [local::def::blocks](local.md#local::def::blocks), [schedule::def::slots](schedule.md#schedule::def::slots)
 
-**Lemma (A small interval on the circle).**
-If $M\ge2$ is integral and a random $X_0\in\mathbb T$ satisfies
-$$
-|\mathbb E\exp(2\pi\mathrm i kX_0)|\le 1/(2M)\quad(1\le k<M),
-$$
-then $\Pr(\|X_0\|_{\mathbb T}\le1/(4M))<5/M$.
+**Definition (Scales).**
+Compute $\Lambda$ by [slots](schedule.md#schedule::def::slots). Put $D_p=d+\lceil\log p\rceil+H$ and $L=\Lambda r$. For $1\le j\le r$ use
 
-**Proof.**
-Expand $M^{-1}|\sum_{j=0}^{M-1}\exp(2\pi\mathrm i jX_0)|^2$. Its expectation is at most $1+2\sum_{k=1}^{M-1}(1-k/M)/(2M)<2$. On the indicated interval the sine quotient gives at least $4M/\pi^2$, including the limiting value at zero. Apply Markov's inequality. $\blacksquare$
+$$
+R=2^{12L},\qquad J_j=2^{32Lj},\qquad S_j=2^{256L(j+1)},\qquad
+\pi_j=5\cdot2^{-18Lj}.
+$$
+
+Write $S=S_r$ and $J=J_r$. The intermediate indices are for the proof. We use
+
+$$
+(4R+1)^j\le 2^{14Lj},\qquad 8J_j^2(1+2r)R<S_j .
+$$
+
+These follow by taking logarithms and using $L\ge r\ge2$.
 
 ---
 
 <a id="projection::def::first"></a>`def::first` << [model::def::input](model.md#model::def::input), [local::def::blocks](local.md#local::def::blocks), [local::def::derivatives](local.md#local::def::derivatives), [def::scales](#projection::def::scales)
 
 **Definition (First projection).**
-Take a power $P$ of $p$ with $P\ge 8nUS$. Put $L_0=\lfloor P/(4nUS)\rfloor$. Independently sample each of $n$ weights $u_j$ uniformly from $0,\ldots,L_0-1$. At modulus $P$ form
+At a power $P$ of $p$ with $P\ge8nUS$, set $L_0=\lfloor P/(4nUS)\rfloor$. Draw the $n$ entries of $u$ independently and uniformly from $\{0,\ldots,L_0-1\}$. Using the logarithmic derivatives at $P$, form
+
 $$
-\theta^{(0)}_i=\frac{\langle u,D_i\rangle}{P}\bmod 1,\qquad
-T_* =2^{10d+500r^2+H}.
+\theta^{(0)}_i=\frac{\langle u,D_i\rangle}{P}\bmod 1\qquad(1\le i\le r).
 $$
+
+---
+
+<a id="projection::def::extraction"></a>`def::extraction` << [local::def::blocks](local.md#local::def::blocks), [def::scales](#projection::def::scales), [precision::def::routine](precision.md#precision::def::routine)
+
+**Definition (Short-row extraction).**
+For $a=1$ or $2$ columns $\theta^{(c)}$, $0\le c<a$, perform the following steps.
+
+1. Round each entry once and use its least nonnegative residue
+
+   $$
+   A_{ic}=\lfloor S\theta^{(c)}_i+1/2\rfloor\bmod S.
+   $$
+
+   Put $B=2^{256\Lambda(r+1)}$, so $B^r=S$. Let $A^{(c)}$ have as row $i$ the $r$ digits of $A_{ic}$ in base $B$, units first.
+2. Take $D_0=\operatorname{diag}(1,2^{13L},\ldots,2^{13L})$ of order $r$. Let $J_+$ have ones on the superdiagonal and zeros elsewhere and set $C=B I_r-J_+$. Construct the row basis
+
+   $$
+   \mathcal B=
+   \begin{pmatrix}
+   I_r&A^{(0)}D_0&\cdots&A^{(a-1)}D_0\\
+   0&CD_0&&0\\
+   \vdots&&\ddots&\\
+   0&0&&CD_0
+   \end{pmatrix}.
+   $$
+
+   There is one lower diagonal block per column. Reverse both the row and coordinate order to obtain a lower triangular array.
+3. Use the [routine](precision.md#precision::def::routine) on that array, multiply the returned integer change into it exactly and undo the coordinate reversal. Keep exactly the rows whose squared norm is at most $R^2$. Return their first $r$ coordinates as an integer matrix $Z$.
+
+---
+
+<a id="projection::lem::digits"></a>`lem::digits` << [def::scales](#projection::def::scales), [def::extraction](#projection::def::extraction), [precision::def::instance](precision.md#precision::def::instance)
+
+**Lemma (Weighted carries).**
+The reversed basis satisfies [instance](precision.md#precision::def::instance). Its combinations of length at most $R$, in the original coordinate order, correspond isometrically to the integer vectors $(z,y)$ of the same length bound satisfying
+
+$$
+y_c\equiv (zA)_c\pmod S\qquad(0\le c<a).
+$$
+
+The correspondence inserts zeros after each $y_c$ to fill its block of $r$ digits.
+
+**Proof.**
+The rows of $C$ lie in the kernel of $v\mapsto\sum_{j=0}^{r-1}B^j v_{j+1}\bmod S$. Both the row lattice and the kernel have index $B^r$ in $\mathbb Z^r$, by the determinant and surjectivity. The two coincide. Every digit above the units position is multiplied by $2^{13L}>R$, so all such coordinates vanish on a short vector. The kernel identity gives both directions of the correspondence.
+
+The side is $m=(a+1)r\le3r$. Every entry has magnitude at most $B2^{13L}$. The inverse has bottom blocks $D_0^{-1}C^{-1}$ and top off-diagonal blocks $-A^{(c)}C^{-1}$. Since $C^{-1}=\sum_{j=0}^{r-1}B^{-j-1}J_+^j$ has column sums at most $1/(B-1)$, the inverse entries have magnitude at most one. Reversal preserves both norms, and $\log(m B2^{13L})\le512M\Lambda$ by [slots](schedule.md#schedule::def::slots). $\blacksquare$
+
+---
+
+<a id="projection::prop::short_rows"></a>`prop::short_rows` << [local::def::blocks](local.md#local::def::blocks), [def::scales](#projection::def::scales), [def::extraction](#projection::def::extraction), [model::def::costs](model.md#model::def::costs)
+
+**Proposition (Retention and accuracy).**
+Suppose the sum over every true block in each column has distance at most $1/(4S)$ from an integer. Then the returned $Z$ has at most $r+a$ rows, its integer row span contains every block indicator, and each row $z$ satisfies
+
+$$
+\|z\|_\infty\le R,\qquad
+\|\langle z,\theta^{(c)}\rangle\|_{\mathbb T}\le (1+r)R/S
+\quad(0\le c<a).
+$$
+
+For entries given as $O(K)$-bit fractions the cost is $\widetilde O(rK+r\mathcal M(r))$ bit operations.
+
+**Proof.**
+Each indicator has a lift with $|y_c|\le1/4+r/2$ by centering its rounded sum modulo $S$. The lift has norm at most $3r^2$. Apply [digits](#projection::lem::digits) and [retention](reduction.md#reduction::thm::retention), then project the resulting integer combination to the first $r$ coordinates. The retained basis rows are independent in the subspace with only the units positions and the first $r$ coordinates available. This gives the count.
+
+For a retained row $|y_c|\le R$. Rounding before pairing with $z$ costs at most $rR/2$ in each column. Divide by $S$ to obtain the distance bound. Forming the rounded entries costs $\widetilde O(rK+r^3)$ by [arithmetic](model.md#model::prop::arithmetic), since $\log S=O(\Lambda r^2)$ and $\Lambda$ is polylogarithmic by [count](schedule.md#schedule::lem::count). Writing the basis costs $\widetilde O(r^3)$ bits. The rest follows from [retention](reduction.md#reduction::thm::retention). $\blacksquare$
+
+---
+
+<a id="projection::lem::concentration"></a>`lem::concentration`
+
+**Lemma (A small interval on the circle).**
+If $M_1\ge2$ is an integer and a random $X_0\in\mathbb T$ satisfies
+
+$$
+|\mathbb E\exp(2\pi\mathrm i kX_0)|\le 1/(2M_1)\quad(1\le k<M_1),
+$$
+
+then $\Pr(\|X_0\|_{\mathbb T}\le1/(4M_1))<5/M_1$.
+
+**Proof.**
+Expand $M_1^{-1}|\sum_{j=0}^{M_1-1}\exp(2\pi\mathrm i jX_0)|^2$. Its expectation is at most $1+2\sum_{k=1}^{M_1-1}(1-k/M_1)/(2M_1)<2$. On the indicated interval the sine quotient gives at least $4M_1/\pi^2$, including the limiting value at zero. Apply Markov's inequality. $\blacksquare$
 
 ---
 
 <a id="projection::lem::witnesses"></a>`lem::witnesses` << [model::def::input](model.md#model::def::input), [local::def::blocks](local.md#local::def::blocks), [local::def::derivatives](local.md#local::def::derivatives), [def::scales](#projection::def::scales), [def::first](#projection::def::first)
 
-**Lemma (Simultaneous small representatives).**
-Every block sum of $\theta^{(0)}$ lies within $1/(4S)$ of an integer. Except on an event of probability at most $\pi_r$, every $z\in\mathcal Z$ with $\|\langle z,\theta^{(0)}\rangle\|_{\mathbb T}\le E$ has a witness
+**Lemma (Witnesses from one draw).**
+The first column has every block sum within $1/(4S)$ of an integer. Fix $1\le j\le r$ and a set $\mathcal A\subset\mathbb Z^r$ of at most $(4R+1)^j$ elements before drawing $u$. Let $b_j$ be the largest power of $p$ at most $S/S_j$, allowing one, and put $P_j'=P/b_j$.
+
+Except on an event of probability at most $\pi_j$, every $z\in\mathcal A$ with $\|\langle z,\theta^{(0)}\rangle\|_{\mathbb T}\le (1+2r)R/S$ admits
+
 $$
-1\le q<J,\qquad T=[D_P(qz)]_P,\qquad \|T\|_\infty\le PJ/L_0\le T_* .
+1\le q<J_j,\qquad T=[D_{P_j'}(qz)]_{P_j'},\qquad
+\|T\|_\infty\le 2^{10D_p+600Lj}.
 $$
 
 **Proof.**
-For a block, [identities](local.md#local::lem::identities) bounds the distance by $nL_0U/P$. Also $P/L_0\le8nUS$ and $8nUSJ\le T_*$ by [height](model.md#model::lem::height) and $r+1\le 3r/2$.
+For each block use [identities](local.md#local::lem::identities) and $nL_0U/P\le1/(4S)$. The power $b_j$ divides $P$ because $P\ge8nUS$. Multiplying the same random column by $b_j$ gives the pairing with the same $u$ at $P_j'$ by compatibility of the lifts. A passing row thus gives
 
-Fix a vector in the box without a witness. Set $x_j$ to the coefficient of $X^j$ in $D_P(z)$ divided by $P$, modulo one. For each $1\le k<J$ some $j$, possibly depending on $k$, satisfies $\|kx_j\|_{\mathbb T}>J/L_0$. Indeed, otherwise $q=k$ works. The geometric sum for that coordinate gives
 $$
-\left|\mathbb E\exp\left(2\pi\mathrm i k\sum_j u_jx_j\right)\right|
-\le \frac{1}{2L_0\|kx_j\|_{\mathbb T}}<\frac{1}{2J}
+\left\|\frac{\langle u,D_{P_j'}(z)\rangle}{P_j'}\right\|_{\mathbb T}
+\le (1+2r)R/S_j<1/(4J_j).
 $$
-by independence. Apply [concentration](#projection::lem::concentration) with $M=J$ and take a union bound on the entire fixed box. No independence of the output rows is needed. $\blacksquare$
 
----
+Also $L_0\ge P/(8nUS)$ and $b_j>S/(pS_j)$. Hence by [height](model.md#model::lem::height) and $\log S_j\le512Lj$,
 
-<a id="projection::def::extraction"></a>`def::extraction` << [local::def::blocks](local.md#local::def::blocks), [def::scales](#projection::def::scales)
-
-**Definition (Extracted rows).**
-For $a=1$ or $2$ projection columns indexed by $0\le u<a$, round once per entry and reduce the integer row basis
 $$
-C_{i,u}=\left\lfloor S\theta^{(u)}_i+\tfrac12\right\rfloor\bmod S,\qquad
-\begin{pmatrix}I_r&C\\0&S I_a\end{pmatrix}
+P_j'J_j/L_0\le 8nU p S_jJ_j\le 2^{10D_p+600Lj}.
 $$
-by [reduction](model.md#model::prop::reduction). Use least nonnegative representatives. From all output rows of Euclidean norm at most $R$ take the first $r$ coordinates. Let $Z$ be this list and $V'$ its rational span.
 
----
+Fix a row without a witness. Write $x_l$ for the coefficients of $D_{P_j'}(z)$ divided by $P_j'$ modulo one. For each $1\le k<J_j$ some $l$ has $\|kx_l\|_{\mathbb T}>J_j/L_0$, since otherwise $q=k$ works. Independence and the geometric sum in this coordinate give
 
-<a id="projection::cor::long_columns"></a>`cor::long_columns` << [local::def::blocks](local.md#local::def::blocks), [def::scales](#projection::def::scales), [def::extraction](#projection::def::extraction), [model::def::basis](model.md#model::def::basis)
-
-**Corollary (Prefix determinants for one or two appended columns).**
-The basis in [extraction](#projection::def::extraction) satisfies $L_{\rm G}=O(r^2)$ in [reduction](model.md#model::prop::reduction).
-
-**Proof.**
-For the first $j\le r$ rows write $C_j$ for the corresponding rows of $C$. The prefix Gram determinant is
 $$
-\det(I_j+C_jC_j^\top)=\det(I_a+C_j^\top C_j)\le (1+jS^2)^a
+\left|\mathbb E\exp\left(2\pi\mathrm i k\sum_l u_lx_l\right)\right|
+\le\frac{1}{2L_0\|kx_l\|_{\mathbb T}}<\frac{1}{2J_j}.
 $$
-by the determinant identity for rectangular products and Hadamard. Each of the at most two further rows increases the determinant by a factor at most $S^2$ by orthogonal projection. The squared row lengths are at most $1+aS^2$ and the dimension is $r+a$. Thus their contributions to $L_{\rm G}$ also fit the bound. $\blacksquare$
 
----
-
-<a id="projection::prop::short_rows"></a>`prop::short_rows` << [local::def::blocks](local.md#local::def::blocks), [def::scales](#projection::def::scales), [def::extraction](#projection::def::extraction), [model::def::costs](model.md#model::def::costs), [model::def::basis](model.md#model::def::basis)
-
-**Proposition (Retention and accuracy).**
-Suppose each true block sum of each projection has distance at most $1/(4S)$ from an integer. Then $W\subseteq V'$ for every such input. Every $z\in Z$ belongs to $\mathcal Z$ and satisfies
-$$
-\|\langle z,\theta^{(u)}\rangle\|_{\mathbb T}\le E\qquad(0\le u<a).
-$$
-With each entry given as a fraction of $O(K)$ bits, extraction costs $\widetilde O(rK+r^{\alpha(\sigma)}\Psi(r))$.
-
-**Proof.**
-Each block indicator admits a lift with appended coordinates of absolute value at most $1/4+r/2$. Indeed, the distance of the block sum times $S$ from $S\mathbb Z$ is at most $1/4$, and each rounding costs at most $1/2$. The lift has norm at most $3r^2$. Since $m=r+a\le3r$ and $2^{3m/2}3r^2\le R$, [reduction](model.md#model::prop::reduction) proves retention.
-
-For a short row, each appended coordinate has magnitude at most $R$. Rounding the entries before pairing with $z$ costs at most $rR/2$. Division by $S$ gives the claimed distance, since $(1+r/2)R/S\le E$.
-One division per entry suffices for rounding. The basis has $O(r)$ entries of $O(r^2)$ bits outside its identity and zero blocks, so construction costs $\widetilde O(rK+r^3)$ by [arithmetic](model.md#model::prop::arithmetic).
-By [long_columns](#projection::cor::long_columns) the two charges of [reduction](model.md#model::prop::reduction) are bounded by
-$$
-\widetilde O\left(\Psi(r)\left[r^{\sigma+2}+r^{\alpha(\sigma)}\right]\right)
-=\widetilde O\left(r^{\alpha(\sigma)}\Psi(r)\right)
-$$
-since $\sigma+2\le5<\alpha(\sigma)$. $\blacksquare$
-
----
-
-<a id="projection::cor::windows"></a>`cor::windows` << [local::def::blocks](local.md#local::def::blocks), [def::scales](#projection::def::scales), [def::extraction](#projection::def::extraction), [model::def::costs](model.md#model::def::costs), [model::def::basis](model.md#model::def::basis)
-
-**Corollary (Overlapping windows).**
-The conclusions of [short_rows](#projection::prop::short_rows) also hold for a basis of order $(a+1)r$ with $O(r)$ bits per entry.
-
-**Proof.**
-Put $\beta=2^{256r}$ and $Q=\beta^2$, so $S=\beta^{r+1}$. In [extraction](#projection::def::extraction) replace $S I_a$ by $Q I_{ar}$ and $C$ by the matrix with entries
-$$
-C_{i,(u,j)}=\left\lfloor\beta^{j+2}\theta^{(u)}_i+\tfrac12\right\rfloor\bmod Q,\qquad 0\le j<r.
-$$
-The same indicator lift works since $\beta^{j+2}$ is a multiple of $Q$ and at most $S$. For a short row set $x=\langle z,\theta^{(u)}\rangle$. The appended coordinates and rounding errors give
-$$
-\|\beta^j x\|_{\mathbb T}\le (1+r)R/Q=:\Delta.
-$$
-Nearest integers $a_j$ satisfy $|a_{j+1}-\beta a_j|\le(\beta+1)\Delta<1$. They therefore agree after scaling. It follows that $\|x\|_{\mathbb T}\le\Delta/\beta^{r-1}=E$.
-One division per entry of each projection gives the leading $\log_2 S+1$ binary fractional digits, padding by zeros on termination. Read the windows with their rounding bit, rounding halves upward. This costs $\widetilde O(rK+r^3)$. Input squared row lengths have $O(r)$ bits. Hadamard gives $L_{\rm G}=O(r^2)$, so the same reduction bound applies. $\blacksquare$
+Use [concentration](#projection::lem::concentration) with $M_1=J_j$ and take a union bound over the fixed set. By [scales](#projection::def::scales), $5(4R+1)^j/J_j\le\pi_j$. The law of $u$ is the original law throughout. $\blacksquare$
