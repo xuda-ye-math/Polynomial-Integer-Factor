@@ -1,0 +1,1 @@
+Checked 538272 single calls for 179424 inputs across 89 parameter settings. All six orders, equal counts on every physical core. No screening or timeout. Verified 356 generated input records against the earlier executable. 0 zero thread-clock increments. All wall-clock readings positive.

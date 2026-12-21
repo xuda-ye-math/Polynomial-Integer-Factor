@@ -1,0 +1,334 @@
+\section{Evaluation on finite grids}\label{sec:grid}
+% PP grid.md#grid::def::box
+A list of $N$ coefficients can be indexed by the digits of
+$0,\ldots,N-1$ in a suitable radix. This turns the list into the
+coefficients of a polynomial in several variables. We need both
+evaluation at many points and its transpose. We use the multimodular
+approach of \citet[Corollary~4.5 and Section~7]{KU} and adapt the
+evaluation method of \citet[Theorems~4.5 and~4.7]{BGGKU}. We allow
+the number of variables to grow and the points to coincide.
+
+In this section and the next let $N\Ge 2$ and
+$Y\Ge\lceil\log(2N)\rceil$ be integers. The logarithmic factors in
+$\widetilde O$ are fixed powers of $\ell=\lceil\log(2NY)\rceil$.
+Set
+\begin{equation}\label{eq:box}
+  b=\lceil\sqrt{2\log N}\rceil,\qquad
+  B=\lceil N^{1/b}\rceil,\qquad L=b(B-1)+1.
+\end{equation}
+We use variables $Z_0,\ldots,Z_{b-1}$. The indices $e$ range over
+$\{0,\ldots,B-1\}^b$. Write $Z^e=\prod_j Z_j^{e_j}$ and
+$|e|=\sum_j e_j$, so every total degree is below $L$.
+
+% PP grid.md#grid::lem::sizes
+We find $b$ by taking the least positive integer with $2^{b^2}\Ge N^2$
+and then $B$ by taking the least positive integer with $B^b\Ge N$.
+They satisfy
+\begin{equation}\label{eq:grid-sizes}
+  B^b=O(N),\qquad 2^b\Le 4B^2,\qquad (2B)^b=O(NB^2).
+\end{equation}
+Indeed, rounding the radix gives
+\begin{equation}\label{eq:radix}
+  B^b\Le N\exp(bN^{-1/b}),\qquad
+  \log B=\frac{\log N}{b}+O(N^{-1/b}).
+\end{equation}
+Here $bN^{-1/b}$ tends to zero. Also $b-2(\log N)/b<2$ since
+$(b-1)^2<2\log N$. This gives the other two bounds. In particular,
+$B^j=O_j(N)$ for every fixed positive integer $j$.
+
+% PP grid.md#grid::def::maps
+Fix $M=O(NL^2)$ points $a_\mu$ with $b$ coordinates each.
+For a polynomial $A(Z)=\sum_e A_e Z^e$ and weights $\lambda_\mu$
+the two maps at these points are
+\begin{equation}\label{eq:grid-maps}
+  (A_e)_e\longmapsto\bigl(A(a_\mu)\bigr)_\mu,\qquad
+  (\lambda_\mu)_\mu\longmapsto
+    \biggl(\sum_{\mu=1}^M\lambda_\mu a_\mu^e\biggr)_e.
+\end{equation}
+They are transposes for the coordinate pairings. Restricting the
+first map's input to a subset of exponents keeps just those outputs of
+its transpose. We first work over prime fields.
+
+\subsection{Primes with a prescribed divisor range}
+% PP grid.md#grid::def::suitable
+Put $Q=2(B-1)$ and $m=\lceil\log B\rceil$. For $m\Ge 6$ call a
+prime $q$ suitable if it comes with a divisor $t$ of $q-1$ such that
+\begin{equation}\label{eq:suitable}
+  b<q\Le Q\ell^{48},\qquad Q(1-3/m)\Le t\Le Q.
+\end{equation}
+The divisor can vary with the prime. This allows us to count primes
+by averaging over progressions.
+
+% PP grid.md#grid::lem::supply
+\begin{lemma}\label{lem:supply}
+Fix $D>0$. Given an integer $1\Le k\Le DL\ell$, a deterministic
+search finds $k$ distinct suitable primes with their divisors or
+reports failure in $\widetilde O(N)$ bit operations. Failure is
+possible only for $N$ bounded in terms of $D$, uniformly in $Y$.
+\end{lemma}
+
+\begin{proof}
+Report failure if $m<6$. Otherwise put
+\begin{equation*}
+  C=\begin{cases}
+    \ell^{12} & \text{if } Q\Ge\ell^{24},\\
+    \ell^{48} & \text{if } Q<\ell^{24}
+  \end{cases},
+  \qquad x=CQ,\qquad z=\min(C,Q).
+\end{equation*}
+In both cases the larger of $C,Q$ is at least the square of the
+smaller, so $z\Le x^{1/3}$. Count pairs of a positive integer
+$v$ and a prime $q\equiv1\pmod v$ in the intervals
+\begin{equation*}
+  (1-1/m)z\Le v\Le z,\qquad
+  (1-2/m)x<q\Le(1-1/m)x.
+\end{equation*}
+If $z=Q$ take $t=v$. If $z=C$ take $t=(q-1)/v$. In the latter case
+\begin{equation*}
+  Q(1-2/m)-1/C<t\Le Q.
+\end{equation*}
+As $CQ\Ge m$, either choice gives the required divisor range.
+For sufficiently large $N$ the lower endpoint for $q$ exceeds $b$.
+
+Let $\pi(y;v,1)$ count primes up to $y$ congruent to one modulo $v$.
+The Bombieri--Vinogradov theorem
+\citep[Theorem~9.2.1, (9.27)]{CM} gives
+\begin{equation*}
+  \sum_{v\Le z}\max_{2\Le y\Le x}
+  \biggl|\pi(y;v,1)-\frac{\operatorname{li}(y)}{\varphi(v)}\biggr|
+  \ll \frac{x}{(\ln x)^4}.
+\end{equation*}
+Indeed $x^{1/3}$ is eventually smaller than $\sqrt{x}$ divided by
+any fixed power of $\ln x$. The interval for $v$ contains at least
+$z/m$ integers, each with $\varphi(v)\Le z$. Over the interval for
+$q$ the logarithmic integral increases by at least $x/(m\ln x)$.
+Applying the estimate at both endpoints therefore gives
+$\gg x/(m^2\ln x)$ pairs, since $m=O(\ln x)$.
+
+Let $c_q$ count the pairs at $q$. It is at most the divisor count
+$\tau(q-1)$. For an integer $j\Ge 0$ we have
+$(j+1)^2\Le\binom{j+3}{3}$. Applying this to the prime exponents
+shows that $\tau(a)^2$ is bounded by the number of ordered
+quadruples of positive integers with product $a$. Summing over the
+last entry first gives
+\begin{equation*}
+  \sum_q c_q^2\Le\sum_{a\Le x}\tau(a)^2\Le x(1+\ln x)^3.
+\end{equation*}
+Cauchy--Schwarz now gives
+\begin{equation*}
+  \#\{q:c_q>0\}\gg\frac{x}{m^4(\ln x)^5}\gg B\ell^3,
+\end{equation*}
+using $\ln x=O(\ell)$ and $C\Ge\ell^{12}$. As $L\ell=O(B\ell^2)$
+and $\ell\Ge\log(2N)$, the count exceeds $DL\ell$ for all sufficiently
+large $N$ independently of $Y$.
+
+Sieve up to $x$. For each prime $q>b$ in the indicated interval,
+test the allowed $v$ until one divides $q-1$. Keep just one
+pair for each prime. Stop at $k$ primes and report failure if the
+search is exhausted earlier. This uses $\widetilde O(xz)$ bit
+operations on indices of $O(\ell)$ bits. Since $z\Le Q$ the cost is
+$\widetilde O(B^2)$, within the claim by \eqref{eq:grid-sizes}.
+\end{proof}
+
+\subsection{Degree reversal and product grids}
+Fix a suitable prime $q$ with its divisor $t$ and take the data of
+\eqref{eq:grid-maps} over $\mathbb F_q$. Set $h=\lfloor(L-1)/2\rfloor$.
+
+% PP grid.md#grid::lem::reversal
+\begin{lemma}\label{lem:reversal}
+For either map it suffices to treat at most $2(b+1)$ instances with
+$|e|\Le h$ and at most $M$ points each. The extra cost is
+$\widetilde O(NB+M)$ bit operations.
+\end{lemma}
+
+\begin{proof}
+Choose $b+1$ distinct shifts $\delta$ in the field. Assign each
+point $a$ to a shift for which $y=a+\delta\mathbf 1$ has no zero
+coordinate. At most $b$ shifts are forbidden. For each group
+translate $A$ to $A(Z-\delta\mathbf 1)$ and let $G$ consist of its
+terms of total degree at most $h$. For the remaining terms put the
+coefficient at $e$ into position $e_*-e$ of a polynomial $K$, where
+$e_*=(B-1,\ldots,B-1)$. Then
+\begin{equation*}
+  A(a)=G(y)+y^{e_*}K(y^{-1}),
+\end{equation*}
+with coordinatewise inversion. The reversed terms have total
+degree at most $L-1-(h+1)\Le h$.
+
+For the transpose, send the weight $\lambda$ at $a$ to $\lambda$
+at $y$ and to $\lambda y^{e_*}$ at $y^{-1}$. For $|e|\Le h$ take
+the first output at $e$. For $|e|>h$ take the second at $e_*-e$.
+Discard unused positions, apply the transpose of the translation
+and sum over the groups. The displayed identity proves the pairing
+with every coefficient vector.
+
+For each variable apply its binomial translation matrix, or the
+transpose, along the corresponding coordinate lines. Pascal's
+recurrence supplies the binomial coefficients in any characteristic.
+Direct multiplication takes $O(bB^{b+1})$ field operations per shift.
+Since $b$ and $\log q$ are $O(\ell)$, \eqref{eq:grid-sizes} gives
+the claimed cost, including point assignment, inversion and powering.
+\end{proof}
+
+% PP grid.md#grid::lem::fibers
+\begin{lemma}\label{lem:product-grid}
+If $E\subseteq\mathbb F_q$ has at most $2B$ elements, both maps
+on $E^b$ cost $\widetilde O(NB^2)$ bit operations.
+\end{lemma}
+
+\begin{proof}
+One univariate evaluation on $E$ takes $\widetilde O(B)$ bit
+operations by a product and remainder tree for $Z-x$
+with $x\in E$. For the transpose compute the first $B$ coefficients
+of the power series
+\begin{equation*}
+  \sum_{x\in E}\frac{\lambda_x}{1-xZ}
+  =\sum_{j\Ge 0}\biggl(\sum_{x\in E}\lambda_x x^j\biggr)Z^j.
+\end{equation*}
+Add fractions by cross multiplication in a balanced tree. The sum
+of the degrees plus the number of nodes is $O(B)$ per level.
+The denominator has constant term one, so truncated division gives
+the same cost even when $0\in E$.
+
+Apply these maps along one coordinate at a time, reversing the
+order for the transpose. At each step there are at most $(2B)^{b-1}$
+lines. Sorting by the other coordinates arranges the entries on
+each line using keys of $O(b\ell)$ bits. Including enumeration of
+the grid, the cost is $\widetilde O((2B)^b)$, as required by
+\eqref{eq:grid-sizes}.
+\end{proof}
+
+\subsection{Evaluation along curves}
+% PP grid.md#grid::def::curves
+For terms of total degree at most $h$ we use the curves of
+\citet[Lemma~1, (4)--(5)]{BKW}. Put
+\begin{equation}\label{eq:curve}
+  w=\frac{q-1}{t}-1,\qquad \sigma=\lceil h/t\rceil,\qquad
+  C_{a,j}(z)=\biggl(z+\frac{a_j}{w+1}\biggr)^{w+1}-z^{w+1}.
+\end{equation}
+Write $C_a$ for the vector of these polynomials. For
+$\tau\in\mathbb F_q$ let
+\begin{equation*}
+  E_\tau=\{\beta^{w+1}-\tau^{w+1}:\beta\in\mathbb F_q\}.
+\end{equation*}
+Then $C_a(\tau)\in E_\tau^b$ for every point $a$. Cyclicity of
+$\mathbb F_q^\times$ gives $|E_\tau|=t+1\Le 2B$.
+
+% PP grid.md#grid::lem::coefficient
+\begin{lemma}\label{lem:curves}
+For $A$ of total degree at most $h$ put
+\begin{equation}\label{eq:curve-sum}
+  R_a(z)=\sum_{|e|\Le h} A_e z^{w(h-|e|)} C_a(z)^e.
+\end{equation}
+Then $\deg R_a<\sigma q$ and $[z^{wh}]R_a=A(a)$. This coefficient
+is a linear combination of values on the grids $E_\tau^b$ of
+Hasse derivatives of polynomials independent of $a$.
+\end{lemma}
+
+\begin{proof}
+Since $1\Le w+1\Le q-1$, each coordinate in \eqref{eq:curve} has
+degree at most $w$ with coefficient $a_j$ at $z^w$. The extra
+power of $z$ in \eqref{eq:curve-sum} puts the contribution of each
+monomial at the same degree $wh$, also for $w=0$. Moreover
+$wh\Le(q-1)h/t<\sigma q$.
+
+The factors $(z-\tau)^\sigma$ for $\tau\in\mathbb F_q$ are pairwise
+coprime. The Chinese remainder theorem for polynomials gives scalars
+$c_{\tau j}$, independent of $A,a$, such that
+\begin{equation}\label{eq:coefficient}
+  [z^{wh}]R_a=\sum_{\tau\in\mathbb F_q}\sum_{j=0}^{\sigma-1}
+      c_{\tau j}[X^j]R_a(\tau+X).
+\end{equation}
+For a polynomial $D$ define its Hasse derivatives by
+\begin{equation*}
+  D(Z+U)=\sum_\alpha(\partial^{[\alpha]}D)(Z)U^\alpha,
+\end{equation*}
+where $\alpha$ ranges over nonnegative integer vectors of length $b$.
+For $0\Le k<\sigma$ put
+\begin{equation}\label{eq:curve-poly}
+  A_{\tau k}(Z)=\sum_{|e|\Le h}
+  A_e\bigl([X^k](\tau+X)^{w(h-|e|)}\bigr)Z^e.
+\end{equation}
+Each coordinate of $\Delta=C_a(\tau+X)-C_a(\tau)$ is a multiple
+of $X$. Expanding first the extra power and then the monomial in
+\eqref{eq:curve-sum} gives
+\begin{equation}\label{eq:hasse}
+  R_a(\tau+X)\equiv\sum_{k+|\alpha|<\sigma}
+  X^k\Delta^\alpha(\partial^{[\alpha]}A_{\tau k})(C_a(\tau))
+  \pmod{X^\sigma}.
+\end{equation}
+This proves the assertion without division by factorials, including
+at $\tau=0$.
+\end{proof}
+
+% PP grid.md#grid::thm::leaf
+\begin{proposition}\label{prop:prime}
+Given a suitable prime $q$ and its divisor $t$, either map
+in \eqref{eq:grid-maps} can be computed deterministically over
+$\mathbb F_q$ with bit complexity
+\begin{equation}\label{eq:prime-cost}
+  \widetilde O\bigl(q\,2^b(NB^2+M)\bigr)
+  \subseteq\widetilde O\bigl(NB^3 2^b\bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:reversal}. For each $\tau,k,\alpha$ in
+\eqref{eq:hasse} form the derivative of \eqref{eq:curve-poly} and
+evaluate it on $E_\tau^b$ by Lemma~\ref{lem:product-grid}.
+By \eqref{eq:coefficient} the multiplier of its entry at $C_a(\tau)$
+in the answer at $a$ is
+\begin{equation*}
+  \chi_a=\sum_{j=0}^{\sigma-1}c_{\tau j}[X^j](X^k\Delta^\alpha).
+\end{equation*}
+Accumulate these contributions for each point.
+
+For the transpose, first sum $\lambda_\mu\chi_{a_\mu}$ over all
+points with the same $C_{a_\mu}(\tau)$. Place the sums on the grid
+and apply its transposed map. For $|e|\Le h$ and $e\Ge\alpha$
+coordinatewise, add the entry at $e-\alpha$ to coordinate $e$
+after multiplying by
+\begin{equation*}
+  \binom e\alpha [X^k](\tau+X)^{w(h-|e|)},\qquad
+  \binom e\alpha=\prod_j\binom{e_j}{\alpha_j}.
+\end{equation*}
+These are the transposes of differentiation and coefficient scaling
+since the derivative sends $Z^e$ to $\binom e\alpha Z^{e-\alpha}$
+for $e\Ge\alpha$ and to zero otherwise.
+
+By \eqref{eq:suitable} and $m\Ge(\log N)/b$,
+\begin{equation*}
+  \sigma\Le\biggl\lceil\frac{b}{4(1-3/m)}\biggr\rceil
+  \Le b/4+O(1),
+\end{equation*}
+since $b/m=O(1)$ and $m\Ge 6$. Counting nonnegative solutions of
+$k+|\alpha|\Le\sigma-1$ gives
+\begin{equation*}
+  \binom{b+\sigma}{\sigma-1}
+  \Le 4^{\sigma-1}(5/4)^{b+\sigma}=O(2^b).
+\end{equation*}
+Use the term of degree $\sigma-1$ in the binomial expansion at $1/4$
+and $4(5/4)^5<16$. Enumerate the indices successively within the
+remaining degree bound. Each prefix extends by zeros, so the cost
+per index is polynomial in $\ell$.
+
+To compute the $c_{\tau j}$, invert the matrix sending the $\sigma q$
+coefficients of a polynomial to the coefficients of its $q$ truncated
+expansions and keep the row for degree $wh$. Invertibility follows
+from the interpolation in Lemma~\ref{lem:curves}. The cost of this
+inversion, the univariate sets $E_\tau$ and the binomial tables is
+polynomial in $B,q,b,\sigma$ with fixed degree. It is therefore
+$\widetilde O(N)$ by \eqref{eq:grid-sizes} and \eqref{eq:suitable}.
+
+For each triple $\tau,k,\alpha$, binary powering modulo $X^\sigma$
+computes the scalars in $\ell^{O(1)}$ bit operations per point or
+monomial. Here $\sigma,b=O(\ell)$ and the exponents
+have $O(\ell)$ bits. Enumerating the full grid and sorting by grid
+coordinates for lookup or accumulation are included in the
+$\widetilde O(NB^2+M)$ cost per triple. Summing over the triples
+and the $O(b)$ instances, then using $M=O(NL^2)$ and $L\Le bB$,
+gives \eqref{eq:prime-cost}.
+\end{proof}
+
+\input{algorithms/prime-grid}
+\FloatBarrier

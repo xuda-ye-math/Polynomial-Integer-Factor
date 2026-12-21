@@ -1,0 +1,21 @@
+The procedures below use the output of \CallProc{Prepare}, with
+$n=\deg f$ and $m_i=\deg F_i(p)$. The input $P$ for the tree
+is a power of $p$. At a split both corrections use the old pair of
+children. The inverse updates use the new pair.
+
+\begin{procedure}[!htbp]
+\caption{LiftTree($P$)}\label{proc:LiftTree}
+Build a balanced product tree on the $F_i(p)$ over $\mathbb F_p$\;
+Set its root to $f/\operatorname{lc}(f)\bmod P$\;
+\ForEach{internal node $T$ in order of increasing depth}{
+  Let $a,b$ be its two children modulo $p$\;
+  $v\gets b^{-1}\bmod(p,a)$, \quad $w\gets a^{-1}\bmod(p,b)$, \quad $Q\gets p$\;
+  \While{$Q<P$}{
+    $Q\gets\min(Q^2,P)$, \quad $E\gets T-ab\bmod Q$\;
+    $(a,b)\gets\bigl(a+(Ev\bmod a),b+(Ew\bmod b)\bigr)$ over $\mathbb Z/Q\mathbb Z$\;
+    $v\gets v(2-bv)\bmod(Q,a)$, \quad $w\gets w(2-aw)\bmod(Q,b)$\;
+  }
+  Store $a,b$ as the two children of $T$ modulo $P$\;
+}
+\KwRet the tree with leaves $F_i(P)$ as in \eqref{eq:lift}\;
+\end{procedure}

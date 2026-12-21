@@ -1,0 +1,386 @@
+\section{Two projections and rank descent}\label{sec:double}
+% PP stages.md#stages::def::second
+Return to a stage of Section~\ref{sec:pivots} with $|I|\Le 8s$.
+The first projection $\theta$ uses the common modulus $P$.
+The second projection uses the selected local factors to test the
+same rows at the precisions in \eqref{eq:local-precision}.
+Both columns will have denominator $P$.
+
+\subsection{The second column}
+Apply Section~\ref{sec:batch} with $N=n+1$, $Y$ as in
+\eqref{eq:common} and $G_i=F_i(P_i)$ for $i\in I$.
+Once $I$ is fixed, draw the $\xi_i$ independently and uniformly
+from $(\mathbb Z/P_i\mathbb Z)^{m_i}$. Use these weights in
+\eqref{eq:functional}. Compute the entries in \eqref{eq:transpose}
+and let $a$ consist of the first $n$ entries, omitting the one for
+$X^n$. For $i\in I$ round $\mathcal L_i(f')$ to the nearest
+multiple $\rho_i/P$ of $1/P$ modulo one, breaking ties downward.
+Set $\rho_i=0$ outside $I$. With $D_i$ as in \eqref{eq:derivatives}
+at the common modulus put
+\begin{equation}\label{eq:second}
+  \eta_i=\frac{\langle a,D_i\rangle-\rho_i}{P}\pmod 1
+  \qquad(1\Le i\Le r).
+\end{equation}
+For $I=\varnothing$ take $\eta=0$. Let $V'$ be the rational span
+of the rows retained by Proposition~\ref{prop:rows} for $\theta,\eta$.
+
+\begin{lemma}\label{lem:retention}
+For every draw, $W\subseteq V'$. Conditional on the choices through
+selection, the expected bit cost of constructing $\eta$ is
+\begin{equation*}
+  \widetilde O\bigl((n+1)Y\,2^{5\sqrt{\log(n+1)}}\bigr).
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+For a block $C$ belonging to $g$ let $T_C=fg'/g$. By
+\eqref{eq:block-sum} the sum of the $D_i$ on $C$ is $T_C$ modulo
+$P$. Applying Lemma~\ref{lem:derivatives} separately at each
+$P_i$ gives
+\begin{equation*}
+  R_i(T_C)=
+  \begin{cases}
+     R_i(f') & i\in C,\\
+     0       & i\notin C
+  \end{cases}
+  \qquad(i\in I).
+\end{equation*}
+In the sum of \eqref{eq:second} over $C$, the integer vector $a$
+therefore pairs with $T_C$ modulo $P$. By \eqref{eq:transpose},
+$\langle a,T_C\rangle/P$ differs from
+$\sum_{i\in I}\mathcal L_i(T_C)$ by at most $\|T_C\|_1/P$ modulo
+one. The sum of functionals equals $\sum_{i\in I\cap C}\mathcal L_i(f')$.
+The corrections cancel this sum up to the rounding errors. Thus
+\begin{equation*}
+  \operatorname{dist}\biggl(\sum_{i\in C}\eta_i,\mathbb Z\biggr)
+  \Le\frac{\|T_C\|_1+r/2}{P}
+  \Le\frac{n^3\|f\|_\infty+r/2}{P}<\frac1{4S},
+\end{equation*}
+using \eqref{eq:block-sum} and the lower bound for $P$
+in Section~\ref{sec:pivots}. Together with \eqref{eq:distance-block}
+this proves the inclusion by Proposition~\ref{prop:rows}.
+
+The selected degrees sum to at most $n$ and \eqref{eq:budget} gives
+\eqref{eq:batch-budget}. Also $Y\Ge\lceil\log(2N)\rceil$,
+$\log P=O(Y)$ and all coefficients of $f$ and $f'$ have magnitude
+below $2^Y$ by \eqref{eq:heights}.
+Use Corollary~\ref{cor:unequal} to lift the selected factors,
+Proposition~\ref{prop:transpose} for $a$ and
+Proposition~\ref{prop:remainders} for the $R_i(f')$.
+Each cost satisfies \eqref{eq:batch-cost}.
+
+Rejection sampling the weights costs $\widetilde O(nY)$ in expectation
+by \eqref{eq:budget}. For each $i\in I$ reduce the pairing with
+$R_i(f')$ modulo $P_i$ before multiplying by $P$ and dividing by
+$P_i$ with rounding. These operations take $\widetilde O(nY)$ bit
+operations in all. Lemma~\ref{lem:projection} computes the pairings
+with the $D_i$ from the common tree in the same bound.
+\end{proof}
+
+\input{algorithms/02-double}
+\FloatBarrier
+
+In Algorithm~\ref{alg:double} a break leaves $s>0$ and starts
+a new trial. Both a break and a failed certification discard all
+trial data. We retain the preparation and the tree at $P$.
+
+\subsection{Simultaneous congruences}
+% PP stages.md#stages::lem::records
+We now estimate the probability that a small multiple of each
+retained row satisfies congruences at the common modulus and at
+all selected local factors.
+
+\begin{lemma}\label{lem:congruences}
+Suppose the event of Proposition~\ref{prop:simultaneous} holds for
+$\theta$. Condition on all choices up to and including the selection
+of $I$. Except with probability at most $5(2R+1)^r/J$, for every
+retained row $z$ there are an integer $c\ne 0$ and a polynomial
+$A\in\mathbb Z[X]$ of degree below $n$ such that $v=cz$ satisfies
+\begin{equation}\label{eq:congruences}
+  A\equiv\sum_j v_jD_j\pmod P,\qquad
+  R_i(A)=v_i R_i(f')\quad(i\in I),
+\end{equation}
+and
+\begin{equation}\label{eq:multiple-bounds}
+  \|v\|_\infty\Le 2^{72r^2},\qquad
+  \|A\|_\infty\Le 2^{10d+540r^2+H}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Before drawing the $\xi_i$, fix one pair $q,T$ as in
+\eqref{eq:witness} for each $z$ in the integer box
+$\|z\|_\infty\Le R$ satisfying \eqref{eq:distance} for $\theta$.
+This choice is for the proof only. For any such $z$,
+\eqref{eq:second} gives
+\begin{equation*}
+  q\langle z,\eta\rangle\equiv
+  \frac{\langle a,T\rangle-\sum_{i\in I}qz_i\rho_i}{P}\pmod 1,
+\end{equation*}
+since the entries of $a$ are integers. If $z$ also satisfies
+\eqref{eq:distance} for $\eta$, the approximation in
+\eqref{eq:transpose} and the rounding of the $\rho_i$ imply
+\begin{equation}\label{eq:second-test}
+  \operatorname{dist}\biggl(\sum_{i\in I}\mathcal L_i(T-qz_i f'),
+       \mathbb Z\biggr)
+  \Le\frac{J(1+r)R}{S}+\frac{\|T\|_1+rJR}{P}<\frac1{4J}.
+\end{equation}
+Indeed, $8J^2(1+r)R<S$ by \eqref{eq:scales}. For the second term
+use $\|T\|_1\Le n\|T\|_\infty$ and \eqref{eq:witness} to obtain
+\begin{equation*}
+  \log\bigl(8J(\|T\|_1+rJR)\bigr)
+  \Le 14d+540r^2+H<Y.
+\end{equation*}
+
+Fix a row for which no integer $1\Le k<J$ satisfies
+\begin{equation}\label{eq:annihilation}
+  kR_i(T-qz_i f')=0\qquad(i\in I).
+\end{equation}
+At each such frequency $k$ some coefficient on the left is
+nonzero modulo its $P_i$. The corresponding coordinate of $\xi_i$
+is uniform and independent of the others. Averaging its nontrivial
+additive character gives zero. Hence the Fourier coefficient of
+the sum in \eqref{eq:second-test} vanishes at every frequency from
+$1$ to $J-1$. This argument requires no invertibility of $k$ modulo
+$P_i$.
+
+By Lemma~\ref{lem:circle} with $M=J$, the probability of
+\eqref{eq:second-test} for this row is below $5/J$. Sum over the
+at most $(2R+1)^r$ rows in the box. By Proposition~\ref{prop:rows},
+every retained row passes both distance tests. Outside the stated
+exceptional event, take $k$ as in \eqref{eq:annihilation} for each
+such row, with $k=1$ for $I=\varnothing$. Then $v=kqz$ and $A=kT$
+satisfy \eqref{eq:congruences}. The bounds in \eqref{eq:multiple-bounds}
+follow from $J^2R\Le 2^{72r^2}$ and \eqref{eq:witness}.
+\end{proof}
+
+\subsection{Rank descent}
+% PP stages.md#stages::prop::progress
+\begin{proposition}\label{prop:descent}
+Suppose $W\subseteq V$ and $I$ contains every pivot of $V$ in a
+block with at least two pivots. If the conclusion of
+Lemma~\ref{lem:congruences} holds, then
+\begin{equation}\label{eq:descent}
+  \dim(V\cap V')-\dim W<s.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+In each block $C$ meeting $I$ fix a reference index in $C\cap I$.
+Consider the linear map taking a row to the differences of its
+entries in each $C\cap I$ from the corresponding reference entry.
+The kernel on $V$ is $W$. Indeed, a row in the kernel agrees on
+all pivots in each block, by the selection hypothesis. It therefore
+agrees at every pivot with a linear combination of the block
+indicators. Pivot restriction is injective on $V$, and the converse
+follows from the definition of $W$.
+
+Form a matrix with the rows $v$ of Lemma~\ref{lem:congruences}
+and keep the associated polynomials $A$. Adjoin the all-ones row
+with polynomial $f'$. This pair also satisfies \eqref{eq:congruences}
+and \eqref{eq:multiple-bounds} by \eqref{eq:derivatives} and
+\eqref{eq:heights}. The row span is $V'$ since the multipliers
+are nonzero and $W\subseteq V'$ by Lemma~\ref{lem:retention}.
+Let $k_C$ be the rank of the column differences for $C$, taken
+as zero if $|C\cap I|\Le 1$. The rank of the map on $V'$ is at
+most $\sum_C k_C$. Since $W\subseteq V\cap V'$, it suffices by
+rank-nullity to prove
+\begin{equation}\label{eq:rank-sum}
+  \sum_C k_C<s.
+\end{equation}
+
+Consider a block $C$ with $k_C>0$ belonging to the irreducible
+factor $g_C$. The columns indexed by $C\cap I$ have rank $k_C+1$.
+Indeed, the reference column has last entry one and the differences
+have last entry zero. Choose a nonzero minor of order $k_C+1$ in
+these columns. Combine the corresponding full rows with the
+cofactors of the last column of the minor, and combine their
+polynomials with the same coefficients. Call the resulting row
+$u$ and the polynomial $B_C$. By determinant expansion, $u$ vanishes
+on the indices of the first $k_C$ columns of the minor and equals
+its nonzero determinant at the last index $j$.
+
+Since $k_C\Le r-1$, each cofactor is at most
+$r!\,2^{72(r-1)r^2}$ in absolute value. There are at most $r$
+summands and $\deg B_C<n$. Hence \eqref{eq:multiple-bounds} gives
+\begin{equation}\label{eq:cofactors}
+  \|u\|_\infty\Le 2^{100r^3}<P,\qquad
+  \|B_C\|_2\Le 2^{12d+600r^3+H},
+\end{equation}
+where we used $\log(r\,r!)\Le 2r^2$ and $\log n\Le d$.
+
+At the common modulus, \eqref{eq:congruences} and \eqref{eq:component}
+give
+\begin{equation*}
+  B_C\equiv u_j f'\pmod{(P,F_j(P))}.
+\end{equation*}
+This residue is nonzero since $0<|u_j|<P$, $F_j(P)$ is monic
+of positive degree and $f'$ is a unit on this component.
+As in Lemma~\ref{lem:separation}, $g_C$ cannot divide $B_C$, so
+their resultant is nonzero. For the set $K_C$ of the first $k_C$
+indices of the minor, the other congruences in \eqref{eq:congruences}
+give $R_i(B_C)=0$ for every $i\in K_C$. Lemma~\ref{lem:resultant}
+then gives
+\begin{equation*}
+  \prod_{i\in K_C}P_i^{m_i}\mid\operatorname{Res}(g_C,B_C).
+\end{equation*}
+Nonvanishing and divisibility use different indices and require
+no ordering of $P_i$ and $P$.
+
+If some rank is positive, take logarithms, sum over the positive
+ranks and use \eqref{eq:local-precision} to obtain
+\begin{equation*}
+  \frac{nY}{s}\sum_C k_C
+  <\sum_{C:\,k_C>0}\log|\operatorname{Res}(g_C,B_C)|.
+\end{equation*}
+Hadamard's inequality gives
+\begin{equation*}
+  \log|\operatorname{Res}(g_C,B_C)|
+  \Le n\log\|g_C\|_2+\deg(g_C)\log\|B_C\|_2.
+\end{equation*}
+The product of the $g_C$ over the blocks with $k_C>0$ divides $f$.
+Their degrees therefore sum to at most $n$ and \eqref{eq:one-norm}
+gives
+\begin{equation*}
+  \prod_{C:\,k_C>0}\|g_C\|_2\Le 2^n\|f\|_2.
+\end{equation*}
+By \eqref{eq:cofactors} the sum of logarithms is at most
+\begin{equation*}
+  n\bigl(n+\log\|f\|_2+12d+600r^3+H\bigr)<nY,
+\end{equation*}
+using \eqref{eq:heights} and \eqref{eq:common}. This proves
+\eqref{eq:rank-sum}, which also holds when all ranks are zero.
+\end{proof}
+
+\subsection{Trials and expected cost}
+\begin{proof}[Proof of Theorem~\ref{thm:double}]
+Run Algorithm~\ref{alg:double} and condition on the entire output
+of Proposition~\ref{prop:prepare}. For $r=1$ the immediate return
+is correct as in Theorem~\ref{thm:single}. Suppose $r\Ge 2$.
+Lemma~\ref{lem:retention} ensures $W\subseteq V$ after every
+intersection for every choice of the random bits. Hence every
+return is correct by Lemma~\ref{lem:certificate}.
+
+Consider one trial on the event of Proposition~\ref{prop:simultaneous}
+for the common column. Suppose that at each reached stage the
+selection omits no pivot in a block with several pivots and that
+the conclusion of Lemma~\ref{lem:congruences} holds. Initially
+\begin{equation*}
+  \dim V-\dim W\Le r-1\Le 2\lfloor r/2\rfloor.
+\end{equation*}
+If $\dim V-\dim W\Le 2s$ at the start of a stage, \eqref{eq:marks}
+gives $|I|\Le 8s$, so the trial continues. By
+\eqref{eq:descent} of Proposition~\ref{prop:descent}, the new
+difference is at most $s-1\Le 2\lfloor s/2\rfloor$. This proves
+the bound for the next stage. At $s=1$ we obtain $V=W$, so the
+final certification succeeds.
+
+A trial has at most $h=\lfloor\log r\rfloor$ stages. Count failure
+of the common column once, using \eqref{eq:probability}. At each stage
+condition on the history before the fresh primes for \eqref{eq:miss}
+and then on the selection before the fresh weights for
+Lemma~\ref{lem:congruences}. Summing the probabilities of a first
+failure bounds the restart probability by
+\begin{equation*}
+  (1+h)\frac{5(2R+1)^r}{J}
+    +hd\,4^{-\lceil8\log(2d)\rceil}<\frac12.
+\end{equation*}
+Indeed the two terms are at most $5r\,2^{-19r^2}$ and
+$d^2(2d)^{-16}$, respectively. These events need not be detected
+by the algorithm. Fresh trials have the same success bound conditional
+on all previous failures. The trial count is almost surely finite
+and has expectation less than two.
+
+The power $P$, the reduction of $f$, the common tree and $L_0$ cost
+$\widetilde O(nY)$ bit operations by Section~\ref{sec:pivots} and
+Lemma~\ref{lem:lift}. This cost is incurred only once. Each trial
+draws the weights of $\theta$ and computes the column in expected
+cost $\widetilde O(nY)$ by Lemma~\ref{lem:projection} and rejection
+sampling.
+
+Keep the original lists of retained rows for the intersections.
+Each has at most $r+2$ rows of length $r$ with entries bounded in
+absolute value by $R$, as required in Lemma~\ref{lem:intersections}.
+Finding normalized rows costs $\widetilde O(r^5)$ at each stage.
+Proposition~\ref{prop:selection} bounds the expected selection cost
+by $\widetilde O(nY+n^2+r^4)$, including a stage ending in a break.
+When the stage continues, the computation of the $P_i$ costs
+$\widetilde O(nY)$ and Lemma~\ref{lem:retention} bounds the cost of
+the second column. Both columns have denominator $P$ with $O(Y)$
+bits. The extraction in Proposition~\ref{prop:rows} costs
+$\widetilde O_\omega(r^{\alpha(\omega)}+rY)$.
+
+After the last intersection compute normalized rows once more and
+sort their columns lexicographically. Comparing rational entries
+of $\widetilde O(r^2)$ bits gives a sorting cost of
+$\widetilde O(r^4)$. Certification costs $\widetilde O(nY)$ by
+Lemma~\ref{lem:certificate}, also on rejection. Writing the output
+on either return path costs $O(n(d+H))$ as in Section~\ref{sec:single}.
+
+The bounds on conditional expected work hold at every reached stage.
+The factor $h$ is logarithmic, $n^2\Le nY$ and $\alpha(\omega)>5$.
+Weighting the cost of each trial by its probability of being reached
+and summing the geometric bound gives the conditional expected bit
+cost after preparation, including the common lift,
+\begin{equation}\label{eq:conditional}
+  \widetilde O_\omega\bigl(r^{\alpha(\omega)}
+       +(n+1)Y\,2^{5\sqrt{\log(n+1)}}\bigr).
+\end{equation}
+
+The immediate return for $r=1$ satisfies the same bound.
+Since $n+1\Le 2d$, we have
+\begin{equation*}
+  2^{5\sqrt{\log(n+1)}}\Le 32\cdot 2^{5\sqrt{\log d}}.
+\end{equation*}
+The logarithmic parameter of Section~\ref{sec:grid} is
+$O(\log(2dH))$. Substitute $Y=65536(d+r^3+H)$ from \eqref{eq:common}
+into \eqref{eq:conditional} and average over the preparation.
+The expected preparation cost $\widetilde O(d(d+H))$ is absorbed
+by the second term. This gives the theorem, with $r$ fixed if the
+good prime was prescribed.
+\end{proof}
+
+\subsection{Dependence on both input parameters}
+% PP main.md#main::prop::output_size
+% PP main.md#main::cor::large_height
+% PP main.md#main::cor::choice
+% PP main.md#main::cor::regimes
+For fixed $d,H$, a complete factorization has worst-case output
+length $\Omega(dH)$ bits. Indeed, fix the leading coefficient at
+$2^{H-1}$. For $H\Ge 2$ let each remaining coefficient range
+independently from $0$ to $2^{H-1}-1$. For $H=1$ use $0$ and $1$.
+The resulting polynomials have the prescribed degree and coefficient
+length. Each complete output determines the input by multiplication,
+including the signed content. Choose a shortest valid output string
+for each input. Since there are fewer than $2^j$ binary strings of
+length below $j$, some input requires at least $d\max(1,H-1)$ bits.
+This also applies to algorithms with random choices and no erroneous
+outputs.
+
+At fixed degree Corollary~\ref{cor:degree-height} gives
+$\widetilde O_d(H)$ expected bit operations for both algorithms.
+For varying degree its second bound is within a factor
+$2^{5\sqrt{\log d}}$
+of the worst-case output lower bound up to logarithms whenever
+\begin{equation*}
+  d^{\alpha(\omega)-1}\Le 2^{5\sqrt{\log d}}H.
+\end{equation*}
+In this range the term depending on $H$ dominates the degree term.
+With ordinary matrix multiplication the exponent on the left is
+$9/2$.
+
+The two bounds also give a uniform choice. Use
+Algorithm~\ref{alg:single} for $d\Le 2^{25}$ and
+Algorithm~\ref{alg:double} above that threshold. Indeed
+$2^{5\sqrt{\log d}}\Le d$ exactly when $\sqrt{\log d}\Ge 5$.
+The resulting expected bit bound is
+\begin{equation*}
+  \widetilde O_\omega\bigl(d^{\alpha(\omega)}
+    +d\min\{d,2^{5\sqrt{\log d}}\}H\bigr).
+\end{equation*}
+If $H=O(d^\tau)$ for fixed $\tau\Ge 0$, the two algorithms give
+exponents at most $\max\{\alpha(\omega),2+\tau\}$ and
+$\max\{\alpha(\omega),1+\tau\}$ up to $o(1)$, respectively.
+Here $2^{5\sqrt{\log d}}=d^{o(1)}$ and $\alpha(\omega)\Le 11/2$.
+Thus the single projection saves a fixed power over $d^6$ for
+$\tau<4$ and the two projections do so for $\tau<5$.

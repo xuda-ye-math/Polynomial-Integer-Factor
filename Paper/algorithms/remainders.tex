@@ -1,0 +1,34 @@
+All calls in this section share $N,Y$ and $b,B,L$ from
+\eqref{eq:box}. Each divisor list gives the pairs $(P_i,G_i)$.
+For squared divisors use doubled degrees. Use balanced trees
+for products and CRT, remainder trees for simultaneous reductions,
+and binary powering in the indicated quotient rings.
+
+\begin{procedure}[!htbp]
+\caption{Nodes($P$, divisors)}\label{proc:Nodes}
+$m_i\gets\deg G_i$, \quad $K_i\gets\operatorname{bits}(P_i)$, \quad $M_i\gets Lm_i$\;
+$h_i\gets Y+L(K_i+\lceil\log(2m_i)\rceil)+\lceil\log(2B^b)\rceil+4$\;
+$C\gets16P(1+\sum_j M_j)$, \quad $s_i\gets\lceil(h_i+\operatorname{bits}(C))/Y\rceil$ for each $i$\;
+Sieve the first $\max_i s_i$ primes above $\max_j M_j$ and raise each to its least power at least $2^Y$\;
+\ForEach{$i$}{
+  Take the first $s_i$ powers as $q_{i\nu}$, \quad $Q_i\gets\prod_\nu q_{i\nu}$\;
+  $U_{ij}\gets X^{B^j}\bmod(P_i,G_i)$ for $0\Le j<b$ in least nonnegative representatives\;
+  Reduce all $U_{ij}$ to the $q_{i\nu}$ and evaluate on $0,\ldots,M_i-1$ by remainder trees\;
+  $z_{i\nu t}\gets (U_{ij}(t)\bmod q_{i\nu})_{j=0}^{b-1}$ for $0\Le t<M_i$\;
+}
+\KwRet $M_i,q_{i\nu},Q_i,z_{i\nu t}$ for all indices\;
+\end{procedure}
+
+\begin{procedure}[!htbp]
+\caption{Remainders($T$, divisors)}\label{proc:Remainders}
+\lIf{the list is empty}{\KwRet the empty list}
+Use \CallProc{Nodes}($2$, divisors) and set the array $\widehat T$ to zero\;
+For each $k<N$ put $[X^k]T$ at the base $B$ digits of $k$, least significant first\;
+Evaluate $\widehat T$ at all $z_{i\nu t}$ in a single forward call to \CallProc{IntegerGrid}\;
+\ForEach{$i,\nu$}{
+  Reduce the values for $t=0,\ldots,M_i-1$ modulo $q_{i\nu}$\;
+  Interpolate in $t$ below degree $M_i$ using the basis in \eqref{eq:lagrange} and a product tree\;
+}
+For each $i$ reconstruct the coefficients by centered CRT over $\nu$ to obtain $T_i$\;
+\KwRet $\bigl(T_i\bmod(P_i,G_i)\bigr)_i$ (Proposition~\ref{prop:remainders})\;
+\end{procedure}

@@ -1,0 +1,40 @@
+% PP main.md#main::def::algorithm
+\begin{algorithm}[!htbp]
+\caption{Two projections at unequal precisions}\label{alg:double}
+\Fn{\FDouble{$F$, optional $p$}}{
+  $d\gets\deg F$, \quad $H\gets 1+\lceil\log\|F\|_\infty\rceil$\;
+  $c,f,p,(F_i(p),e_i)_{i=1}^r,\mathcal P\gets$ \CallProc{Prepare}($F$, optional $p$)\;
+  \lIf{$r=1$}{\KwRet $c$ and $(f,e_1)$}
+  $n\gets\deg f$, \quad $N\gets n+1$, \quad $m_i\gets\deg F_i(p)$ for all $i$\;
+  $Y\gets65536(d+r^3+H)$, \quad $P\gets$ least power of $p$ at least $2^Y$ as in \eqref{eq:common}\;
+  Store the tree from \CallProc{LiftTree}($P$) for all trials\;
+  $S\gets2^{256r(r+1)}$, \quad $L_0\gets\lfloor P/(4n^3\|f\|_\infty S)\rfloor$\;
+  \While{\KwTrue}{
+    Start an empty list $\mathcal Z$ of row matrices, \quad $s\gets\lfloor r/2\rfloor$\;
+    Draw a fresh $u$ uniformly from $\{0,\ldots,L_0-1\}^n$\;
+    $v\gets$ \CallProc{Pairings}($u$), \quad $\theta_i\gets v_i/P\bmod 1$ for every $i$ throughout this trial\;
+    \While{$s>0$}{
+      $U\gets$ \CallProc{Normalize}($\mathcal Z$), \quad $I\gets$ \CallProc{SelectPivots}($U$) with fresh test primes\;
+      \lIf{$|I|>8s$}{\KwBreak}
+      $\eta\gets 0\in\mathbb Q^r$, \quad $\rho\gets 0\in\mathbb Z^r$\;
+      \If{$I\ne\varnothing$}{
+        Find the largest integer $h_s\Ge 0$ with $p^{s h_s}\Le 2^{nY}$ by doubling and binary search\;
+        $P_i\gets p^{1+\lfloor h_s/m_i\rfloor}$ for $i\in I$ as in \eqref{eq:local-precision}\;
+        Obtain the pairs $(P_i,G_i)$ from \CallProc{LocalLifts}($f,p$, $F_i(p),P_i$ for $i\in I$)\;
+        Draw fresh independent $\xi_i$ uniformly in $(\mathbb Z/P_i\mathbb Z)^{m_i}$ for $i\in I$\;
+        $a\gets$ first $n$ entries of \CallProc{Transfer}($P$, pairs, $\xi_i$) with $N,Y$ as above\;
+        $(T_i)_{i\in I}\gets$ \CallProc{Remainders}($f'$, pairs)\;
+        \ForEach{$i\in I$}{
+          $v_i'\gets\langle\xi_i,T_i\rangle\bmod P_i$, \quad $\rho_i\gets\operatorname{rnd}(P v_i'/P_i)\bmod P$\;
+        }
+        $w\gets$ \CallProc{Pairings}($a$) on the common tree\;
+        $\eta_i\gets((w_i-\rho_i)\bmod P)/P$ for \emph{all} $i=1,\ldots,r$ as in \eqref{eq:second}\;
+      }
+      Append \CallProc{ShortRows}($[\theta\ \eta]$) to $\mathcal Z$, \quad $s\gets\lfloor s/2\rfloor$\;
+    }
+    \lIf{$s>0$}{\KwContinue}
+    $U\gets$ \CallProc{Normalize}($\mathcal Z$), \quad $A\gets$ \CallProc{Certify}($U$)\;
+    \lIf{$A\ne\bot$}{\KwRet $A$}
+  }
+}
+\end{algorithm}

@@ -1,0 +1,50 @@
+The next two procedures use the box in \eqref{eq:box}. In the
+forward direction the data are the coefficients of $A$. In the
+transposed direction they are the weights of the points.
+All output arrays start at zero. Repeated points keep their
+separate indices.
+
+\begin{procedure}[!htbp]
+\caption{CurveGrid($q,t$, points, data, direction)}\label{proc:CurveGrid}
+$h\gets\lfloor(L-1)/2\rfloor$, \quad $w\gets(q-1)/t-1$, \quad $\sigma\gets\lceil h/t\rceil$\;
+Keep row $wh$ of the inverse of $D\mapsto(D(\tau+X)\bmod X^\sigma)_\tau$ on $\deg D<q\sigma$\;
+Index this row by $c_{\tau j}$ as in \eqref{eq:coefficient}\;
+\ForEach{$\tau\in\mathbb F_q$}{
+  $E_\tau\gets\{\beta^{w+1}-\tau^{w+1}\mid\beta\in\mathbb F_q\}$\;
+  For each point $a$ use $C_{a,j}(z)=(z+a_j/(w+1))^{w+1}-z^{w+1}$ as in \eqref{eq:curve}\;
+  $y_a\gets C_a(\tau)$, \quad $\Delta_a\gets C_a(\tau+X)-y_a\bmod X^\sigma$\;
+  \ForEach{$k,\alpha$ with nonnegative entries and $k+|\alpha|<\sigma$}{
+    $\chi_a\gets\sum_{j<\sigma}c_{\tau j}[X^j](X^k\Delta_a^\alpha)$ for every point $a$\;
+    Restrict $e$ to $|e|\Le h$ and $e\Ge\alpha$ coordinatewise\;
+    $u_e\gets\binom e\alpha[X^k](\tau+X)^{w(h-|e|)}$ for each such $e$\;
+    \eIf{forward}{
+      Evaluate $\sum_e u_e A_e Z^{e-\alpha}$ on $E_\tau^b$ by Lemma~\ref{lem:product-grid}\;
+      Add $\chi_a$ times the value at $y_a$ to the output for $a$\;
+    }{
+      Sort by $y_a$ and sum $\lambda_a\chi_a$ on equal keys, using zero at empty grid points\;
+      Apply the transposed product grid map to these sums\;
+      For each such $e$ add $u_e$ times entry $e-\alpha$ to output $e$\;
+    }
+  }
+}
+\KwRet the accumulated values or low degree coefficients\;
+\end{procedure}
+
+\begin{procedure}[!htbp]
+\caption{PrimeGrid($q,t$, points, data, direction)}\label{proc:PrimeGrid}
+$h\gets\lfloor(L-1)/2\rfloor$, \quad $e_*\gets(B-1,\ldots,B-1)$\;
+Assign $a$ to the first $\delta\in\{0,\ldots,b\}$ for which $y=a+\delta\mathbf 1$ has no zero coordinate\;
+\ForEach{nonempty group with shift $\delta$}{
+  \eIf{forward}{
+    Translate $A$ to $A(Z-\delta\mathbf 1)$ by binomial transforms\;
+    Keep terms with $|e|\Le h$ in $G$ and put all others at $e_*-e$ in $K$\;
+    Use \CallProc{CurveGrid} on $G$ at $y$ and on $K$ at $y^{-1}$ for the group\;
+    Store $G(y)+y^{e_*}K(y^{-1})$ at the original point index\;
+  }{
+    Use \CallProc{CurveGrid} in transpose mode on $(y,\lambda_a)$ and $(y^{-1},\lambda_a y^{e_*})$ separately\;
+    At $e$ take the first result at $e$ if $|e|\Le h$, otherwise the second at $e_*-e$\;
+    Apply the transpose of the translation and add to the coefficient array\;
+  }
+}
+\KwRet the chosen map of \eqref{eq:grid-maps} over $\mathbb F_q$\;
+\end{procedure}

@@ -1,0 +1,448 @@
+\section{Local factors and exact certification}\label{sec:local}
+We first remove repetitions and choose a prime at which the distinct
+factors remain coprime. The multiplicities can then be read modulo this
+prime. All coefficient bounds in this section refer to the original
+input, even when its squarefree part has much smaller degree.
+
+For a nonzero integer polynomial $A$, let $\operatorname{pp}(A)$ be its
+primitive part with positive leading coefficient. Take polynomial gcds
+over $\mathbb Q$ in this normalization. Put
+\begin{equation}\label{eq:squarefree}
+  F_0=\operatorname{pp}(F),\qquad G=\gcd(F_0,F_0'),\qquad
+  f=F_0/G,\qquad n=\deg f.
+\end{equation}
+The signed content is $F/F_0$. Over $\mathbb Q$, each irreducible
+factor of $F_0$ occurs once in $f$, so $1\Le n\Le d$.
+
+\subsection{Coefficient bounds and arithmetic}
+% PP model.md#model::lem::height
+For a polynomial $A$, we take $\|A\|_1$ and $\|A\|_2$ on its coefficient
+vector. The following bound also controls partial products in the
+final verification.
+
+\begin{lemma}\label{lem:height}
+If nonzero polynomials $A_j$ have product dividing a nonzero $A$
+in $\mathbb Z[X]$, then
+\begin{equation}\label{eq:one-norm}
+  \prod_j\|A_j\|_1\Le 2^{\deg A}\|A\|_2.
+\end{equation}
+In particular,
+\begin{equation}\label{eq:heights}
+  \|G\|_1,\ \|f\|_1\Le 2^{2d+H},
+  \qquad \|F_0'/G\|_1\Le 2^{3d+H}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The Mahler measure of $A$ is the absolute value of its leading
+coefficient times the product of $\max(1,|\xi|)$ over its complex
+roots, counted with multiplicity. It is multiplicative and at least
+one on nonzero integer polynomials. Expanding the linear factors gives
+$\|A\|_1\Le 2^{\deg A}M(A)$, where $M(A)$ denotes this measure.
+By Jensen's formula, the logarithm of $M(A)$ is the mean of
+$\log|A|$ on the unit circle. The quadratic mean inequality and Parseval's
+identity give $M(A)\Le\|A\|_2$. Multiplication gives \eqref{eq:one-norm}.
+Apply it to $F_0$ and $F_0'$ using
+$\|F_0\|_2\Le\sqrt{d+1}\|F\|_\infty$ and
+$\|F_0'\|_2\Le d\|F_0\|_2$. The quotients in \eqref{eq:heights}
+are integral by Gauss's lemma.
+\end{proof}
+
+% PP model.md#model::prop::arithmetic
+We use quasilinear integer multiplication, division and extended gcd,
+and fast polynomial arithmetic as in \citet[Chapters~8--11]{MCA}.
+Multiplication of polynomials of length at most $m$ with $\ell$-bit
+coefficients takes $\widetilde O(m\ell)$ bit operations. Indeed, separate
+the signs and pack the coefficients in blocks of
+$2\ell+\lceil\log(2m)\rceil$ bits. The same cost holds over an
+$\ell$-bit residue ring by reduction. For division in this ring by a polynomial
+with unit leading coefficient, reverse the polynomials and invert the
+reversed divisor as a power series. The update $v\mapsto v(2-av)$
+doubles the number of correct coefficients of the inverse of $a$.
+Over a prime field of $\ell$-bit modulus a polynomial extended gcd
+has the same cost up to logarithms.
+
+For integer moduli of total bit length $L$, a remainder tree reduces
+an integer of length $\ell$ to all the moduli in
+$\widetilde O(L+\ell)$ bits of work. For pairwise coprime moduli the
+reverse tree uses extended gcds to reconstruct an integer modulo their
+product in $\widetilde O(L)$ bit operations. At each level the lengths
+of the products add to $O(L)$. We write $[\,\cdot\,]_P$ for coefficientwise
+reduction to the interval $[-P/2,P/2)$.
+
+\subsection{A table of primes}
+% PP local.md#local::lem::primes
+A prime preserves the degree of $F_0$ exactly when it preserves the
+degree of $f$, since they have the same distinct primitive factors.
+Thus $p$ is good if it preserves the degree of $F_0$ and $f$ is
+squarefree modulo $p$. We can choose such a prime while computing $G$.
+The same table of primes allows us to test divisibility modulo a
+random prime.
+
+\begin{lemma}\label{lem:primes}
+The first $1024d(d+H)$ primes can be tabulated in
+$\widetilde O(d(d+H))$ bit operations. Each has $O(\log(d+H))$ bits.
+Fewer than one eighth of the primes in the table divide
+\begin{equation}\label{eq:exceptional}
+  d\,\operatorname{lc}(F_0)\operatorname{Res}(f,F_0'/G).
+\end{equation}
+Let $a$ be primitive of degree between $1$ and $n$, with
+$\|a\|_\infty\Le 2^{4(d+H)}$. If $a$ does not divide $f$, then fewer
+than one quarter of the table primes divide $\operatorname{lc}(a)$
+or make $a$ divide $f$ modulo the prime.
+\end{lemma}
+
+\begin{proof}
+The Chebyshev bounds for the prime counting function and a sieve give
+the size and construction cost. The integer in \eqref{eq:exceptional}
+is nonzero by the definition of $G$. The Sylvester matrix has at most
+$2d$ rows. By \eqref{eq:heights} and Hadamard's inequality the logarithm
+of the absolute value of this integer is at most
+\begin{equation*}
+  \log d+H+2d(3d+H)<16d(d+H).
+\end{equation*}
+Each distinct prime divisor contributes at least one to this logarithm.
+
+For the second assertion, perform pseudo-division of $f$ by $a$ over
+the integers. At each cancellation multiply the current dividend by
+$\operatorname{lc}(a)$ and subtract the appropriate monomial multiple
+of $a$. This increases the coefficient bound by a factor at most
+$2\|a\|_\infty$. The remainder is nonzero by Gauss's lemma.
+For any nonzero coefficient of this remainder, its product with
+$\operatorname{lc}(a)$ is divisible by all the exceptional primes in
+the second assertion. There are at most $n$ cancellations, so the
+logarithm of the absolute value of this product is at most
+\begin{equation*}
+  2d+H+n\bigl(1+4(d+H)\bigr)+4(d+H)<20d(d+H).
+\end{equation*}
+Counting prime divisors again proves the claim.
+\end{proof}
+
+\subsection{The squarefree part and the local factors}
+% PP local.md#local::prop::preprocessing
+\begin{proposition}\label{prop:prepare}
+The signed content, the polynomials in \eqref{eq:squarefree}, the table
+of Lemma~\ref{lem:primes} and the monic irreducible factors of $f$ at a
+good prime $p$ can be computed by a Las Vegas algorithm in expected
+bit complexity
+\begin{equation*}
+  \widetilde O\bigl(d(d+H)\bigr).
+\end{equation*}
+This includes the multiplicity of every local factor in $F_0$ modulo $p$.
+The algorithm uses a prescribed good prime of $O(\log(d+H))$ bits
+if given and otherwise chooses one from the table.
+\end{proposition}
+
+\begin{proof}
+Compute the content by integer gcds. On each attempt draw $64(d+H)$
+distinct table primes uniformly without replacement. A rejection at any
+step starts a fresh attempt. Reduce the coefficients of $F_0,F_0'$
+to the whole sample by remainder trees. Skip primes dividing
+$d\,\operatorname{lc}(F_0)$ using the computed residues.
+At every remaining prime compute the monic gcd of the reductions of
+$F_0$ and $F_0'$. Its degree is at least $\deg G$, since the leading
+coefficient of $G$ divides that of $F_0$. At a prime not dividing
+\eqref{eq:exceptional}, the two quotients by $G$ remain coprime, so the
+degree equals $\deg G$.
+
+Keep all sampled primes of minimum gcd degree. Reject if
+none remain or if their product is less than $2^{12(d+H)}$.
+Multiply each retained monic gcd by the image of $\operatorname{lc}(F_0)$
+and use centered Chinese remaindering, coefficient by coefficient.
+Reject zero. Otherwise take the primitive part.
+
+The expected number of primes dividing \eqref{eq:exceptional} in the
+sample is less than one eighth of the sample size. By Markov's inequality,
+with probability at least $3/4$ at least half the sample avoids these
+divisors. On this event the minimum degree is $\deg G$ and the product
+test succeeds. Every monic gcd of that degree is the reduction of
+$G/\operatorname{lc}(G)$. The reconstructed polynomial is exactly
+\begin{equation*}
+  \frac{\operatorname{lc}(F_0)}{\operatorname{lc}(G)}G,
+\end{equation*}
+since its coefficient norm is at most $2^{2d+2H}$ by \eqref{eq:heights}.
+
+Require that the candidate has the minimum degree and divides both
+$F_0$ and $F_0'$ over $\mathbb Z$. Take the first retained prime in sampling
+order and reject if it divides the leading coefficient of the candidate.
+For both checks divide modulo the least power of this prime exceeding
+$2^{12(d+H)}$.
+Reject on a nonzero remainder. Center the quotients and reject if any
+coefficient of the candidate or either quotient exceeds $2^{4(d+H)}$
+in absolute value. Multiply back over $\mathbb Z$ and check both identities.
+The correct gcd and quotients pass by \eqref{eq:heights}.
+Any accepted common divisor has degree at least $\deg G$, so it is $G$
+in our normalization.
+
+At every retained prime $q$ the two quotients $f$ and $F_0'/G$ are now
+coprime modulo $q$. To see that $q$ is good, let $g$ run through the
+distinct primitive irreducible factors of $F_0$ with positive leading
+coefficient and denote their multiplicities by $e_g$. Then
+\begin{equation*}
+  f=\prod_g g,\qquad
+  F_0'/G=\sum_g e_g g'\prod_{h\ne g}h.
+\end{equation*}
+A repeated root of $f$ in an algebraic closure of the residue field
+is a repeated root of one factor or a common root of two factors.
+In either case it annuls $F_0'/G$. This proves squarefreeness.
+Unless a good prime was prescribed, take the retained prime used
+for the division checks. In either case reduce $F_0$ and $f$ modulo
+$p$ and check the degree and squarefreeness of
+$f\bmod p$ directly.
+
+A partial shuffle gives a sample of total bit length $\widetilde O(d+H)$.
+Uniform integers in an interval
+are obtained by rejection from the next power of two, with fewer than
+two draws in expectation. Including modular gcds, reconstruction and the two
+division checks, one attempt costs $\widetilde O(d(d+H))$ bit operations
+in expectation. The success probability is at least $3/4$ on every
+attempt. For any integer $K\Ge 1$, find the least power of $p$ above
+$2^K$ by doubling the exponent until the power exceeds the threshold,
+then using binary search. All powers have $O(K+\log p)$ bits.
+Repeated squaring costs $\widetilde O(K+\log p)$ bit
+operations, also when equality is allowed at the threshold.
+
+It remains to factor $f$ over $\mathbb F_p$. First group the
+factors by degree as in \citet[Section~14.2]{MCA}. Starting with
+the monic associate of $f$, take the monic gcd of the remaining
+polynomial with $X^{p^j}-X$ for $j=1,\ldots,n$ and remove it.
+This gcd, say $a_j$, is the product of the degree $j$ factors.
+Indeed an irreducible polynomial divides $X^{p^j}-X$ exactly when
+its degree divides $j$, and all smaller degrees have been removed.
+We know $r$ by summing $\deg(a_j)/j$.
+
+In each round, for each nonconstant $a_j$, draw a fresh uniform
+$u$ modulo $a_j$ and compute
+\begin{equation*}
+  \sum_{i=0}^{j-1} u^{p^i}\pmod{a_j}.
+\end{equation*}
+On each degree $j$ component this trace is a surjective linear map
+to $\mathbb F_p$. Indeed its values are fixed by Frobenius, and the
+trace polynomial has degree $p^{j-1}<p^j$, so cannot vanish on the
+whole field. The Chinese remainder theorem gives independent uniform
+trace values on the components. For odd $p$ raise the trace to
+the power $(p-1)/2$ modulo $a_j$. With $v$ the result, split each
+current piece of $a_j$ by gcds with $v,v-1,v+1$. This separates
+zero, nonzero squares and nonsquares. For $p=2$ split according
+to the two trace values.
+For odd $p$ a pair of distinct irreducible factors still in the
+same piece fails to separate in one round with probability
+\begin{equation*}
+  \frac{1}{p^2}+2\biggl(\frac{p-1}{2p}\biggr)^2\Le\frac12.
+\end{equation*}
+For $p=2$ this probability is $1/2$.
+Stop when there are $r$ pieces. After $t$ rounds the probability
+of needing another is at most $\min(1,\binom r2 2^{-t})$.
+Summing gives $O(\log(2d))$ expected rounds.
+
+Compute the successive $X^{p^j}$ modulo $f$ by $p$-th powering.
+The degree grouping uses $O(d)$ such powers, gcds and divisions of
+degree at most $d$. In each round the traces require at most
+$\sum_{a_j\ne 1}j\Le n$ further powers, and splitting uses
+$O(d)$ powers and gcds. Each operation costs $\widetilde O(d)$ bits
+since $\log p=O(\log(d+H))$. Drawing the residues costs
+$\widetilde O(d)$ bits in expectation per round. Repeated division
+of $F_0\bmod p$ by each local factor gives the multiplicities in at
+most $d$ successful divisions and $r$ failed ones. Thus the finite
+field computations cost $\widetilde O(d^2)$ bits in expectation.
+Adding the preceding costs proves the proposition.
+\end{proof}
+
+\input{algorithms/prepare}
+\FloatBarrier
+
+% PP local.md#local::def::blocks
+\subsection{Lifting and recombination}
+Fix the output of Proposition~\ref{prop:prepare}. For a positive power
+$P$ of $p$ write $F_i(P)$ for the monic lifts of the $r$ distinct
+monic irreducible factors $F_i(p)$ of $f$ modulo $p$. Their degrees
+are $m_i$. They satisfy
+\begin{equation}\label{eq:lift}
+  f\equiv\operatorname{lc}(f)\prod_{i=1}^r F_i(P)\pmod P.
+\end{equation}
+
+\begin{lemma}\label{lem:lift}
+The lifts in \eqref{eq:lift} are unique and compatible under reduction
+to smaller powers. Given $f$ modulo $P$, including its leading
+coefficient, all lifts and the products in a balanced tree on them
+can be computed in $\widetilde O(n\log P)$ bit operations.
+\end{lemma}
+
+\begin{proof}
+Form a binary product tree of height $O(\log(2r))$ modulo $p$.
+Start at its root with $f/\operatorname{lc}(f)$ modulo $P$.
+Suppose a monic parent has already been lifted. Write $a,b$ for its
+two monic child factors known modulo $p^k$. Take monic representatives
+at the next precision $p^{k'}$, where $k'=\min(2k,\log_p P)$.
+If $E$ is the parent minus $ab$ at this precision, choose corrections
+\begin{equation*}
+  \delta a=E b^{-1}\bmod a,\qquad
+  \delta b=E a^{-1}\bmod b.
+\end{equation*}
+The inverses exist since the reductions are coprime. As $E$ vanishes
+modulo $p^k$, the inverses at precision $p^k$ suffice for these
+corrections. Both corrections vanish modulo $p^k$, so their product
+vanishes modulo $p^{k'}$.
+The polynomial $b\,\delta a+a\,\delta b$ agrees with $E$ modulo both
+$a$ and $b$ and has degree below $\deg(ab)$. The Chinese remainder
+theorem gives equality and also uniqueness of the corrections.
+This proves the assertion on compatibility.
+
+Compute the initial inverses by extended gcd over $\mathbb F_p$.
+After correcting both factors, denote them again by $a,b$.
+Replace the old inverse $v$ of $b$ modulo $a$ by $v(2-bv)$ in the
+new quotient ring. The old error is still zero modulo $p^k$, and
+the update squares it. Apply the same argument to the other inverse.
+The work at a node is quasilinear in its degree times $\log P$.
+At each tree level the sum of the degrees is at most $n$.
+This proves the cost bound.
+\end{proof}
+
+\input{algorithms/lift}
+
+Each primitive irreducible factor $g$ of $f$ with positive leading
+coefficient determines a block of indices, namely those $i$ for which
+$F_i(p)$ divides $g$ modulo $p$. All these blocks are nonempty and
+partition the indices, since the degree is preserved and $f$ is
+squarefree modulo $p$. In particular every local multiplicity in a
+block equals the multiplicity of $g$ in $F_0$. If $r=1$, then $f$
+is irreducible and the recorded multiplicity suffices.
+
+For the block $C$ of $g$, uniqueness in Lemma~\ref{lem:lift} gives
+\begin{equation}\label{eq:block}
+  g\equiv\operatorname{lc}(g)\prod_{i\in C}F_i(P)\pmod P.
+\end{equation}
+Let $W\subseteq\mathbb Q^r$ be the space of vectors constant on each
+block. The block indicators form a basis of $W$.
+
+% PP local.md#local::lem::identities
+Write $T\equiv 0\bmod(P,F_i(P))$ when the reduction of $T$ modulo
+$P$ is divisible by $F_i(P)$. The following divisibility holds even
+when the powers used within one block differ.
+
+\begin{lemma}\label{lem:resultant}
+Let $I$ be a subset of the block of $g$. For each $i\in I$ let $P_i$
+be a positive power of $p$. If $T\in\mathbb Z[X]$ vanishes modulo
+$(P_i,F_i(P_i))$ for all $i\in I$, then
+\begin{equation}\label{eq:resultant}
+  \prod_{i\in I}P_i^{m_i}\mid \operatorname{Res}(g,T).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We may suppose $T\ne 0$. The leading coefficient of $g$ is a
+$p$-adic unit. Thus $\mathbb Z_p[X]/(g)$ is free of rank $\deg g$
+over the $p$-adic integers. By compatibility, \eqref{eq:block} lifts
+to a product over $\mathbb Z_p$ whose monic factors are pairwise
+coprime. The Chinese remainder theorem decomposes the quotient into
+the corresponding free modules of ranks $m_i$.
+On component $i\in I$ every entry of the matrix of multiplication by
+$T$ is divisible by $P_i$. The determinant on this component is
+divisible by $P_i^{m_i}$. The product of all component determinants
+is $\operatorname{Res}(g,T)/\operatorname{lc}(g)^{\deg T}$, by the
+norm formula for a monic polynomial. Taking $p$-adic valuations proves
+\eqref{eq:resultant}.
+\end{proof}
+
+\subsection{Exact certification}
+% PP local.md#local::def::candidate
+Suppose we have rows spanning a rational space $V$ containing $W$.
+Group the indices by equality of the columns of this list of rows.
+Two columns agree precisely when the corresponding coordinates agree
+on $V$. This criterion does not require a choice of basis.
+
+Use a power $P>2^{8(d+H)}$ of the good prime. For each group $C$ form
+\begin{equation}\label{eq:candidate}
+  a_C=\operatorname{pp}\biggl(
+    \biggl[\operatorname{lc}(f)\prod_{i\in C}F_i(P)\biggr]_P
+  \biggr),
+\end{equation}
+rejecting a zero residue before taking its primitive part.
+Require degree $\sum_{i\in C}m_i$, leading coefficient dividing
+$\operatorname{lc}(f)$, and
+\begin{equation}\label{eq:candidate-test}
+  \|a_C\|_\infty\Le 2^{4(d+H)},\qquad
+  a_C\equiv\operatorname{lc}(a_C)\prod_{i\in C}F_i(p)\pmod p.
+\end{equation}
+Require that the recorded multiplicities agree within each group.
+
+For a positive integer $b$ write $\operatorname{bits}(b)=1+\lfloor\log b\rfloor$.
+Before forming the integer product, check
+\begin{equation}\label{eq:norm-test}
+  \sum_C\operatorname{bits}(\|a_C\|_1)
+  \Le 3n+\operatorname{bits}(\|f\|_\infty)+\operatorname{bits}(n).
+\end{equation}
+Reject if any test fails. Finally accept precisely when
+$\prod_C a_C=f$ in $\mathbb Z[X]$.
+
+% PP local.md#local::lem::certificate
+\begin{lemma}\label{lem:certificate}
+For $W\subseteq V$, the test accepts if and only if $V=W$. On acceptance
+it gives the irreducible factors of $f$ with their multiplicities in $F_0$.
+Given the groups and lifts, the tests cost $\widetilde O(n\log P)$
+bit operations, including on rejection.
+\end{lemma}
+
+\begin{proof}
+A block indicator separates any two indices in different blocks.
+As these indicators belong to $V$, each group is contained in one
+block. If the product test succeeds, each $a_C$ divides $f$.
+By unique factorization it is a product of whole irreducible factors
+of $f$. Its image in \eqref{eq:candidate-test} therefore makes $C$ a
+union of blocks. The blocks are disjoint, so $C$ is a single block.
+Every row is then constant on each block, so $V\subseteq W$.
+The common multiplicity is correct by the choice of $p$.
+
+If $V=W$, the groups are exactly the blocks. For the block of $g$,
+\eqref{eq:block} shows that the residue inside \eqref{eq:candidate}
+represents $(\operatorname{lc}(f)/\operatorname{lc}(g))g$.
+By \eqref{eq:one-norm} and \eqref{eq:heights} its magnitude in every
+coefficient is at most $2^{4d+2H}<P/2$. Thus centering is exact and
+$a_C=g$. Applied to $f$, \eqref{eq:one-norm} gives
+\begin{equation*}
+  \prod_C\|a_C\|_1\Le 2^n\sqrt{n+1}\,\|f\|_\infty.
+\end{equation*}
+Since $\operatorname{bits}(b)\Le 1+\log b$ and there are at most $n$
+factors, this gives \eqref{eq:norm-test}. All the other tests follow
+from the block description.
+
+The groups are disjoint and their degrees sum to $n$. Product trees
+compute all the modular products in $\widetilde O(n\log P)$ bits of
+work. Taking contents, testing the leading coefficients and computing
+the norms have the same bound. If \eqref{eq:norm-test} holds, the
+one-norm of every partial product is at most the product of the
+one-norms of its factors. By \eqref{eq:heights}, all intermediate
+coefficients thus have $O(d+H)$ bits. A final product tree costs
+$\widetilde O(n(d+H))$ bit operations, within the stated bound.
+\end{proof}
+
+\input{algorithms/certify}
+\FloatBarrier
+
+% PP local.md#local::cor::zassenhaus
+To obtain the Zassenhaus bound in Table~\ref{tab:costs}, start with
+$f$ and its local factors at a good prime of $O(\log(d+H))$ bits. Lift once
+to the least power $P>2^{8(d+H)}$. Among the remaining indices try
+nonempty proper subsets in order of increasing total degree. For
+each subset and its complement in the remaining set, form the two
+primitive parts in \eqref{eq:candidate}. Accept a split if their
+product equals the remaining polynomial in $\mathbb Z[X]$.
+
+For any union of blocks the same bound $2^{4d+2H}$ as above gives
+exact recovery. Conversely, each candidate retains its prescribed
+local factors modulo $p$ since its leading coefficient before taking
+the primitive part is $\operatorname{lc}(f)$, a unit modulo $p$.
+Thus the first successful subset gives an irreducible factor.
+Remove its indices and continue. If no split succeeds, the remainder
+is irreducible.
+
+With $j$ indices left there are fewer than $2^j$ tests. Even scanning
+all subsets once per possible degree costs $\widetilde O(2^j d^2)$
+bit operations. Each success decreases $j$, so the total number of
+tests is less than $2^{r+1}$. The lift and each test separately cost
+$\widetilde O(d(d+H))$ bit operations
+by Lemma~\ref{lem:lift} and the product bounds above. Even rejected
+candidates have $O(d+H)$-bit coefficients by centering.
+For a prescribed good prime, adding the expected cost of
+Proposition~\ref{prop:prepare} gives the same overall bound
+$\widetilde O(2^r d(d+H))$ for complete factorization.

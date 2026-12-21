@@ -1,0 +1,191 @@
+\section{Two comparisons with classical reduction}\label{sec:comparison}
+\subsection{A deterministic degree test}
+We combine the polynomial lattice of \citet[(2.6) and
+Proposition~2.13]{LLL} with the reduction cost in
+Proposition~\ref{prop:reduction}. Ordering the basis by degree
+controls all its initial Gram determinants.
+
+% PP comparison.md#comparison::thm::baseline
+\begin{proposition}\label{prop:deterministic}
+Under the matrix multiplication assumption of Section~\ref{sec:introduction},
+a deterministic algorithm factors $F$ with bit complexity
+\begin{equation*}
+  \widetilde O_\omega\bigl(d^{\alpha(\omega)-2}(d+H)^2\bigr).
+\end{equation*}
+\end{proposition}
+
+% PP comparison.md#comparison::lem::deterministic
+\begin{proof}
+Use the entire table of Lemma~\ref{lem:primes} in place of the
+sample in Proposition~\ref{prop:prepare}. More than seven eighths
+of the primes avoid \eqref{eq:exceptional}. Hence the minimum gcd
+degree is $\deg G$ and the product of the primes attaining it
+exceeds $2^{12(d+H)}$. The same reconstruction and division tests
+give $G,f$ and a good prime $p$. The table has total bit length
+$\widetilde O(d(d+H))$. Simultaneous reductions, modular gcds and
+reconstruction cost $\widetilde O(d^2(d+H))$ bit operations.
+
+For the deterministic modular factorization, compute a basis of the
+Frobenius fixed space in $\mathbb F_p[X]/(f)$. Successive powers
+of $X^p$ modulo $f$ give the columns of the Frobenius matrix.
+Computing the matrix and solving the linear system cost
+$\widetilde O(d^3)$ bit operations. For each basis element $u$, split
+each current piece $a$ into the nonconstant monic gcds of $a$ with
+$u-\lambda$ as $\lambda$ runs over $\mathbb F_p$. These gcds
+partition the irreducible factors of $a$ according to the value
+of $u$ on each component. For each pair of distinct components,
+some basis element separates them since the fixed space contains
+all tuples of scalars.
+There are at most $d^2p$ gcds of degree at most $d$. Since
+$p=\widetilde O(d(d+H))$, the entire preparation, including the
+multiplicities, costs $\widetilde O(d^4(d+H))$ bit operations.
+
+% PP comparison.md#comparison::def::classical
+Choose an index $i$ whose block has yet to be found. Let $g$ be
+the corresponding irreducible factor and $k=\deg g$. Take the least
+power $P$ of $p$ with
+\begin{equation}\label{eq:degree-precision}
+  P^{m_i}>2^{16d(d+H)}.
+\end{equation}
+Represent $F_i(P)$ by the monic integer polynomial $h$ with lower
+coefficients in $[0,P)$. To test a degree $m$ between $m_i$ and $n$,
+use the coefficient rows in increasing degree order of
+\begin{equation*}
+  P,PX,\ldots,PX^{m_i-1},\qquad h,Xh,\ldots,X^{m-m_i}h.
+\end{equation*}
+By monic division their integer span consists of all integer
+polynomials of degree at most $m$ divisible by $h$ modulo $P$.
+
+% PP comparison.md#comparison::lem::degree_test
+The first $j$ rows vanish beyond column $j$ and are triangular in
+the first $j$ columns. Their Gram determinant is $P^{2\min(j,m_i)}$.
+The squared row norms are at most $(m+1)P^2$. By minimality,
+\begin{equation*}
+  m_i\log P\Le 16d(d+H)+m_i\log p=O(d(d+H)).
+\end{equation*}
+Thus we may take $L=O(d(d+H))$ in \eqref{eq:reduction}.
+
+Let $b_1$ be the first row of the basis computed in the proof of
+Proposition~\ref{prop:reduction}. We claim that
+\begin{equation*}
+  k\Le m\quad\Longleftrightarrow\quad \|b_1\|_2\Le 2^{8(d+H)}.
+\end{equation*}
+If $k\Le m$, then $g$ belongs to the lattice by \eqref{eq:block}.
+The projection argument of Proposition~\ref{prop:reduction}
+gives $\|b_1\|_2\Le 2^{3(m+1)/2}\|g\|_2$. This suffices by \eqref{eq:one-norm},
+since $\|g\|_2\Le 2^{2d+H}$.
+Conversely, suppose the norm test succeeds. By Lemma~\ref{lem:resultant},
+$P^{m_i}$ divides $\operatorname{Res}(g,b_1)$. Hadamard's inequality
+and \eqref{eq:degree-precision} give
+\begin{equation*}
+  |\operatorname{Res}(g,b_1)|
+  \Le\|g\|_2^m\|b_1\|_2^k
+  \Le 2^{d(2d+H+8(d+H))}<P^{m_i}.
+\end{equation*}
+Thus $g$ divides the nonzero polynomial $b_1$.
+At the least successful degree, $\operatorname{pp}(b_1)=g$.
+
+Start at $m_i$ and double $m$, stopping at $n$ if necessary.
+After the first success use binary search for the least successful
+degree, with $m_i-1$ as an initial lower endpoint. All
+$O(\log(2d))$ tests have dimension at most $2k+1$.
+Remove the indices of the local factors dividing $g$ modulo $p$,
+record its multiplicity and repeat until no index remains.
+
+Use Lemma~\ref{lem:lift} once at the least power $p^e$ exceeding
+$2^{16d(d+H)}$. Truncate the lifts to $P=p^{1+\lfloor(e-1)/m_i\rfloor}$
+for \eqref{eq:degree-precision}. Taking the largest input row norm
+for $t$ in Proposition~\ref{prop:reduction} bounds all output entries
+by $O(d(d+H))$ bits, even on a failed test. Since the degrees $k$
+sum to $n$, their squares sum to at most $n^2$. Computing the lifts,
+writing the bases, testing norms, taking primitive parts and identifying
+the blocks thus cost $\widetilde O(d^3(d+H))$ bit operations in all.
+By \eqref{eq:reduction} the reductions
+over the distinct $g$ cost at most
+\begin{equation*}
+  \widetilde O_\omega\biggl(\sum_{g}
+  \bigl(k^\omega d(d+H)+k^{\alpha(\omega)-4}d^2(d+H)^2\bigr)\biggr),
+  \qquad k=\deg g.
+\end{equation*}
+Both powers of $k$ exceed one, so each sum of powers is bounded
+by the same power of $d$. The first term and the preparation cost
+are at most $\widetilde O_\omega(d^4(d+H))$. The second absorbs
+this bound since $\alpha(\omega)>5$ and $d+H\Ge d$.
+\end{proof}
+
+For $H=O(d)$ this bound has the same degree exponent as
+Corollary~\ref{cor:degree-height}.
+
+\subsection{Overlapping windows for classical reduction}
+For the projection test in Proposition~\ref{prop:rows} we can
+also use the original reduction of \citet{LLL}.
+We split each column into overlapping windows to shorten the entries
+of the input basis.
+
+% PP projection.md#projection::cor::windows
+% PP main.md#main::cor::classical_height
+\begin{proposition}\label{prop:classical}
+With classical reduction and the window construction below,
+Algorithm~\ref{alg:double} is Las Vegas with expected bit complexity
+\begin{equation*}
+  \widetilde O\bigl(d^7+d\,2^{5\sqrt{\log d}}H\bigr).
+\end{equation*}
+\end{proposition}
+
+\begin{proof}
+Suppose $r\Ge 2$. Put $\beta=2^{256r}$, so $S=\beta^{r+1}$ in
+\eqref{eq:scales}. For each of the $a$ original projections $x$,
+replace its column of $A$ in \eqref{eq:basis} by $r$ columns with entries
+\begin{equation}\label{eq:windows}
+  \lfloor\beta^{j+2}x_i+1/2\rfloor\bmod\beta^2,
+  \qquad 0\Le j<r,\quad 1\Le i\Le r.
+\end{equation}
+Replace the lower diagonal block by $\beta^2 I_{ar}$.
+The dimension is $(a+1)r\Le 3r$. Retain the first $r$ coordinates
+of the reduced rows of norm at most $R$.
+
+Each $\beta^{j+2}$ is a multiple of $\beta^2$ and at most $S$.
+Thus the lift of a block indicator from
+Proposition~\ref{prop:rows} has each appended entry bounded by
+$1/4+r/2$ in absolute value. Its norm is at most
+\begin{equation*}
+  \sqrt{r+ar(1/4+r/2)^2}\Le 3r^2.
+\end{equation*}
+The size and adjacent length conditions of \citet[(1.4)--(1.5)]{LLL}
+give $\|b_{i-1}^*\|_2^2\Le 2\|b_i^*\|_2^2$.
+The last paragraph of the proof of Proposition~\ref{prop:reduction}
+therefore applies. Since $2^{9r/2}3r^2\Le R$, the retained rows
+span a space containing $W$.
+
+For a retained row $z$ put $y=\langle z,x\rangle$. By
+\eqref{eq:windows}, the appended entries and the rounding errors
+give integers $u_j$ with
+\begin{equation*}
+  |\beta^j y-u_j|\Le (1+r)R/\beta^2,\qquad 0\Le j<r.
+\end{equation*}
+For consecutive indices,
+\begin{equation*}
+  |u_{j+1}-\beta u_j|\Le(\beta+1)(1+r)R/\beta^2<1.
+\end{equation*}
+Hence $u_{r-1}=\beta^{r-1}u_0$. Dividing the last approximation
+by $\beta^{r-1}$ gives \eqref{eq:distance}.
+
+For $K$-bit fractions one division per entry gives the first
+$\log S+1$ binary fractional digits, padding with zeros when the
+expansion terminates. Reading each window with its rounding bit
+gives the basis in $\widetilde O(rK+r^3)$ bit operations.
+The squared row norms have $O(r)$ bits. By
+\citet[Proposition~1.26]{LLL}, reduction uses $O(r^5)$ arithmetic
+operations on integers of $O(r^2)$ bits, at total bit cost
+$\widetilde O(r^7)$. This includes the cost of testing the norms
+of the resulting rows. In Section~\ref{sec:double} the probability
+estimates and certification use only the containment and the bounds
+on the retained rows. With at most $3r$ rows per matrix, the system
+in the proof of Lemma~\ref{lem:intersections} still has $O(r\log r)$
+rows and columns. The same $\widetilde O(r^5)$ cost bound applies.
+Substitution of the new reduction cost proves the proposition.
+\end{proof}
+
+The exponent $11/2$ at $\omega=3$ in Corollary~\ref{cor:degree-height}
+uses the faster reduction of \citet{Storjohann} with ordinary
+matrix multiplication.

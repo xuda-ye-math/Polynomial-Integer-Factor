@@ -1,0 +1,23 @@
+For a list of current lifts $G_i$ at powers $P_i'$, a square
+remainder step calls \CallProc{Remainders} on $T$ with all pairs
+$(P_i',G_i^2)$ in the list. Dividing each returned residue by $G_i$
+gives the quotient $C_{1i}$ and remainder $C_{0i}$ of
+\eqref{eq:square-rem}. The next procedure starts from the original
+modular factors even if larger lifts are available.
+
+\begin{procedure}[!htbp]
+\caption{LocalLifts($T,p$, factors and target powers)}\label{proc:LocalLifts}
+For each selected index $i$ set $G_i\gets F_i(p)$ and $P_i'\gets p$\;
+Keep a list of active indices with $P_i'<P_i$\;
+Take square remainders on the active list and set $v_i\gets C_{1i}^{-1}\bmod(p,G_i)$ by extended gcd\;
+\While{the active list is nonempty}{
+  $P_i'\gets\min((P_i')^2,P_i)$ for all active $i$\;
+  Lift the coefficients of $G_i,v_i$ by least nonnegative representatives to $P_i'$\;
+  Take square remainders on the active list\;
+  $G_i\gets G_i+\bigl(C_{0i}v_i\bmod(P_i',G_i)\bigr)$ for each active $i$\;
+  Remove all $i$ with $P_i'=P_i$ from the active list, keeping their $G_i$\;
+  Take square remainders again for the remaining indices with the corrected $G_i$\;
+  $v_i\gets v_i(2-C_{1i}v_i)\bmod(P_i',G_i)$ for each remaining $i$\;
+}
+\KwRet the pairs $(P_i,G_i)$ for all selected indices (Corollary~\ref{cor:unequal})\;
+\end{procedure}

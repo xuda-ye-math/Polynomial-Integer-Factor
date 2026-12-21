@@ -1,0 +1,5 @@
+method,settings,n_settings,faster_all_three,median_speedup,slowest5_speedup,slowest1_speedup,wins,ties,losses,losses_1ms,losses_2x_and_1ms,min_lower_joint95,no_trial_settings
+Prism,all,89,89,12.8620915,10.4248414,10.4157781,179304,0,120,3,1,1.0853458,14
+Prism_three_primes,all,89,88,3.7991591,3.8780555,4.1469849,177165,5,2254,1,0,0.9851852,14
+Prism,restricted,71,71,10.7283197,9.2424938,8.9550514,143016,0,120,3,1,1.0853458,13
+Prism_three_primes,restricted,71,70,3.7215178,3.2371883,3.1397507,140877,5,2254,1,0,0.9851852,14

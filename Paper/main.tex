@@ -1,0 +1,51 @@
+\documentclass[11pt,letterpaper]{article}
+\input{preamble}
+\input{algorithms/layout}
+\title{Factoring Integer Polynomials\\by Random Projections}
+\author{Xuda Ye}
+\affil{Department of Mathematics, Purdue University, West Lafayette, IN 47907, USA}
+\hypersetup{pdfauthor={Xuda Ye}}
+\date{}
+
+\begin{document}
+\linespread{1.065}\selectfont
+\thispagestyle{empty}
+\maketitle
+\pagestyle{fancy}
+
+\input{sections/01-introduction}
+\Needspace{12\baselineskip}
+\input{sections/02-local}
+\Needspace{12\baselineskip}
+\input{sections/03-projection}
+\Needspace{14\baselineskip}
+\input{sections/04-single}
+\FloatBarrier
+
+\Needspace{12\baselineskip}
+\input{sections/05-pivots}
+\Needspace{12\baselineskip}
+\input{sections/06-grid}
+\Needspace{12\baselineskip}
+\input{sections/07-batch}
+\Needspace{14\baselineskip}
+\input{sections/08-double}
+\FloatBarrier
+
+\Needspace{12\baselineskip}
+\input{sections/09-experiments}
+\FloatBarrier
+\input{sections/availability}
+
+\clearpage
+\appendix
+\input{appendices/a-comparison}
+\Needspace{14\baselineskip}
+\input{appendices/b-matrix}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

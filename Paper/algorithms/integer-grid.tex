@@ -1,0 +1,18 @@
+\begin{procedure}[!htbp]
+\caption{IntegerGrid(points, data, direction)}\label{proc:IntegerGrid}
+\lIf{$M=0$}{\KwRet the empty list in forward mode and the zero array otherwise}
+Take $\ell_1,\ell_2$ to be the maximum bit lengths of the data and the coordinates, counting one bit for zero\;
+$u\gets\ell_1+L\ell_2+\lceil\log(2M+2B^b)\rceil+2$\;
+Double the sieve cutoff until the outer primes have product above $2^u$ by a product tree\;
+$k\gets$ bit length of the largest outer prime, \quad $u'\gets u-\ell_1-L\ell_2+(L+1)k$\;
+$Q\gets2(B-1)$, \quad $m\gets\lceil\log B\rceil$, \quad $\ell\gets\lceil\log(2NY)\rceil$\;
+For $m\Ge6$ sieve $b<q\Le Q\ell^{48}$ for $u'+1$ distinct inner primes with divisors $t\mid q-1$ in $[Q(1-3/m),Q]$ as in \eqref{eq:suitable}\;
+\lIf{$m<6$ or too few primes}{\KwRet the direct integer sums in \eqref{eq:grid-maps}}
+Reduce all inputs to least nonnegative representatives at all outer primes by remainder trees\;
+\ForEach{outer prime}{
+  Reduce its representatives at all inner primes by remainder trees\;
+  For each pair $(q,t)$ call \CallProc{PrimeGrid} with these residues in the requested direction\;
+  Reconstruct by centered CRT over the inner primes and reduce modulo the outer prime\;
+}
+\KwRet the centered CRT over the outer primes\;
+\end{procedure}

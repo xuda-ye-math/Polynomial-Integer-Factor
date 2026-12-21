@@ -1,0 +1,33 @@
+% The ruled caption sits above the box in which algorithm2e sets its target.
+\IfSocketExistsTF{hyp/raisedlink}{%
+  \NewSocketPlug{hyp/raisedlink}{algorithm}{%
+    \vbox to 0pt{\kern-22pt\hbox{#1}\vss}\nointerlineskip}
+  \newcommand{\RaiseAlgorithmTarget}{%
+    \AddToHookNext{makelinktarget}{%
+      \advance\normalbaselineskip by 22pt
+      \AssignSocketPlug{hyp/raisedlink}{algorithm}}}
+  \AddToHook{cmd/algocf@caption@algo/before}{\RaiseAlgorithmTarget}
+  \AddToHook{cmd/algocf@caption@proc/before}{\RaiseAlgorithmTarget}
+}{}
+\DontPrintSemicolon
+\SetAlgoCaptionSeparator{.}
+\SetAlCapFnt{\small\color{Ink}}
+\SetAlCapNameFnt{\small\color{Ink}}
+\SetAlCapNameSty{textbf}
+\SetAlFnt{\small}
+\SetNlSty{textnormal}{\color{Accent}}{}
+\SetArgSty{textnormal}
+\SetFuncSty{textsc}
+\SetFuncArgSty{textnormal}
+\SetProcNameSty{textsc}
+\SetProcArgSty{textnormal}
+\SetProcFnt{\small\color{Ink}}
+\SetProcNameFnt{\small\color{Ink}}
+\SetProcArgFnt{\small\color{Ink}}
+\newcommand{\CallProc}[1]{\hyperref[proc:#1]{\textsc{#1}}}
+\SetKwProg{Fn}{function}{}{}
+\SetKw{KwBreak}{break}
+\SetKw{KwContinue}{continue}
+\SetKw{KwTrue}{true}
+\SetKwFunction{FSingle}{SingleProjection}
+\SetKwFunction{FDouble}{DoubleProjection}

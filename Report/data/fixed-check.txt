@@ -1,0 +1,1 @@
+Verified 348 scheduled calls across 22 polynomials and 2 methods. 1 reached the time limit. 347 complete outputs checked against canonical factors, 22 polynomials reconstructed independently using Python integers.

@@ -1,0 +1,27 @@
+For the three roundings in this procedure and for the correction
+in the second projection, write $\operatorname{rnd}(x)=\lceil x-1/2\rceil$.
+The entrywise rounding in \CallProc{ShortRows} uses the opposite tie rule.
+
+\begin{procedure}[!htbp]
+\caption{Transfer($P$, divisors, weights $\xi_i$)}\label{proc:Transfer}
+\lIf{the list is empty}{\KwRet $N$ zeros}
+Use \CallProc{Nodes}($P$, divisors), \quad $M\gets\sum_{i,\nu}M_i$\;
+\ForEach{$i$}{
+  $D\gets X^{m_i}G_i(1/X)$, \quad $U\gets D\sum_{j<m_i}\xi_{ij}X^j\bmod X^{m_i}$ over $\mathbb Z/P_i\mathbb Z$\;
+  $v_{ij}\gets [X^j](U/D\bmod X^{M_i})$ in least nonnegative representatives\;
+  $c_{ij}\gets\operatorname{rnd}(Q_i v_{ij}/P_i)$ for $0\Le j<M_i$\;
+  Use remainder trees for $Q_i\bmod q_{i\nu}^2$ and $c_{ij}\bmod q_{i\nu}$ over all $\nu$\;
+  \ForEach{$\nu$}{
+    $q\gets q_{i\nu}$, \quad $u\gets((Q_i\bmod q^2)/q)^{-1}\bmod q$\;
+    $c_{i\nu j}\gets (c_{ij}\bmod q)u\bmod q$ for all $j$\;
+    $V_i\gets\prod_{t=0}^{M_i-1}(X-t)\bmod q$\;
+    Set $[X^h]A=\sum_{j<M_i}c_{i\nu j}[X^{j+h+1}]V_i\bmod q$ by reversed convolution\;
+    $\lambda_{i\nu t}\gets A(t)/V_i'(t)\bmod q$ by multipoint evaluation for $0\Le t<M_i$\;
+  }
+}
+$Q'\gets$ least power of two exceeding $16P(M+1)(1+\max_{i,\nu}q_{i\nu})^L$\;
+$w_{i\nu t}\gets\operatorname{rnd}(Q'\lambda_{i\nu t}/q_{i\nu})$ with $0\Le\lambda_{i\nu t}<q_{i\nu}$\;
+Compute $b_e\gets\sum_{i,\nu,t} w_{i\nu t}z_{i\nu t}^e$ by one transposed call to \CallProc{IntegerGrid}\;
+For $0\Le k<N$ take $e$ to be the base $B$ digits of $k$ and set $a_k\gets\operatorname{rnd}(P b_e/Q')\bmod P$\;
+\KwRet $(a_0,\ldots,a_{N-1})$ satisfying \eqref{eq:transpose}\;
+\end{procedure}

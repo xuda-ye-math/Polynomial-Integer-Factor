@@ -1,0 +1,518 @@
+\section{An explicit bound for matrix multiplication}\label{sec:matrix}
+The block identity in \citet[Section~4.3]{Pass} depends on the
+chosen exponent above $9/4$. We give one algorithm for all sizes.
+For a related construction counting preprocessing steps and field
+operations in characteristic zero, see \citet[Section~5]{GBN}.
+Here we count bit operations on integers, including the construction
+of the linear maps. For $x\Ge 1$ put
+\begin{equation}\label{eq:overhead}
+  \Psi(x)=2^{12(\log x)^{3/4}\sqrt{\log\log(4x)}}.
+\end{equation}
+
+% PP matrix.md#matrix::thm::integer_product
+\begin{proposition}\label{prop:integer-product}
+One deterministic algorithm multiplies two $m$ by $m$ matrices of
+$\ell$-bit integers, for all $m,\ell\Ge 1$, with bit complexity
+\begin{equation*}
+  \widetilde O\bigl(m^{9/4}\Psi(m)\ell\bigr).
+\end{equation*}
+\end{proposition}
+
+\subsection{Polynomial packings}
+% PP matrix.md#matrix::def::packing
+We use the products of \citet[Section~2]{Pass}. A shape
+$P=(I,J,K)$ specifies three finite sets of exponent vectors.
+The product $P[x,y,z]$ multiplies two Laurent polynomials supported
+on $I,J$ with matrix coefficients of sizes $x$ by $y$ and $y$ by $z$.
+It returns the coefficients indexed by $K$. We omit the dimensions
+for scalar coefficients. In a tensor product the variables are
+disjoint, the index sets are Cartesian products and the corresponding
+matrix dimensions multiply.
+
+Number the two inputs and the output in that order. Exponents
+$i,j,k$ contribute when $i+j-k=0$. Thus a permutation of the three
+roles permutes $(I,J,-K)$ and then negates the new third set.
+The dimensions $x,y,z$ index the pairs of roles $(1,3),(1,2),(2,3)$,
+respectively, and follow these pairs. Write $P^{(ij)}$ for the
+exchange of roles $i,j$. Let $\mathcal F_{a,L}$ be the univariate
+full product with exponent intervals starting at zero of lengths
+$a,L,a+L-1$. Its middle product is
+$\mathcal M_{a,L}=\mathcal F_{a,L}^{(23)}$. It has the same left
+support. After shifting the right input to start at zero it returns
+the coefficients of degrees $a-1,\ldots,a+L-2$.
+
+A packing computes a list of target products using a list of source
+products. Two linear maps encode the left and right inputs separately
+and a third decodes the source outputs. The maps have entries in
+$\mathbb Q[\zeta,\zeta^{-1}]$. For arbitrary input coefficients
+every decoded entry must be a polynomial in $\zeta$ with constant
+term the requested output. In a packing with a common left input
+all products on both sides use this input unchanged.
+
+% PP matrix.md#matrix::lem::rules
+The rules of \citet[Lemmas~2.7--2.9]{Pass} follow by considering
+the coefficient of each pair of input entries in each output.
+Tensoring multiplies these polynomials. For independent products,
+exchanging roles permutes the three indices of the bilinear tensor,
+transposing a linear map whenever an input and the output exchange
+roles. With a common left input we may still exchange roles $2,3$
+by fixing that input and transposing the remaining linear map.
+We can discard a target by setting its private inputs to zero.
+
+Suppose the absolute Laurent exponents in the three maps of a packing
+are at most $A$. To supply its sources by a second packing with bound
+$B$, substitute $\zeta^{3A+1}$ for the parameter of the second.
+Each error is bilinear in the encoded inputs. The two encoders and
+the decoder of the first packing together lose at most $3A$ powers,
+so the error has zero constant term and no pole. Each composite map
+uses just one map from each packing, giving the new bound
+\begin{equation}\label{eq:packing-degree}
+  A+(3A+1)B.
+\end{equation}
+
+\subsection{Grouping and interpolation}
+% PP matrix.md#matrix::def::parameters
+Fix an integer $c\Ge 2$ and put
+\begin{equation}\label{eq:positions}
+  b=\lceil\log c\rceil,\qquad s=c^2 b,\qquad
+  t=\biggl\lfloor\frac{s+1}{c+2}\biggr\rfloor.
+\end{equation}
+We group products having their middle products in the same positions.
+The groups will be indexed by a grid of side $w$. Set
+\begin{equation}\label{eq:group-sizes}
+  w=\biggl\lfloor\binom{s}{t}^{2/b}\biggr\rfloor,\qquad
+  g=w^b,\qquad W=g(c+1)^{2(s-t)},\qquad u=c^{2s}.
+\end{equation}
+For positive integers $a,L$ use the shape
+\begin{equation}\label{eq:paired}
+  T_{a,L}=(\mathcal F_{a,L}\otimes\mathcal M_{a,L})^{\otimes s}.
+\end{equation}
+
+% PP matrix.md#matrix::lem::grouping
+\begin{lemma}\label{lem:grouping}
+Let $L'>L$ satisfy $c(L'-L)\Ge a+2L-1$.
+With a common left input one can pack $g$ products of shape
+$T_{a,L}[1,1,W/g]$, each up to an individual permutation of its
+variables, into one $T_{a,L'}[1,1,u]$. The absolute Laurent
+exponents are at most $2s$ and
+\begin{equation}\label{eq:group-bound}
+  \frac{(c+2)^{2s}}{2^b(s+1)^2}\Le W\Le(c+2)^{2s}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By \citet[Theorem~3.1]{Pass} one can pack $c+1$ full products and
+one middle product of lengths $a,L$ into $c$ full products of
+lengths $a,L'$ with the same left input. We recall the maps to
+bound their coefficients. Put $\delta=L'-L$ and $n=a+L-1$.
+Write $A$ for the left input, $B_0,\ldots,B_c$ for the full right
+inputs and $C$ for the shifted middle input of length $n$.
+Split $C=\sum_{j=0}^{c-1}X^{j\delta}C_j$ into blocks of length
+$\delta$, padding with zeros. The source products are
+\begin{equation*}
+  U_j=A(B_j-X^\delta B_{j+1}+\zeta X^L C_j),
+  \qquad 0\Le j<c.
+\end{equation*}
+Their shifted sum is
+\begin{equation*}
+  \sum_{j=0}^{c-1}X^{j\delta}U_j
+  =AB_0+\zeta X^L AC-X^{c\delta}AB_c.
+\end{equation*}
+Since $c\delta\Ge n+L$, the $L$ coefficients starting at degree $n$
+give the middle product after division by $\zeta$. The first $n$
+coefficients give $AB_0$ modulo $\zeta$. From the current length-$n$
+answer for $AB_j$ subtract $U_j$ and take the $n$ coefficients
+starting at degree $\delta$ to obtain $AB_{j+1}$ modulo $\zeta$.
+Each map thus has absolute Laurent exponents at most one.
+
+Tensor $s$ copies of this packing with $s$ copies of its transpose
+in roles $2,3$. After a common reordering, the $u$ scalar sources
+have shape $T_{a,L'}$ and concatenate as columns. Keep target words
+with exactly $t$ middle products in the first half and $t$ full
+products in the second. Each word has $s$ factors of either kind,
+so its shape agrees with \eqref{eq:paired} up to a permutation.
+There are $\binom{s}{t}^2$ choices of the two position sets.
+For each choice the $(c+1)^{2(s-t)}$ words have identical supports.
+Their right inputs and outputs concatenate as columns. Take the
+first $g$ choices in lexicographic order. We keep the original
+variable order within each group while the left input is shared.
+
+Consecutive ratios show that $t$ maximizes
+$\binom{s}{j}(c+1)^{s-j}$. The maximum lies between $(c+2)^s/(s+1)$
+and $(c+2)^s$ by the binomial theorem. Squaring and using
+$2^{-b}\binom{s}{t}^2\Le g\Le\binom{s}{t}^2$ proves~\eqref{eq:group-bound}.
+\end{proof}
+
+% PP matrix.md#matrix::lem::independent
+We now interpolate in $b$ variables to separate the left inputs.
+The degree in each variable depends only on the grid side $w$.
+
+\begin{lemma}\label{lem:grid-packing}
+Under the hypotheses of Lemma~\ref{lem:grouping} one can pack $g$
+independent $T_{a,L}[1,1,W]$ products into at most $2^b g$ products
+$T_{a,L'}[1,1,u]$. With $N=b(w-1)$, the absolute Laurent exponents
+in each map are at most $2s(N+1)+2N$.
+\end{lemma}
+
+\begin{proof}
+Adapt the interpolation of \citet[Lemma~3.4]{Pass} to the product
+grid $\{0,\ldots,w-1\}^b$. Index the groups by grid points $i$.
+Let $P_i$ denote the product of width $W/g$ in the original variable
+order of group $i$. Give the corresponding target of width $W$ its
+own left input $A_i$ and split its right input into blocks $B_{ij}$
+of width $W/g$, indexed by grid points $j$.
+For the univariate Lagrange basis $\lambda_0,\ldots,\lambda_{w-1}$ on
+$0,\ldots,w-1$ form the interpolants in $Y=(Y_1,\ldots,Y_b)$
+\begin{equation}\label{eq:moving-grid}
+  A(Y)=\sum_i A_i\prod_{\nu=1}^b\lambda_{i_\nu}(Y_\nu),\qquad
+  B_i(Y)=\sum_j B_{ij}\prod_{\nu=1}^b
+    \lambda_{j_\nu}\biggl(\frac{Y_\nu-i_\nu}{\zeta}\biggr).
+\end{equation}
+All left supports coincide, and the right supports are preserved
+separately for each $i$. We have $A(i)=A_i$ and
+$B_i(i+\zeta j)=B_{ij}$. The lowest possible power of $\zeta$
+in $B_i$ is $-N$.
+
+At each point of $\{0,\ldots,2w-2\}^b$ apply
+Lemma~\ref{lem:grouping} with parameter $\zeta^{N+1}$.
+Each error is linear in the right inputs, so after
+substitution it is divisible by $\zeta$ in $\mathbb Q[\zeta]$.
+Interpolate in $Y$. Each desired product has degree
+at most $2w-2$ in each variable. Hence the interpolant for group $i$
+is
+\begin{equation*}
+  P_i\bigl(A(Y),B_i(Y)\bigr)+\zeta R_i(Y,\zeta),
+\end{equation*}
+with $R_i$ polynomial. The first term may have a pole before
+evaluation. At $Y=i+\zeta j$ it becomes
+$P_i(A(i+\zeta j),B_{ij})$, a polynomial with constant term
+$P_i(A_i,B_{ij})$. Concatenate the blocks. The left inputs are
+now independent, so each variable order can be restored separately.
+
+There are $(2w-1)^b\Le 2^b g$ points. The parameter substitution
+gives a bound $2s(N+1)$ on the absolute exponents. The right
+encoder in \eqref{eq:moving-grid} adds at most $N$ and the final
+evaluation adds at most $2N$ to the decoder bound.
+\end{proof}
+
+\subsection{A finite matrix product}
+% PP matrix.md#matrix::lem::rounds
+To enlarge all three matrix dimensions, use the shape of
+\citet[Lemma~4.1]{Pass},
+\begin{equation}\label{eq:all-roles}
+  Q_{a,L}=T_{a,L}\otimes T_{a,L}^{(12)}\otimes T_{a,L}^{(13)}.
+\end{equation}
+By \eqref{eq:paired}, each of the six permutations of
+$\mathcal F_{a,L}$ occurs $s$ times. Exchanging $a,L$ exchanges
+the two input roles of the full product. Thus $Q_{a,L}$ and
+$Q_{L,a}$ agree up to reordering the variables.
+
+Define the successive lengths and the change of matrix size by
+\begin{equation}\label{eq:lengths}
+  L_0=1,\qquad
+  L_{j+1}=L_j+\biggl\lceil\frac{3L_j-1}{c-1}\biggr\rceil,\qquad
+  \Lambda=\lfloor W/u\rfloor^2.
+\end{equation}
+Assume $\Lambda>1$. We use $s$ rounds and put
+\begin{equation}\label{eq:finite-size}
+  v=W^2\Lambda^s,\qquad
+  E=\max\bigl\{v^2,2^{6bs}g^3W^6(2L_s-1)^{6s}\bigr\}.
+\end{equation}
+
+\begin{lemma}\label{lem:finite-product}
+A matrix product of side $v$ can be packed into $E$ scalar products.
+The decoded polynomial has degree less than $D$, where
+\begin{equation}\label{eq:finite-degree}
+  R=12s\bigl(b(w-1)+1\bigr),\qquad D=(3R+1)^{2s}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Take $L=L_j$ and $L'=L_{j+1}$. By \eqref{eq:lengths},
+$c(L'-L)\Ge a+2L-1$ for both $a=L$ and $a=L'$.
+Tensor the packing of Lemma~\ref{lem:grid-packing} with its two
+exchanges in \eqref{eq:all-roles} and with ordinary matrix
+multiplication of side $y$. The three copies put the column
+dimension in each of the three positions once. With zero padding,
+one batch of $g^3$ products of shape $Q_{a,L}$ at side $Wy$ uses
+$2^{3b}$ batches of $g^3$ products of shape $Q_{a,L'}$ at side $uy$.
+The bound on the absolute Laurent exponents is
+$3(2s(N+1)+2N)\Le R$ with $N=b(w-1)$.
+
+Following \citet[Lemma~4.2]{Pass}, apply this step twice per round.
+For $0\Le j<s$ put $x=\Lambda^{s-j-1}$. Start with $a=L$
+and $y=W\Lambda x$. The resulting products have shape $Q_{L,L'}$
+and side $uW\Lambda x$. Reorder their variables to obtain $Q_{L',L}$.
+In each new batch take $a=L'$ and $y=u\Lambda x$. The sources
+now have shape $Q_{L',L'}$ and side $u^2\Lambda x\Le W^2x$.
+Pad them to side $W^2x$. Thus the side decreases from $W^2\Lambda x$
+to $W^2x$ and the number of batches increases by $2^{6b}$.
+
+The initial shape $Q_{1,1}$ gives ordinary matrix multiplication.
+Keep one target and set all other inputs to zero. After $s$ rounds
+there are $2^{6bs}g^3$ products of side $W^2$. Each uses $W^6$
+scalar polynomial products, one per triple of matrix indices.
+A full product of lengths $L_s,L_s$ uses $2L_s-1$ scalar
+multiplications by interpolation at $1,\ldots,2L_s-1$.
+Permuting roles preserves this count. Tensoring over the $6s$
+variables gives \eqref{eq:finite-size}, with unused scalar products
+added if necessary.
+
+Start with exponent bound $A=0$. By \eqref{eq:packing-degree},
+each of the $2s$ steps replaces $A$ by $A+(3A+1)R$. Thus $3A+1$ is
+multiplied by $3R+1$ at each step. The final interpolation uses
+rational constants. The two encoders and the decoder give total
+degree at most $3A=D-1$ after cancellation of negative powers.
+\end{proof}
+
+% PP matrix.md#matrix::lem::growth
+\begin{lemma}\label{lem:finite-growth}
+For all sufficiently large $c$ we have $\Lambda>1$ and
+\begin{equation}\label{eq:finite-growth}
+  \log v\sim\frac{8}{\ln 2}c^3b^2,\qquad D\Le v,\qquad
+  \log E\Le\biggl(\frac94+\frac{9}{2c}\biggr)\log v.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:positions} and \eqref{eq:group-bound},
+$\log W=(2+o(1))c^2 b^2$ and $W/u$ tends to infinity.
+Rounding $W/u$ down loses at most one bit once this ratio exceeds
+one. Hence
+\begin{equation}\label{eq:round-loss}
+  \log\Lambda=4s\log(1+2/c)-e,\qquad
+  0\Le e\Le 2b+4\log(s+1)+2=(10+o(1))b.
+\end{equation}
+Substitution in $\log v=2\log W+s\log\Lambda$ gives the stated
+equivalent. By \eqref{eq:group-sizes},
+\begin{equation*}
+  \log g\Le 2t\log s=O(cb^2),\qquad
+  \log w\Le 2t(\log s)/b\Le(4+o(1))cb.
+\end{equation*}
+It follows from \eqref{eq:finite-degree} that
+$\log D\Le(8+o(1))c^3b^2<\log v$ for large $c$.
+
+For the second term in the maximum in \eqref{eq:finite-size},
+write $\rho=1+3/(c-1)$. Summing the recurrence
+$L_{j+1}\Le\rho L_j+1$ gives $L_s\Le c\rho^s$.
+By \eqref{eq:round-loss}, the logarithm of this term minus
+$\tfrac94\log v$ is at most
+\begin{equation*}
+  6bs+3\log g+\tfrac32\log W+6s\log(2c)+\tfrac94se
+  +s^2\bigl(6\log\rho-9\log(1+2/c)\bigr).
+\end{equation*}
+Since $\rho=(1+2/c)/(1-1/c)$, the expression in parentheses is
+$9/(c^2\ln 2)+O(c^{-3})$. Dividing the bound by $c^2b^2$ gives
+an upper limit of at most
+\begin{equation*}
+  6+3+6+\frac{45}{2}+\frac9{\ln 2}
+  =\frac{75}{2}+\frac9{\ln 2}<\frac92\cdot\frac8{\ln 2}.
+\end{equation*}
+The last expression is the limit of $9\log v/(2c^3b^2)$.
+For the strict inequality, bound the tail after the first term
+by a geometric series to obtain
+\begin{equation*}
+  \frac23<\ln 2=2\sum_{j\Ge 0}\frac{3^{-2j-1}}{2j+1}<\frac{25}{36}.
+\end{equation*}
+This proves the last assertion, since the alternative
+$v^2$ satisfies it as well.
+\end{proof}
+
+\subsection{One interpolation for a tensor power}
+% PP matrix.md#matrix::lem::bit_cost
+We use a single parameter for all copies of the product in
+Lemma~\ref{lem:finite-product}. This lets us recover the constant
+term after taking the tensor power.
+
+\begin{lemma}\label{lem:tensor-cost}
+For all sufficiently large $c$ and every integer $1\Le h\Le v$,
+multiplication of two matrices of side $v^h$ with $\ell$-bit
+integer entries has bit complexity
+\begin{equation*}
+  v^{O(1)}+\widetilde O\bigl(E^h v^{24}\ell\bigr).
+\end{equation*}
+The first term covers generation of the maps and is independent of $\ell$.
+\end{lemma}
+
+\begin{proof}
+The $h$-fold tensor power gives matrix multiplication at side $v^h$
+after reordering the indices. The decoded entries have degree at
+most $h(D-1)$ since the bilinear coefficients multiply. Put
+\begin{equation}\label{eq:interpolation-count}
+  M=h(D-1)+1\Le v^2.
+\end{equation}
+For a polynomial $U$ of degree below $M$, Lagrange interpolation
+gives
+\begin{equation*}
+  U(0)=\sum_{j=1}^M(-1)^{j-1}\binom Mj U(j).
+\end{equation*}
+The binomial weights take $v^{O(1)}$ bit operations to generate
+by \eqref{eq:interpolation-count}. At each nonzero point we need
+only generate the three maps for side $v$. We apply their tensor
+powers to the data.
+
+To count the work of generation, use
+\begin{equation*}
+  \max\bigl\{(c+2)^{2s},2^{6bs},(2L_s-1)^{6s}\bigr\}=v^{O(1)},
+\end{equation*}
+which follows from \eqref{eq:group-bound}, \eqref{eq:finite-size} and
+\eqref{eq:finite-growth}. These quantities bound the numbers of
+words and batches and the size of each coefficient support up to
+fixed powers. The intermediate matrix sides are polynomial in $v$
+as well, since $u\Le W$ and $W^2\Lambda^s=v$.
+Enumerate the words, group their positions, and form the shifts
+and signed sums in Lemma~\ref{lem:grouping}. Generate the
+interpolation maps by multiplying the linear factors of each
+Lagrange polynomial. Ordinary matrix operations, tensor products
+and permutations then construct the maps in $v^{O(1)}$ rational
+operations.
+
+We bound the lengths of these rationals. Fix a point $\zeta=j$.
+In the successive compositions the parameter is replaced by
+$j^a$ with $a\Le D$, by \eqref{eq:packing-degree} and
+\eqref{eq:finite-degree}. The extra substitution in
+Lemma~\ref{lem:grid-packing} gives exponents at most
+$D(b(w-1)+1)\Le v^2$ for large $c$.
+In \eqref{eq:moving-grid} and the subsequent evaluation, individual
+Lagrange factors have the form
+\begin{equation*}
+  \frac{x-i-j^a y}{j^a(y'-y)}
+  \qquad\text{or}\qquad
+  \frac{i+j^a y-x}{x'-x},
+\end{equation*}
+where $i,y,y'$ are grid coordinates, $x,x'$ are coordinates on
+the larger grid and the denominators are nonzero. Ordinary
+interpolation uses node differences of magnitude at most
+$2w+2L_s$. Thus each elementary factor, including signs and
+parameter powers, has magnitude at most $2^{v^3}$ and denominator
+dividing
+\begin{equation}\label{eq:denominator}
+  \delta_j=j^{v^2}(2w+2L_s)!.
+\end{equation}
+
+Consider a product term in the expansion of a map entry.
+Each of the $2s$ steps uses three tensor copies. In each copy the
+$2s$ full or middle products require $O(sc)$ successive shifts
+and additions along a term, and interpolation uses $O(bw)$ factors.
+The last interpolation over the $6s$ variables uses $O(sL_s)$
+factors, counting powers of nodes as repeated products. Thus the
+number of factors and sums along a term is at most
+\begin{equation*}
+  O\bigl(s(sc+bw+1)+sL_s\bigr)=v^{o(1)}\Le v^2,
+\end{equation*}
+by the estimates for $w,L_s$ in Lemma~\ref{lem:finite-growth}.
+Each sum has $v^{O(1)}$ choices, so at most $v^{O(v^2)}$ terms
+occur. These bounds apply to intermediate entries too. We use
+the expansion only for the estimates and reduce fractions at
+each operation.
+
+Let $\Delta$ be the least common multiple of the reduced
+denominators of the three maps at all $M$ points. By
+\eqref{eq:denominator},
+\begin{equation*}
+  \Delta\mid\prod_{j=1}^M\delta_j^{v^2},\qquad
+  \log\Delta=O(v^6\log v),
+\end{equation*}
+since $\log\delta_j=O(v^2\log v)$. Each product term has magnitude
+at most $2^{v^5}$. The bound on the number of terms now gives
+at most $v^8$ bits per entry after multiplying each map by $\Delta$,
+for sufficiently large $c$. The intermediate reduced fractions
+likewise have polynomial bit length. This proves the construction
+bound, including common denominator computation.
+
+At each point apply the integer maps one tensor coordinate at a
+time. Since $v^2\Le E\Le v^3$, the intermediate arrays have length
+at most $E^h$. Each linear step sums at most $v^3$ products per
+entry. After the two encodings, pointwise multiplication
+and decoding, the common scale is $\Delta^{3h}$. Divide by it
+exactly after summing over the interpolation points with the
+indicated binomial weights.
+
+Each linear step adds at most $v^8+O(\log v)$ bits and pointwise
+multiplication at most doubles the length. There are $h$ steps
+per map and the weights have $O(M)$ bits. All integers therefore
+have $O(\ell+v^{10})$ bits. Sorting by indices uses keys of
+$O(h\log v)$ bits. By \eqref{eq:interpolation-count} and the
+arithmetic of Section~\ref{sec:local}, the total cost after
+generation is
+\begin{equation*}
+  \widetilde O\bigl(Mh v^3 E^h(\ell+v^{10})\bigr)
+  \subseteq\widetilde O\bigl(E^h v^{24}\ell\bigr).
+\end{equation*}
+\end{proof}
+
+\subsection{Choice of the block size}
+\begin{proof}[Proof of Proposition~\ref{prop:integer-product}]
+For the given side $m$ choose
+\begin{equation}\label{eq:block-choice}
+  X=\lceil\log(m+2)\rceil,\qquad Y=\lceil\log(X+2)\rceil,\qquad
+  c=\max\biggl\{2,\biggl\lfloor\frac12(X/Y^2)^{1/4}\biggr\rfloor\biggr\}.
+\end{equation}
+Compute \eqref{eq:positions}, \eqref{eq:group-sizes} and
+\eqref{eq:lengths}. If $\Lambda\Le 1$, multiply the matrices
+directly. Otherwise compute $v,E,D$ and choose the least positive
+$h$ with $v^h\Ge m$. Use direct multiplication also if $h>v$,
+$D>v$ or $E>v^3$. In every other case pad to side $v^h$ and use
+the maps in Lemma~\ref{lem:tensor-cost}. The packing identities
+hold for every $c\Ge 2$ with $\Lambda>1$. Only the cost estimates
+require large $c$.
+
+All parameter choices use integer comparisons. For
+\eqref{eq:block-choice} find the largest integer $j\Ge 0$ with
+$16j^4Y^2\Le X$ and take $c=\max(2,j)$. Computing $\binom{s}{t}$
+and finding the largest $w$ with $w^b\Le\binom{s}{t}^2$ take
+polynomial time in $X$. Indeed $s$ is polynomial in $X$,
+$\log L_s=O(s+\log c)$ and the bit lengths in \eqref{eq:finite-size}
+and \eqref{eq:finite-degree} are polynomial in $X$. Repeated
+squaring and binary search give the same cost for choosing $h$.
+
+Put $Z=X^{3/4}\sqrt Y$. As $m$ tends to infinity, $b\sim Y/4$
+and $c\sim X/(2Z)$. Lemma~\ref{lem:finite-growth} gives
+\begin{equation*}
+  \log v\sim\frac{8}{\ln 2}c^3b^2\sim\frac{Z}{16\ln 2}.
+\end{equation*}
+Hence $h\Le X\Le v$ eventually, and direct multiplication is
+confined to bounded $m$. The generation cost is $v^{O(1)}=m^{o(1)}$.
+Since $v^h\Le mv$, by \eqref{eq:finite-growth} we have
+\begin{equation*}
+  \log(E^h v^{24})-\tfrac94\log m
+  \Le\frac{9}{2c}\log m+
+    \biggl(24+\frac94+\frac{9}{2c}\biggr)\log v
+  \Le\biggl(9+\frac{24+9/4}{16\ln 2}+o(1)\biggr)Z.
+\end{equation*}
+The limiting coefficient is less than $12$ since $\ln 2>2/3$, and
+$Z\sim(\log m)^{3/4}\sqrt{\log\log(4m)}$. The bound follows
+from Lemma~\ref{lem:tensor-cost} and \eqref{eq:overhead}.
+\end{proof}
+
+\Needspace{19\baselineskip}
+\begin{corollary}\label{cor:explicit}
+Algorithms~\ref{alg:single} and~\ref{alg:double} admit respective
+expected bit bounds
+\begin{equation*}
+  \widetilde O\bigl(d^{59/11}\Psi(d)+d^2H\bigr),\qquad
+  \widetilde O\bigl(d^{59/11}\Psi(d)+d\,2^{5\sqrt{\log d}}H\bigr).
+\end{equation*}
+\end{corollary}
+
+\begin{proof}
+The function $\Psi$ in \eqref{eq:overhead} is increasing and
+$\Psi(m)=m^{o(1)}$. Also $\Psi(2m)=O(\Psi(m))$ since the derivative
+of $\log\Psi(m)$ with respect to $\log m$ tends to zero.
+Thus all matrix products of sides $O(m)$ in the proof of
+Proposition~\ref{prop:reduction} can be charged a common factor
+$O(\Psi(m))$ in their summed cost. Use
+Proposition~\ref{prop:integer-product} and take the block size
+$b=\lceil m^{4/11}\rceil$ there. Since $m\Le b^{11/4}$,
+$(b^{1/4}+1)(1+m/b^2)=O(b)$. The three steps in that proof
+therefore give in place of \eqref{eq:reduction}
+\begin{equation*}
+  \widetilde O\bigl(\Psi(m)(m^{9/4}L+m^{15/11}L^2)\bigr).
+\end{equation*}
+In Proposition~\ref{prop:rows} we have $m\Le r+2$ and $L=O(r^2)$.
+The two powers of $r$ are $17/4$ and $59/11$. Thus we may replace
+$r^{\alpha(\omega)}$ by $r^{59/11}\Psi(r)$ in both theorems. The other cost
+bounds and the lower bounds on the success probabilities in the
+proofs of Theorems~\ref{thm:single} and~\ref{thm:double} still apply.
+Using $r\Le d$ as in Corollary~\ref{cor:degree-height} gives the result.
+\end{proof}

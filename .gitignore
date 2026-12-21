@@ -1,0 +1,33 @@
+# Local working archives, dependencies and development records
+/.work/
+.directory
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Out-of-tree and in-source builds
+build/
+build-*/
+cmake-build-*/
+local/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+*.o
+*.a
+*.so
+
+# Keep the manuscript's vector graphics in version control.
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.thm
+*.toc

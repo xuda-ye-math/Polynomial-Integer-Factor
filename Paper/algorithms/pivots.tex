@@ -1,0 +1,33 @@
+\begin{procedure}[!htbp]
+\caption{Normalize($\mathcal Z$)}\label{proc:Normalize}
+\lIf{the list $\mathcal Z$ is empty}{\KwRet the rows of $I_r$ indexed by their pivots}
+For each $Z_j$ in $\mathcal Z$ impose $v=x_jZ_j$ with common $v\in\mathbb Q^r$\;
+Use fraction-free elimination on all $x_j$ coordinates first, then the $v$ coordinates\;
+Let $\delta$ be the determinant of the final pivot submatrix, or one if empty\;
+Set all free auxiliary coordinates to zero\;
+\ForEach{free coordinate $i$ of $v$}{
+  Set $v_i\gets\delta$ and all other free coordinates of $v$ to zero\;
+  Back substitute and store $v/\delta$ as row $i$ of $U$\;
+}
+\KwRet the rows of $U$ indexed by the free coordinates of $v$ (Lemma~\ref{lem:intersections})\;
+\end{procedure}
+
+\begin{procedure}[!htbp]
+\caption{SelectPivots($U$)}\label{proc:SelectPivots}
+$I\gets$ indices of rows of $U$ with an entry outside $\{0,1\}$\;
+For each unmarked row $i$ let $C_i$ be its support\;
+\ForEach{pair $i<j$ of row indices in lexicographic order}{
+  \lIf{$i,j\notin I$ and $C_i\cap C_j\ne\varnothing$}{$I\gets I\cup\{i,j\}$}
+}
+Draw $\lceil 8\log(2d)\rceil$ primes from $\mathcal P$ with replacement\;
+Reduce $f$ once modulo each sampled prime and share these residues\;
+\ForEach{row $i$ still outside $I$}{
+  Apply \CallProc{Candidate}($C_i$) at the common modulus $P$\;
+  \lIf{the result is $\bot$}{$I\gets I\cup\{i\}$ and \KwContinue}
+  Let $a$ be the returned polynomial\;
+  \ForEach{sampled $q$ with $q\nmid\operatorname{lc}(a)$}{
+    \lIf{$f\bmod(q,a)\ne 0$}{$I\gets I\cup\{i\}$ and \KwBreak}
+  }
+}
+\KwRet $I$ (Proposition~\ref{prop:selection})\;
+\end{procedure}

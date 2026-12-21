@@ -1,0 +1,14 @@
+tag,role,archive,files,sha256
+cpp-base,development,snapshots/cpp-base.tar.gz,24,28877ed765098475dfa534f957dfd1466502dfd3c3b3c70c2f5cf6240df97277
+cpp-large,development,snapshots/cpp-large.tar.gz,64,3f2a9f97502d0b19a8d335fff370e67b06bb646f90a91c6757cb5f3f867eb26a
+cpp-reuse,development,snapshots/cpp-reuse.tar.gz,64,ce926a057c3455cc730862828d86a287111234028108ffb300a4ee0345c2965d
+cpp-select0,development,snapshots/cpp-select0.tar.gz,64,4d32c14824491812b238f3f55d11193b40d92e570c8ed61afa81a0e1a82e43ff
+cpp-select1,development,snapshots/cpp-select1.tar.gz,64,f0fd907d74fe82dbebc27687906660bc9213442a74f0bc2953e487b91cfbcbef
+cpp-select2,development,snapshots/cpp-select2.tar.gz,64,8c9887ff3930e531247725de9c726fc5d03a4b1b5b3f6350c5ccad87a1499c8e
+cpp-select,development,snapshots/cpp-select.tar.gz,64,a8f1851f2be59be3f868b7685ed3b9d63d19a6136f55591b4e6e0d17fc4caaf4
+cpp-study,generator,snapshots/cpp-study.tar.gz,64,94fabb0b5b3706f726266fc8768eac3ef1c36ec42d7ab5ff4e1d650c3ed8c0f1
+cpp-center,library kernel,snapshots/cpp-center.tar.gz,65,b19a8e4c1bcc541ce619c5185bebe38da66295c6eb56c5d343198d0c7981fb73
+cpp-affine,generator,snapshots/cpp-affine.tar.gz,65,ab8c131744ee3fdc285936a76f6aaa8a1befa1ccc4e1cde7c3da2a47ec896c06
+cpp-norm,experimental,snapshots/cpp-norm.tar.gz,65,f058331688772110d7fd8285a4e2231fe32f4787f4e4b400964123a783f795d9
+cpp-power,experimental,snapshots/cpp-power.tar.gz,65,5aff9e737354a6c42d1197b13d6496eea9ce0577c0ff1c8d63e11b68efae6e0a
+prism-library,measured library,snapshots/prism-library.tar.gz,38,ba317c4c5b7d8800c75f56b4603b54c8de7d8e9af61d3f45991efbfc35f1d48a

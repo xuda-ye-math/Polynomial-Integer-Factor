@@ -1,0 +1,293 @@
+\section{Factoring integer polynomials}\label{sec:introduction}
+% PP model.md#model::def::input
+% PP model.md#model::def::costs
+% PP model.md#model::prop::exponents
+We factor a nonzero polynomial $F\in\mathbb Z[X]$ given by its dense list
+of coefficients. We bound the cost in terms of its degree and coefficient
+length, measured by
+\begin{equation*}
+  d=\deg F\Ge 2,\qquad H=1+\lceil\log_2\|F\|_\infty\rceil,
+\end{equation*}
+where $\|F\|_\infty$ is the maximum absolute value of a coefficient.
+The output consists of the signed content, the distinct primitive
+irreducible factors with positive leading coefficient, and their
+multiplicities. We return the content as one integer.
+Constant and linear inputs take $\widetilde O(H)$ bit operations.
+
+We count bit operations, including the generation of independent fair
+bits, all failed trials and the writing of the output. A Las Vegas
+algorithm terminates almost surely and gives a correct answer whenever
+it returns. The expectation is over its random choices for each fixed
+input. Unless stated otherwise, logarithms have base two.
+We use $\widetilde O$ to suppress fixed powers of logarithms of the
+size parameters. Constants and logarithmic powers may depend on a
+subscripted parameter.
+
+Fix a matrix multiplication exponent $\omega$. We require a deterministic
+algorithm that multiplies two $m$ by $m$ matrices of $\ell$-bit integers
+in $\widetilde O_\omega(m^\omega\ell)$ bit operations, including setup.
+Write
+\begin{equation}\label{eq:exponent}
+  \alpha(\omega)=5+\frac{1}{5-\omega},
+  \qquad \frac94<\omega\Le 3.
+\end{equation}
+
+For the degree terms we use the semi-reduction theorem of
+\citet[Theorem~24]{Storjohann}, with the costs of its three steps
+kept separate.
+
+A prime $p$ is good if the primitive squarefree part of $F$ retains
+its degree and remains squarefree modulo $p$. We call its monic
+irreducible factors over $\mathbb F_p$ the local factors and write
+$r$ for their number. Both algorithms choose a good prime of
+$O(\log(d+H))$ bits during preparation and keep it through all
+trials. They can also use a prescribed good prime of this size.
+The expectation on the right in each theorem is over the choice
+of $p$ alone and can be omitted for a prescribed prime.
+
+% PP single.md#single::thm::uniform
+\begin{maintheorem}\label{thm:single}
+Algorithm~\ref{alg:single} is a Las Vegas algorithm for factoring $F$
+with one random projection per trial. Its expected bit complexity is
+\begin{equation*}
+  \widetilde O_\omega\bigl(\mathbb E[r^{\alpha(\omega)}+d^2(d+r^2+H)]\bigr).
+\end{equation*}
+\end{maintheorem}
+
+% PP main.md#main::thm::factorization
+\begin{maintheorem}\label{thm:double}
+Algorithm~\ref{alg:double} is a Las Vegas algorithm for factoring $F$
+with two random projections. It fixes the first throughout each trial
+and resamples the second on selected local factors. Its expected bit
+complexity is
+\begin{equation*}
+  \widetilde O_\omega\bigl(\mathbb E[r^{\alpha(\omega)}
+     +d\,2^{5\sqrt{\log_2 d}}(d+r^3+H)]\bigr).
+\end{equation*}
+\end{maintheorem}
+
+% PP main.md#main::cor::degree_height
+\begin{maincorollary}\label{cor:degree-height}
+In terms of $d$ and $H$ alone, the expected bit complexities in
+Theorems~\ref{thm:single} and~\ref{thm:double} are respectively
+\begin{equation*}
+  \widetilde O_\omega\bigl(d^{\alpha(\omega)}+d^2H\bigr),\qquad
+  \widetilde O_\omega\bigl(d^{\alpha(\omega)}+d\,2^{5\sqrt{\log_2 d}}H\bigr).
+\end{equation*}
+\end{maincorollary}
+
+\begin{proof}
+For every choice of $p$ we have $r\Le d$. Hence
+\begin{equation*}
+  d^2(d+r^2)\Le 2d^4,\qquad
+  d\,2^{5\sqrt{\log d}}(d+r^3)\Le 2d^4\,2^{5\sqrt{\log d}}=d^{4+o(1)}.
+\end{equation*}
+Both terms are absorbed by $d^{\alpha(\omega)}$ since $\alpha(\omega)>5$.
+\end{proof}
+
+% PP main.md#main::cor::cubic
+% PP main.md#main::cor::fast
+% PP main.md#main::cor::coefficient_height
+Ordinary matrix multiplication gives $\alpha(3)=11/2$.
+For each fixed $\omega$ in \eqref{eq:exponent}, the matrix bound follows
+from \citet[Theorem~1.1 and its proof in Section~4.3]{Pass}.
+Indeed, one can fix a rational exponent in $(9/4,\omega]$ and use the
+corresponding block identity. The intermediate entries have
+$O_\omega(\ell+\log m)$ bits. Quasilinear integer arithmetic gives the
+stated bit bound, including the exact divisions in the recursion.
+Since
+\begin{equation*}
+  \alpha(\omega)-\frac{59}{11}
+  =\frac{4(\omega-9/4)}{11(5-\omega)},
+\end{equation*}
+Corollary~\ref{cor:degree-height} allows the degree term
+$d^{59/11+\epsilon}$ for each fixed
+$\epsilon>0$, with constants depending on $\epsilon$.
+
+\subsection{Comparison with earlier bounds}
+The number $r$ can depend on $p$ even when $F$
+is irreducible over $\mathbb Q$. For example, $X^2+1$ is irreducible
+modulo $3$ and splits into two linear factors modulo $5$.
+
+We omit logarithmic factors, including those in the chosen prime.
+Heights measured by the Euclidean norm give the same bounds since
+\begin{equation*}
+  \|F\|_\infty\Le\|F\|_2\Le\sqrt{d+1}\,\|F\|_\infty.
+\end{equation*}
+
+\begin{table}[!htbp]
+\centering
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xllcc@{}}
+\toprule
+Source & Scope & Bit cost & $H=O(d)$ & $H\gg d$ \\
+\midrule
+Zassenhaus~\citep{Zassenhaus} (1969) & Lift and search
+  & $2^r d(d+H)$ & $d^2\,2^d$ & $d\,2^d H$ \\
+Lenstra et al.~\citep{LLL} (1982) & Primitive
+  & $d^7(d+H)^2$ & $d^9$ & $d^7H^2$ \\
+Sch\"onhage~\citep{Schonhage} (1984) & Factorization
+  & $d^4(d+H)^2$ & $d^6$ & $d^4H^2$ \\
+Belabas et al.~\citep{BHKS} (2009) & Small prime given
+  & $d^6(d+H)^2$ & $d^8$ & $d^6H^2$ \\
+\midrule
+van Hoeij--Novocin~\citep{HN} (2010) & Squarefree
+  & $d^2r^3(d+H)$ & $d^6$ & $d^5H$ \\
+van Hoeij et al.~\citep{HNH} (draft) & Monic, squarefree$^\dagger$
+  & $r^6+d^2(r^2+d)(d+H)$ & $d^6$ & $d^4H$ \\
+van Hoeij~\citep{Hoeij} (2013) & Tutorial
+  & $r^6+\mathrm{Poly}_{\Le 5}(d,H)$ & $d^6$ & Unspecified \\
+\midrule
+Appendix~A, degree test & Deterministic
+  & $d^{\alpha-2}(d+H)^2$ & $d^\alpha$ & $d^{\alpha-2}H^2$ \\
+Theorem~\ref{thm:single}, one projection & Las Vegas
+  & $r^\alpha+d^2(d+r^2+H)$ & $d^\alpha$ & $d^2H$ \\
+Theorem~\ref{thm:double}, two projections & Las Vegas
+  & $r^\alpha+d\,2^{5\sqrt{\log d}}(d+r^3+H)$ & $d^\alpha$ & $d\,2^{5\sqrt{\log d}}H$ \\
+\bottomrule
+\end{tabularx}\par
+\endgroup
+\caption{Bit costs with fast arithmetic, where $r$ counts the local
+factors modulo $p$ and $\alpha=\alpha(\omega)$. The first row starts
+with the primitive squarefree part and its local factors at a good
+prime of $O(\log(d+H))$ bits. The fourth assumes a primitive
+squarefree input and a good prime $p=\widetilde O(d(d+H))$.
+The first four bounds are deterministic under the stated assumptions.
+The dagger marks the two qualifications on the working draft
+described below. The last two bounds are expectations for a
+prescribed good prime. Average them over $p$ if the algorithm
+chooses it. Both rightmost columns use $r\Le d$. For $H\gg d$ the last
+column bounds only the part of the cost that depends on $H$.}\label{tab:costs}
+\end{table}
+\FloatBarrier
+
+For the Zassenhaus method we give our own bit estimate for Hensel
+lifting and the subset search described by \citet[Section~2.1]{HHN}.
+The search can take exponentially many trials in $r$ even on
+irreducible inputs such as the Swinnerton-Dyer polynomials.
+
+The LLL bound in Table~\ref{tab:costs} follows from
+\citet[Section~3.5 and Theorem~3.6]{LLL}. In the squarefree case
+the algorithm chooses the smallest prime avoiding the resultant
+of the input and its derivative, then applies Berlekamp's algorithm.
+The full factorization uses $O(d^5(d+H))$
+operations on integers of $O(d^2(d+H))$ bits. Quasilinear integer
+arithmetic gives the stated deterministic cost. The deterministic
+bound of \citet{Schonhage} originally included an arbitrarily small
+positive exponent loss. We use the estimate in
+\citet[Section~5.3]{BHKS}. Their Corollary~5.3 gives the bound
+for primitive input and a small prime preserving degree and
+squarefreeness. In this row we take
+$p=\widetilde O(d(d+H))$. In the proof of their Theorem~5.2
+we retain the factor $p$ in the truncation bound
+$p^{\widetilde\ell}\Le p\,2^{d-1}d\|F\|_2$.
+Hadamard's bound then gives $O(d(d+H+\log p))=O(d(d+H))$ bits
+for the resultant. The deterministic modular factorization
+in Appendix~A then costs $\widetilde O(d^4(d+H))$ bit operations,
+within the stated bound.
+At each lifting precision their algorithm treats
+all coefficients of the logarithmic derivatives in one reduction.
+
+The relation-finding subroutine used by \citet{Miller} assumes
+exact real arithmetic at unit cost.
+As \citet[Section~5.3, p.~34]{BHKS} explain, the bound on the
+final relations does not justify the precision used for intermediate
+computations. We therefore omit this claim from the bit comparison.
+
+The three estimates of van Hoeij and coauthors also depend on the
+number of factors at the chosen prime. For squarefree inputs the fast
+arithmetic table following Theorem~7
+of \citet[p.~11 of the author version]{HN} gives a term $d^2r^3H$.
+The algorithm of \citet{HHN} limits the number of LLL switches to
+$O(r^3)$. The analysis cited there as reference~7 is a working
+draft \citep[pp.~1 and~16--17]{HNH} for monic squarefree inputs.
+It counts $k$ coefficients of logarithmic derivatives per lifting
+round. The calculation includes a term $drk(d+H)$ and gives the
+estimate in the table with the qualification ``barring $k=r^2$''.
+The draft also leaves open the bit cost of computing the bounds
+on those coefficients by floating-point root finding.
+The $r^6$ estimate in \citet{HoeijAbstract} covers only the
+reduction step. In the full bound of \citet[slide~43]{Hoeij},
+$\mathrm{Poly}_{\Le 5}(d,H)$ denotes a polynomial of total degree
+at most five in $d,H$. It includes Hensel lifting and the construction of
+the reduction input. The slide does not specify its terms in $H$.
+
+For example, suppose $H=O(d)$ and a prescribed good prime gives
+$r\Le d^{1/3}$. Since $\alpha(\omega)\Le 11/2$, the last two rows
+give expected bit costs
+\begin{equation*}
+  \widetilde O_\omega(d^3),\qquad
+  \widetilde O_\omega\bigl(d^2\,2^{5\sqrt{\log d}}\bigr),
+\end{equation*}
+respectively, including preparation.
+
+The last column isolates the dependence on $H$. A term independent
+of $H$ may still dominate the total cost. For bounded $r$ the
+Zassenhaus estimate already gives a height term $\widetilde O(dH)$.
+Its multiplier grows exponentially with $r$. At fixed $d$ the estimate
+of \citet{HN} is already quasilinear in $H$. Substituting $r\Le d$
+gives a height term $d^5H$ in their estimate and $O(d^4H)$ in the qualified estimate of the draft.
+The deterministic comparison in Appendix~A matches the degree
+exponent in Corollary~\ref{cor:degree-height} for $H=O(d)$ and has quadratic
+dependence on $H$. The multiplier of $H$ in Theorem~\ref{thm:single}
+is $d^2$. In Theorem~\ref{thm:double} it is
+\begin{equation*}
+  d\,2^{5\sqrt{\log d}}=d^{1+5/\sqrt{\log d}}.
+\end{equation*}
+The exponent on the right tends to one independently of $H$.
+
+The lower endpoint in \eqref{eq:exponent} comes from the arithmetic
+exponent of square matrix multiplication. Over $\mathbb C$,
+\citet[Theorem~1.1]{OpenAIUpper} obtained an upper bound of $9/4$
+by studying tensors for polynomial multiplication.
+The matching lower bound of \citet[Theorem~1.1]{OpenAIExact}
+holds over every field in the formal arithmetic circuit model.
+The arithmetic exponent is an infimum. Our parameter $\omega$
+specifies a bit bound for integer matrices, including setup.
+The construction of \citet{Pass} gives this bound for each fixed
+$\omega>9/4$. Appendix~B gives an explicit subpolynomial factor
+at the limiting exponent.
+
+\subsection{Recombination by projection}
+Consider the squarefree part of the input. In the method of
+\citet{Hoeij2002}, each factor over $\mathbb Q$ is represented by a
+zero-one vector on the local factors. A lattice calculation restricts the
+possible vectors. \citet[Section~2.3]{Belabas} discusses van Hoeij's
+suggestion of taking random linear combinations of traces.
+Following \citet[Sections~3 and~5]{BHKS}, we multiply each local
+logarithmic derivative by the squarefree part. The sum for a rational
+factor then represents an integer polynomial whose coefficient bound
+is independent of the lifting precision.
+
+We apply the same random linear functional to the individual summands
+and append the rounded values as a single column to the identity matrix.
+The lattice calculation chooses its rows using this same column.
+We prove a simultaneous estimate over a fixed box
+of rows. With high probability, a small integer multiple of each
+surviving row gives a logarithmic derivative combination with small
+integer coefficients. At the uniform precision of the first
+algorithm, a resultant bound then excludes
+every surviving row that distinguishes two local factors
+of the same irreducible factor over $\mathbb Q$.
+
+After a failed test the first algorithm reuses the lifted factors
+and redraws the projection.
+The second retains one projection throughout a trial and draws a
+second projection on selected components. At each stage a bound on the
+excess dimension limits the number of factors to select. The precision
+assigned to each selected factor varies inversely with its degree.
+Together these bounds control the total bit length of the lifts.
+
+Sections~2 and~3 give the local computations and the projection estimate.
+Section~4 proves Theorem~\ref{thm:single}. For the second algorithm,
+Section~5 selects the local factors and assigns their precisions.
+Sections~6 and~7 compute the required remainders and linear functionals.
+Section~8 proves the dimension decrease and Theorem~\ref{thm:double}.
+Section~9 compares Prism, an implementation based on the
+single projection, with FLINT.
+Appendix~A compares the classical degree test and the use of classical
+reduction in the second algorithm. Appendix~B gives an explicit
+subpolynomial factor in the degree term for both algorithms.

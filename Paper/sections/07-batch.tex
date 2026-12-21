@@ -1,0 +1,371 @@
+\section{Remainders at unequal precisions}\label{sec:batch}
+% PP batch.md#batch::def::budget
+Keep the parameters of \eqref{eq:box}. Let $G_i$ be monic of positive
+degree $m_i$ over $\mathbb Z/P_i\mathbb Z$, with $P_i\Ge 2$. The
+moduli may repeat. Put $K_i=\operatorname{bits}(P_i)$ and assume
+\begin{equation}\label{eq:batch-budget}
+  \sum_i m_i=O(N),\qquad \sum_i m_i K_i=O(NY).
+\end{equation}
+Write $R_i(T)$ for the remainder of $T$ modulo $(P_i,G_i)$.
+For $\deg T<N$ we want all the $R_i(T)$. We also want to apply
+linear functionals to the remainders of every monomial $X^k$
+with $0\Le k<N$. In both problems a single $K_i$ can be much larger
+than $Y$.
+
+% PP batch.md#batch::def::digits
+For $0\Le k<N$ write $k=\sum_{j=0}^{b-1}e_j B^j$. Replace $X^k$ in
+$T$ by $Z^e$ and fill unused positions with zeros to obtain
+$\widehat T$. Substituting the remainders of the powers $X^{B^j}$
+for the variables gives a polynomial congruent to $T$ in each
+quotient. We evaluate these substitutions at integer points, using
+interpolation as in \citet[Section~4]{HL}. The number of auxiliary
+moduli for each $i$ will depend on $K_i$.
+
+\subsection{Two integer reconstructions}
+% PP batch.md#batch::lem::grid
+\begin{lemma}\label{lem:integer-grid}
+Suppose the points and polynomial coefficients in \eqref{eq:grid-maps}
+are integers of $O(Y)$ bits per entry. Allow $O(LY)$ bits per
+weight. For $M=O(NL^2)$ points either map over the integers can be
+computed deterministically with bit complexity
+\begin{equation}\label{eq:batch-cost}
+  \widetilde O\bigl(NYB^5 2^b\bigr)
+  \subseteq\widetilde O\bigl(NY\,2^{5\sqrt{\log N}}\bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+An empty point list gives an empty evaluation or a zero array.
+Otherwise let $\ell_1$ be the largest bit length of the absolute values
+of the coefficients or weights in the requested map. Let $\ell_2$ be
+the corresponding maximum for the coordinates. Allow one bit for
+zero. Every signed output has magnitude below $2^{u-1}$ for
+\begin{equation*}
+  u=\ell_1+L\ell_2+\lceil\log(2M+2B^b)\rceil+2=O(LY).
+\end{equation*}
+Indeed each term has fewer than $L$ coordinate factors and just
+one coefficient or weight.
+
+Choose distinct outer primes with product above $2^u$. Sieve with
+a doubling cutoff until the product suffices. By Chebyshev's bounds
+a cutoff of $O(LY)$ suffices and the total bit length of the primes
+is $O(LY)$. Reduce each input by a remainder tree. At each outer
+prime take least nonnegative representatives, now of $O(\ell)$ bits.
+
+For each outer prime solve the integer problem on these new inputs.
+Using the bit length of the largest outer prime for both $\ell_1$ and
+$\ell_2$ in the preceding formula gives a common bound $u'=O(L\ell)$ in
+place of $u$. Use Lemma~\ref{lem:supply} once to find $u'+1$
+distinct inner primes. Their product exceeds $2^{u'}$. If this
+search fails, $N$ is bounded independently of $Y$. Evaluate the
+original integer sums directly in $\widetilde O(Y)$ bit operations
+in that case.
+
+For each pair of primes reduce the outer representatives modulo
+the inner prime and apply Proposition~\ref{prop:prime}. Reconstruct
+the signed integer outputs over the inner primes, reduce these
+integers modulo the outer prime and reconstruct over the outer
+primes. The output bounds make both centered reconstructions
+exact. Both maps in \eqref{eq:grid-maps} are polynomial expressions
+in the integer data, so a prime may occur at both levels. For the
+transpose we reconstruct weighted sums at both levels.
+
+There are $O(L^2Y\ell)$ pairs. Multiplying by \eqref{eq:prime-cost}
+and using $L\Le bB$ gives the first bound in \eqref{eq:batch-cost}.
+For the conversions there are $O(B^b+bM)=\widetilde O(NL^2)$ integers.
+Per integer the outer tree uses $O(LY)$ bits of moduli and each
+of $O(LY)$ inner trees uses $O(L\ell^2)$ bits of moduli. The trees
+of Section~\ref{sec:local} thus cost $\widetilde O(NL^4Y)$ bit
+operations in all, including the reductions of reconstructed outputs.
+This is within the first bound. For the second use \eqref{eq:box}
+and \eqref{eq:radix} to obtain
+\begin{equation*}
+  5\log B+b\Le\frac{7}{\sqrt 2}\sqrt{\log N}+O(1),
+  \qquad \frac{7}{\sqrt 2}<5.
+\end{equation*}
+\end{proof}
+
+\input{algorithms/integer-grid}
+
+\subsection{Auxiliary moduli and interpolation}
+% PP batch.md#batch::def::nodes
+Take an output modulus $P\Ge 2$ with $\log P=O(Y)$. For the
+remainder computation alone we may take $P=2$. The empty list of
+$G_i$ gives empty remainders and a zero functional, so assume that
+the list is nonempty. Use the least nonnegative coefficient
+representatives of
+\begin{equation}\label{eq:substitution}
+  U_{ij}=R_i(X^{B^j}),\qquad 0\Le j<b,
+\end{equation}
+and write $U_i$ for this tuple of integer polynomials. Put
+\begin{equation}\label{eq:node-size}
+  M_i=Lm_i,\qquad
+  h_i=Y+L\bigl(K_i+\lceil\log(2m_i)\rceil\bigr)
+       +\lceil\log(2B^b)\rceil+4.
+\end{equation}
+For each $i$ take powers $q_{i\nu}$ of distinct primes larger than
+$\max_j M_j$, with
+\begin{equation}\label{eq:aux-modulus}
+  Q_i=\prod_\nu q_{i\nu}>16P\biggl(1+\sum_j M_j\biggr)2^{h_i}.
+\end{equation}
+For every $0\Le t<M_i$ form the point $z_{i\nu t}$ whose $j$th
+coordinate is the least nonnegative residue of $U_{ij}(t)$ modulo
+$q_{i\nu}$. The nodes $t$ have pairwise invertible differences
+modulo $q_{i\nu}$, even if the resulting points coincide.
+
+% PP batch.md#batch::lem::preparation
+\begin{lemma}\label{lem:nodes}
+Each $U_i^e$ and each $\widehat T(U_i)$ for $\deg T<N$ and
+$\|T\|_\infty<2^Y$ has degree below $M_i$ and coefficients of
+absolute value below $2^{h_i}$. The auxiliary powers can be chosen
+with $O(Y)$ bits each and the data computed in $\widetilde O(NL^2Y)$
+bit operations. With $s_i$ powers at $i$ we have
+\begin{equation}\label{eq:node-count}
+  M=\sum_i M_i s_i=O(NL^2),\qquad
+  \sum_i M_i\log Q_i=O(NL^2Y).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The bounds on degree and height follow from $|e|<L$,
+$\|U_{ij}\|_1\Le m_i2^{K_i}$ and at most $B^b$ summands.
+The exponents in \eqref{eq:substitution} have $O(\ell)$ bits by
+\eqref{eq:grid-sizes}. Modular powering and monic division compute
+the $U_{ij}$ in $\widetilde O(\sum_i m_iK_i)$ bit operations.
+
+Let $s_i$ be the least positive integer such that $2^{Ys_i}$
+exceeds the right hand side of \eqref{eq:aux-modulus}. By
+\eqref{eq:node-size}, $h_i=O(L(Y+K_i))$ and
+$\log(1+\sum_i M_i)=O(Y)$. Hence
+\begin{equation*}
+  s_i=O\bigl(L(1+K_i/Y)\bigr),\qquad \max_i s_i=O(NL),
+\end{equation*}
+since $K_i=O(NY)$ by \eqref{eq:batch-budget}.
+Sieve a common list of $\max_i s_i$ primes above $\max_i M_i$.
+Both quantities are $O(NL)$, so a cutoff of $\widetilde O(NL)$
+suffices. The primes have $O(\log(2N))$ bits. For each $i$ use the
+first $s_i$ primes, each raised to the least power at least $2^Y$.
+As in Section~\ref{sec:local} these powers take $\widetilde O(Y)$
+bit operations each and have $O(Y)$ bits. Thus
+$\log Q_i=O(L(Y+K_i))$. Summing $M_i s_i$ and $M_i\log Q_i$
+using \eqref{eq:batch-budget} gives \eqref{eq:node-count}.
+
+Use remainder trees to reduce the coefficients of the $U_{ij}$ to
+the auxiliary powers for $i$ before evaluating at the nodes. For
+each power a product and remainder tree on $X-t$ evaluates a
+polynomial of degree below $M_i$ at these nodes. By the arithmetic
+bounds of Section~\ref{sec:local} the total bit cost, including the
+powers and point coordinates, is
+\begin{equation*}
+  \widetilde O\biggl(b\sum_i m_i(K_i+\log Q_i)+bMY\biggr)
+  \subseteq\widetilde O(NL^2Y).
+\end{equation*}
+\end{proof}
+
+% PP batch.md#batch::thm::remainders
+\begin{proposition}\label{prop:remainders}
+Under \eqref{eq:batch-budget}, for an integer polynomial $T$ of
+degree below $N$ with $\|T\|_\infty<2^Y$, all $R_i(T)$ can be
+computed exactly in the bit bound \eqref{eq:batch-cost}.
+\end{proposition}
+
+\begin{proof}
+Apply Lemma~\ref{lem:integer-grid} to $\widehat T$ at all the points
+of Lemma~\ref{lem:nodes} together. Reduce each value at $z_{i\nu t}$
+modulo $q_{i\nu}$. It is the value of $\widehat T(U_i)$ at $X=t$
+over this ring. Interpolation at $0,\ldots,M_i-1$ gives the polynomial
+modulo $q_{i\nu}$ by the degree bound.
+
+For the interpolation set
+\begin{equation}\label{eq:lagrange}
+  V_i(X)=\prod_{t=0}^{M_i-1}(X-t),\qquad
+  \Lambda_{it}(X)=\frac{V_i(X)}{(X-t)V_i'(t)}.
+\end{equation}
+Each $V_i'(t)$ is a unit. Evaluate $V_i'$ by a remainder tree and
+use the given values divided by these derivatives as numerators
+over $X-t$. Add the fractions by a product tree. The numerator
+over $V_i$ is the interpolant. This is Lagrange
+interpolation with basis $\Lambda_{it}$, at bit cost
+$\widetilde O(M_i\log q_{i\nu})$.
+
+Reconstruct the coefficients over the powers for each $i$ by centered
+Chinese remaindering. Lemma~\ref{lem:nodes} and \eqref{eq:aux-modulus}
+give the exact integer polynomial $\widehat T(U_i)$. Reducing it
+modulo $(P_i,G_i)$ gives $R_i(T)$, since $U_i^e$ represents $X^k$
+for the digits of $k$.
+
+Reducing $M$ integers of $O(LY)$ bits each costs
+$\widetilde O(NL^3Y)$ bit operations. Interpolation and reconstruction
+cost $\widetilde O(NL^2Y)$ by \eqref{eq:node-count}. The last
+reductions and divisions have the same bound since
+\begin{equation*}
+  \sum_i M_i(h_i+K_i)=O\biggl(L^2\sum_i m_i(Y+K_i)\biggr)=O(NL^2Y).
+\end{equation*}
+All these costs fit in \eqref{eq:batch-cost} as $L\Le bB$.
+\end{proof}
+
+\input{algorithms/remainders}
+\FloatBarrier
+
+\subsection{The transposed map}
+
+% PP batch.md#batch::thm::transpose
+Given a vector $\xi_i$ of $m_i$ weights modulo $P_i$, define
+\begin{equation}\label{eq:functional}
+  \mathcal L_i(T)=\frac{\langle\xi_i,R_i(T)\rangle}{P_i}\pmod 1.
+\end{equation}
+We transfer these functionals to the interpolation nodes. Rounding
+first to the denominators $Q_i$ and then to a common power of two
+avoids forming a product of all the $P_i$.
+
+\begin{proposition}\label{prop:transpose}
+Under \eqref{eq:batch-budget}, if $\log P=O(Y)$ and $P\Ge 2$, we
+can find integers $0\Le a_k<P$ with
+\begin{equation}\label{eq:transpose}
+  \operatorname{dist}\biggl(\frac{a_k}{P}-\sum_i\mathcal L_i(X^k),
+    \mathbb Z\biggr)\Le\frac1P,\qquad 0\Le k<N.
+\end{equation}
+The algorithm is deterministic with bit cost \eqref{eq:batch-cost}.
+\end{proposition}
+
+\begin{proof}
+For $0\Le j<M_i$ let $v_{ij}$ be the least nonnegative residue of
+$\langle\xi_i,R_i(X^j)\rangle$ modulo $P_i$. The first $m_i$ terms
+are the entries of $\xi_i$. The relation $G_i=0$ gives a recurrence
+whose generating series has denominator $X^{m_i}G_i(1/X)$ with
+constant term one. Multiply the initial series by this denominator
+and truncate below degree $m_i$ to get the numerator. Power series
+division now gives all $M_i$ terms.
+
+For the digits $e$ of $k$, the polynomial $U_i^e$ represents $X^k$
+in the local quotient. Thus
+\begin{equation}\label{eq:monomial-pairing}
+  \sum_i\mathcal L_i(X^k)\equiv
+  \sum_i\sum_{j=0}^{M_i-1}\frac{v_{ij}}{P_i}[X^j]U_i^e\pmod 1.
+\end{equation}
+Round $Q_i v_{ij}/P_i$ to a nearest integer $c_{ij}$, breaking ties
+downward. By Lemma~\ref{lem:nodes} and \eqref{eq:aux-modulus},
+replacing $v_{ij}/P_i$ by $c_{ij}/Q_i$ changes the sum by at most
+\begin{equation*}
+  \sum_i \frac{M_i 2^{h_i}}{2Q_i}<\frac{1}{32P}.
+\end{equation*}
+
+Distribute the fractions by Chinese remaindering, using
+\begin{equation*}
+  c_{i\nu j}=c_{ij}(Q_i/q_{i\nu})^{-1}\bmod q_{i\nu},\qquad
+  \frac{c_{ij}}{Q_i}\equiv\sum_\nu
+  \frac{c_{i\nu j}}{q_{i\nu}}\pmod 1.
+\end{equation*}
+To compute the inverses, reduce $Q_i$ to each $q_{i\nu}^2$ by a
+remainder tree, divide the residue by $q_{i\nu}$ and invert modulo
+$q_{i\nu}$. Distribute each $c_{ij}$ by a remainder tree as well.
+
+Fix $i,\nu$. Over $\mathbb Z/q_{i\nu}\mathbb Z$ take the linear
+functional $\mathcal A$ on polynomials of degree below $M_i$
+specified by $\mathcal A(X^j)=c_{i\nu j}$. By \eqref{eq:lagrange}
+its weights at the nodes are
+\begin{equation*}
+  \lambda_{i\nu t}=\mathcal A(\Lambda_{it})
+  =\frac{\mathcal A(V_i(X)/(X-t))}{V_i'(t)}.
+\end{equation*}
+To compute the numerators at all $t$, write $V_{ij}=[X^j]V_i$,
+zero beyond the degree. Since $V_i(t)=0$, the coefficient of $X^j$
+in $V_i(X)/(X-t)$ is $\sum_{h\Ge 0}V_{i,j+h+1}t^h$. The numerators
+are therefore the values at the nodes of the polynomial whose
+coefficient at $h$ is $\sum_{j=0}^{M_i-1}c_{i\nu j}V_{i,j+h+1}$.
+One reversed convolution and multipoint evaluation suffice.
+
+Take least nonnegative representatives of the node weights. Applying
+the interpolation identity to $U_i^e$ shows that the rounded sum in
+\eqref{eq:monomial-pairing} equals
+\begin{equation}\label{eq:node-sum}
+  \sum_{i,\nu,t}\frac{\lambda_{i\nu t}}{q_{i\nu}}z_{i\nu t}^{\,e}
+  \pmod 1.
+\end{equation}
+Indeed the numerator on each component agrees with
+$\mathcal A(U_i^e)$ modulo $q_{i\nu}$ after summing over $t$.
+
+Choose the least power of two $Q'$ strictly larger than
+\begin{equation*}
+  16P(M+1)\bigl(1+\max_{i,\nu} q_{i\nu}\bigr)^L.
+\end{equation*}
+In \eqref{eq:node-sum} round each weight $\lambda_{i\nu t}/q_{i\nu}$
+to the nearest multiple of $1/Q'$. Since $|e|<L$, each monomial
+has absolute value at most $(1+\max_{i,\nu}q_{i\nu})^L$. The total
+error of this rounding on any coordinate is below $1/(32P)$.
+The new numerators have $O(LY)$ bits. Apply the weighted map of
+Lemma~\ref{lem:integer-grid} to them at the integer points
+$z_{i\nu t}$. Divide the resulting sums by $Q'$ and round to the
+nearest multiple of $1/P$ modulo one. Break ties downward in both
+roundings. For the digits of $k$ take the least nonnegative
+residue of the resulting numerator as $a_k$. This last rounding
+contributes at most $1/(2P)$. The three errors sum to less than $9/(16P)$,
+which proves \eqref{eq:transpose}.
+
+By \eqref{eq:batch-budget} and \eqref{eq:node-count}, the recurrence,
+first rounding, distribution of residues and transfer to the nodes
+have total bit cost
+\begin{equation*}
+  \widetilde O\biggl(\sum_i M_i(K_i+\log Q_i)\biggr)
+  \subseteq\widetilde O(NL^2Y).
+\end{equation*}
+The second and final roundings cost $\widetilde O((M+B^b)LY)$
+bit operations, within \eqref{eq:batch-cost}. The weighted map
+satisfies that bound as well.
+\end{proof}
+
+\input{algorithms/transfer}
+\FloatBarrier
+
+\subsection{Hensel lifting at different precisions}
+% PP batch.md#batch::cor::unequal_lifts
+\begin{corollary}\label{cor:unequal}
+Let $p$ be prime. Let $T\in\mathbb Z[X]$ have degree below $N$ and
+$\|T\|_\infty<2^Y$. Suppose reduction modulo $p$ preserves its
+degree and gives a squarefree polynomial. Given pairwise coprime
+monic divisors of $T\bmod p$ of positive degrees $m_i$, their
+monic lifts to powers $P_i=p^{a_i}$ satisfying \eqref{eq:batch-budget}
+can be computed deterministically within \eqref{eq:batch-cost}.
+\end{corollary}
+
+\begin{proof}
+For each unfinished factor $G_i$ known modulo $p^a$ increase the
+exponent to $a'=\min(2a,a_i)$. Choose a monic representative at the
+new precision. Apply Proposition~\ref{prop:remainders} with divisors
+$G_i^2$ to all unfinished factors together. Dividing the remainders
+by $G_i$ gives, modulo $p^{a'}$,
+\begin{equation}\label{eq:square-rem}
+  T=C_0+G_i C_1+G_i^2 U,\qquad \deg C_0,\deg C_1<m_i.
+\end{equation}
+Here $C_0$ vanishes modulo $p^a$. Modulo $p$, the polynomial $C_1$
+is the cofactor of $G_i$ reduced modulo $G_i$ and hence a unit in
+the quotient by squarefreeness. Initialize its inverse at $a=1$
+by square remainders and extended gcd over $\mathbb F_p$.
+
+Take any lift $v$ of the inverse known at exponent $a$ and compute
+$\Delta=C_0v\bmod G_i$ at exponent $a'$.
+The choice of lift does not matter since $p^a$ divides $C_0$ and
+$a'\Le 2a$. In particular,
+\begin{equation*}
+  C_0-\Delta C_1\equiv C_0(1-vC_1)\equiv 0\pmod{(p^{a'},G_i)}.
+\end{equation*}
+Both $\Delta$ and the quotient of $C_0-\Delta C_1$ by $G_i$
+vanish modulo $p^a$, the latter by monic division. In the quotient
+by $G_i+\Delta$ we have $G_i=-\Delta$. Thus both $C_0-\Delta C_1$
+and $G_i^2 U$ in the resulting expression for $T$ vanish at the
+new precision. The corrected factor is $G_i+\Delta$. Uniqueness
+follows from the two-factor lifting argument of Lemma~\ref{lem:lift}.
+
+Recompute \eqref{eq:square-rem} with the corrected factors.
+The new $C_1$ agrees with the previous one modulo $p^a$.
+In the new quotient one Newton update $v\mapsto v(2-C_1v)$ of
+the old inverse squares the error and gives the required inverse.
+Each round uses a constant number of simultaneous remainder
+computations with degrees doubled and moduli at most the respective
+targets. The bounds in \eqref{eq:batch-budget} still hold. All
+other arithmetic costs $\widetilde O(NY)$ bit operations per round.
+Since $a_i\Le K_i=O(NY)$, there are $O(\log(NY))$ rounds.
+\end{proof}
+
+\input{algorithms/unequal}
+\FloatBarrier

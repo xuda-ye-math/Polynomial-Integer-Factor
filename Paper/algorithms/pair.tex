@@ -1,0 +1,11 @@
+\begin{procedure}[!htbp]
+\caption{Pairings($u$)}\label{proc:Pairings}
+Use the tree from \CallProc{LiftTree}($P$) and work modulo $P$\;
+Assign the weights $\operatorname{lc}(f)u$ to the root\;
+\ForEach{nonroot node of degree $m$ in order of increasing depth}{
+  Let $(a_j)_j$ be the parent weights and $\sum_k b_k X^k$ the sibling product\;
+  Assign $\bigl(\sum_k a_{j+k}b_k\bigr)_{0\Le j<m}$ by reversed convolution\;
+}
+At leaf $i$ pair its weights with the coefficients of $F_i(P)'$ in increasing order\;
+\KwRet these $r$ residues $\langle u,D_i\rangle\bmod P$ with $D_i$ from \eqref{eq:derivatives}\;
+\end{procedure}

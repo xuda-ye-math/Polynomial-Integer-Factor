@@ -1,0 +1,143 @@
+# Prism
+
+[English](#english) · [中文](#中文)
+
+## English
+
+Prism is a C++20 library for factoring univariate integer polynomials. It accepts a FLINT polynomial and returns its signed content, distinct primitive irreducible factors with positive leading coefficients, and their multiplicities.
+
+### Build and install
+
+Use 64-bit Linux, a C++20 compiler with `__int128`, CMake 3.20 or newer, pkg-config, FLINT 3.6.0, GMP and MPFR. If necessary, add the directory containing `flint.pc` to `PKG_CONFIG_PATH`. Run these commands from the directory containing this file.
+
+```sh
+pkg-config --modversion flint
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/prism-example
+cmake --install build --prefix "$PWD/local"
+```
+
+The default build produces `libprism.a`. Use `-DPRISM_NATIVE=ON` to optimize for the build machine or `-DPRISM_SCALAR=ON` to disable the AVX-512 IFMA kernel in multiword lifting. The linked FLINT build must also support the target CPU.
+
+Add the install prefix to `CMAKE_PREFIX_PATH` in the consuming project and use
+
+```cmake
+find_package(Prism CONFIG REQUIRED)
+target_link_libraries(my_program PRIVATE Prism::prism)
+```
+
+The same target is available with `add_subdirectory`. See [examples/factor.cpp](examples/factor.cpp) for a complete program.
+
+### Interface
+
+```cpp
+#include <prism.hpp>
+
+bool decompose(const fmpz_poly_t f) {
+    prism::Factors result;
+    prism::Options options;
+    options.seed = 7;
+    prism::Statistics stats;
+    if (prism::factor(result, f, options, &stats) != prism::Status::Ok)
+        return false;
+    return prism::reconstructs(result.get(), f);
+}
+```
+
+`result.content()` gives the signed content, `result.size()` counts distinct factors, and `result[i]` and `result.exponent(i)` give a factor and its multiplicity. Factor order is unspecified. `result.get()` borrows the underlying FLINT object. Alternatively, pass an initialized `fmpz_poly_factor_t` and clear it after use. The input must not alias the result.
+
+Only `Status::Ok` indicates success. A nonzero constant has an empty list of factors. Zero returns `Status::Zero`. A lifting or time limit returns `Status::Limit` or `Status::Timeout` with no partial result. Invalid arguments and failures of internal checks can throw C++ exceptions.
+
+| Option | Default | Meaning |
+|---|---:|---|
+| `seed` | 1 | Seed for projections and prime trials |
+| `max_bits` | 4,000,000 | Positive bit limit on a lift |
+| `timeout_ms` | 0 | Zero disables time checks. Checks occur between steps, so a running call can exceed the budget. |
+| `same_front` | false | Use FLINT's three-prime selection, disable some early tests and adjust small-factor recovery and projection selection |
+| `detailed` | false | Record stage times in nanoseconds |
+
+The statistics `r` and `p` give the largest initial local factor count and corresponding prime. The prime can change before recombination. `lifts`, `trials` and `lll` count lifts, projection trials and lattice reductions. The trial count includes trace and power sum trials. It omits the early trace filter for small factors and does not distinguish dense random weights. Some inputs finish during preprocessing.
+
+For single-threaded measurements call `flint_set_num_threads(1)` before starting workers. Each worker should own its result, release all objects and follow FLINT's thread cleanup rules. Prism leaves the global thread count unchanged.
+
+### Scope
+
+Prism uses single-projection recombination from Algorithm 1 with early recovery, certified lattice reduction, prime selection and structural tests. It can look for power substitutions hidden by translations and reversals. It checks the transformed coefficients exactly. It can also recognize some sums of independent square roots. The unequal-precision double projection in Algorithm 2 is absent. The complexity theorems concern the prototypes in the paper.
+
+See [SOURCE.txt](SOURCE.txt) for the core snapshot and [NOTICE.md](NOTICE.md) for dependencies and attribution.
+
+## 中文
+
+**Prism 使用说明**
+
+Prism 是一元整系数多项式的 C++20 分解库。输入输出沿用 FLINT 数据类型。结果给出带符号内容、首项系数为正的本原不可约因子和各自的重数。
+
+### 构建
+
+需要 64 位 Linux 环境、支持 `__int128` 的 C++20 编译器、CMake 3.20 或更新版、pkg-config、FLINT 3.6.0、GMP 和 MPFR。目录中包含与该版本 FLINT 配套的前处理代码。构建时直接使用已安装的依赖。
+
+```sh
+pkg-config --modversion flint
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/prism-example
+cmake --install build --prefix "$PWD/local"
+```
+
+若 FLINT 安装在自定义前缀下，在配置前将含有 `flint.pc` 的目录加入 `PKG_CONFIG_PATH`。例如，前缀为 `$HOME/local` 时可以使用
+
+```sh
+export PKG_CONFIG_PATH="$HOME/local/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+```
+
+默认构建静态库 `libprism.a`。本机优化可在配置时加入 `-DPRISM_NATIVE=ON`。把 `-DPRISM_SCALAR=ON` 加入配置可禁用多字提升中的 AVX-512 IFMA 分支。FLINT 本身的目标处理器也应与运行环境兼容。
+
+### 在另一个 CMake 项目中使用
+
+把安装目录加入 `CMAKE_PREFIX_PATH`。也可以把这个源码目录作为子目录加入已有项目，直接链接相同的目标。
+
+```cmake
+find_package(Prism CONFIG REQUIRED)
+target_link_libraries(my_program PRIVATE Prism::prism)
+```
+
+```cpp
+#include <prism.hpp>
+
+bool decompose(const fmpz_poly_t f) {
+    prism::Factors result;
+    prism::Options options;
+    options.seed = 7;
+    prism::Statistics stats;
+    if (prism::factor(result, f, options, &stats) != prism::Status::Ok)
+        return false;
+    return prism::reconstructs(result.get(), f);
+}
+```
+
+完整例子见 [examples/factor.cpp](examples/factor.cpp)。`result.content()` 是带符号内容，`result.size()` 是不同因子数。第 `i` 个因子和重数分别由 `result[i]` 和 `result.exponent(i)` 访问。因子次序不固定。`result.get()` 借出内部 FLINT 指针，结果对象独占这块内存。也可以将已经初始化的 `fmpz_poly_factor_t` 直接传给 `prism::factor`，并由调用者负责清理。输入与结果不可共用同一块存储。
+
+### 接口约定
+
+只有 `Status::Ok` 表示分解成功。常数的因子列表为空，零多项式返回 `Status::Zero`。达到提升位数限制或时间限制时分别返回 `Status::Limit` 和 `Status::Timeout`，不保留部分结果。错误参数和内部不变量失败可能抛出 C++ 异常。
+
+| 选项 | 默认值 | 含义 |
+|---|---:|---|
+| `seed` | 1 | 控制投影和选素数试探 |
+| `max_bits` | 4,000,000 | 单次提升的位数限制，须为正 |
+| `timeout_ms` | 0 | 零表示不检查时间。正值在步骤间检查，正在运行的库调用可能超时返回 |
+| `same_front` | false | 保留 FLINT 的三素数选择，关闭部分提前判据，调整小因子恢复和投影选择 |
+| `detailed` | false | 记录分步计时，单位为纳秒 |
+
+统计量 `p` 和 `r` 描述前处理记录的最大初始局部因子数及相应素数。补选素数后实际用于重组的因子数可能更少。`lifts`、`trials` 和 `lll` 分别记录提升、投影试验和格约化次数。试验计数包括迹与幂和试验，不含小因子初筛时的迹检验，也不单列稠密随机投影。有些输入由精确的预处理判据直接解决。
+
+单独测试一个线程时，在启动工作线程前调用 `flint_set_num_threads(1)`。不同线程应拥有各自的结果对象，在释放所有对象后按 FLINT 的约定清理线程资源。库不会修改全局线程数。
+
+### 算法范围
+
+Prism 以论文 Algorithm 1 的单投影重组为基础，配有提前重建、可验证的格约化、素数选择、代换和结构识别。本包采用 `cpp-center`。若系数提示可能存在被平移掩盖的幂代换，程序会尝试有理平移和倒数变换，再精确检查变换后的每个系数。分步恢复只在满足不可约性判据或完成精确分解后进行。算法还可以直接识别部分独立根式和。Algorithm 2 的不等精度双投影没有加入本库。论文的复杂度结论只适用于文中的原型和假设。
+
+本目录为本地源码包，来源见 [SOURCE.txt](SOURCE.txt) 和 [NOTICE.md](NOTICE.md)。

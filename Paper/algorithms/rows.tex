@@ -1,0 +1,9 @@
+\begin{procedure}[!htbp]
+\caption{ShortRows($B$)}\label{proc:ShortRows}
+Let $B$ have $r$ rows and $a$ columns with $a=1$ or $2$, in $[0,1)$\;
+$R\gets 2^{12r}$, \quad $S\gets 2^{256r(r+1)}$, \quad $A\gets\lfloor SB+1/2\rfloor\bmod S$ entrywise\;
+Form the integer row basis $\bigl(\begin{smallmatrix}I_r&A\\0&S I_a\end{smallmatrix}\bigr)$ of \eqref{eq:basis}\;
+Compute a size-reduced, semi-reduced basis with $L=10\log S$ (Proposition~\ref{prop:reduction})\;
+Delete every output row $b$ with $\sum_j b_j^2>R^2$\;
+\KwRet the matrix of the first $r$ columns of the remaining rows\;
+\end{procedure}

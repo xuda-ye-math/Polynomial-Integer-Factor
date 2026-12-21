@@ -1,0 +1,61 @@
+In the pseudocode $\mathcal P$ denotes the prime table, $c$ the signed
+content and $e_i$ the multiplicity of $F_i(p)$ in $F_0\bmod p$.
+Each draw uses fresh random bits and is uniform on its stated set
+conditional on the previous choices. A \textbf{continue} starts a
+new pass of the current loop. All gcds over finite fields are monic.
+The optional input is a prime. Failure of the good reduction check
+terminates the call and reports the invalid input.
+
+\begin{procedure}[!htbp]
+\caption{LocalFactors($F_0,f,p$)}\label{proc:LocalFactors}
+Use the images of $F_0,f$ modulo $p$ computed once for this call\;
+$n\gets\deg f$, \quad $A\gets f/\operatorname{lc}(f)\bmod p$, \quad $w\gets X\bmod(p,f)$\;
+\For{$j=1,\ldots,n$}{
+  $w\gets w^p\bmod(p,f)$, \quad $a_j\gets\gcd(A,w-X)$, \quad $A\gets A/a_j$ over $\mathbb F_p$\;
+  Start the list for degree $j$ with $a_j$ if $a_j\ne1$ and an empty list otherwise\;
+}
+$r\gets\sum_j\deg(a_j)/j$\;
+\While{the lists together have fewer than $r$ entries}{
+  \ForEach{$j$ with $a_j\ne 1$}{
+    Draw the $\deg a_j$ coefficients of $u$ independently in $\mathbb F_p$\;
+    $v\gets\sum_{k=0}^{j-1}u^{p^k}\bmod a_j$ by successive $p$-th powers\;
+    \eIf{$p=2$}{
+      Replace each $g$ in list $j$ by its nonconstant gcds with $v,v-1$\;
+    }{
+      $v\gets v^{(p-1)/2}\bmod a_j$\;
+      Replace each $g$ in list $j$ by its nonconstant gcds with $v,v-1,v+1$\;
+    }
+  }
+}
+Index the final entries by $F_1(p),\ldots,F_r(p)$\;
+For each $i$ count the successive exact divisions of $F_0\bmod p$ by $F_i(p)$ to get $e_i$\;
+\KwRet $(F_i(p),e_i)_{i=1}^r$\;
+\end{procedure}
+
+\begin{procedure}[!htbp]
+\caption{Prepare($F$, optional $p$)}\label{proc:Prepare}
+$d\gets\deg F$, \quad $H\gets 1+\lceil\log\|F\|_\infty\rceil$, \quad $F_0\gets\operatorname{pp}(F)$, \quad $c\gets F/F_0$\;
+Sieve the first $1024d(d+H)$ primes into $\mathcal P$ (Lemma~\ref{lem:primes})\;
+\While{\KwTrue}{
+  Draw an ordered sample of $64(d+H)$ primes from $\mathcal P$ without replacement\;
+  Reduce $F_0,F_0'$ simultaneously at all sampled primes by remainder trees\;
+  Discard every $q$ dividing $d\,\operatorname{lc}(F_0)$\;
+  \lIf{no prime remains}{\KwContinue}
+  $g_q\gets\gcd(F_0\bmod q,F_0'\bmod q)$, \quad $t\gets\min_q\deg g_q$\;
+  Keep only the $q$ with $\deg g_q=t$, preserving their order\;
+  Compute the product of the retained primes using a balanced tree\;
+  \lIf{this product is below $2^{12(d+H)}$}{\KwContinue}
+  $U\gets$ centered CRT of $(\operatorname{lc}(F_0)\bmod q)g_q$ over the retained primes\;
+  \lIf{$U=0$}{\KwContinue}
+  $G\gets\operatorname{pp}(U)$, \quad $q\gets$ first retained prime\;
+  \lIf{$\deg G\ne t$ or $q\mid\operatorname{lc}(G)$}{\KwContinue}
+  $Q\gets$ least power of $q$ exceeding $2^{12(d+H)}$\;
+  Divide $F_0,F_0'$ by $G$ modulo $Q$, taking centered quotients $f,v$\;
+  \lIf{either remainder is nonzero or $\max\{\|G\|_\infty,\|f\|_\infty,\|v\|_\infty\}>2^{4(d+H)}$}{\KwContinue}
+  \lIf{$Gf=F_0$ and $Gv=F_0'$ over $\mathbb Z$}{\KwBreak}
+}
+\lIf{no prime was prescribed}{$p\gets q$}
+\lIf{$p\mid\operatorname{lc}(f)$ or $\gcd(f\bmod p,f'\bmod p)\ne 1$}{abort with an invalid prime error}
+$(F_i(p),e_i)_{i=1}^r\gets$ \CallProc{LocalFactors}($F_0,f,p$)\;
+\KwRet $c,f,p,(F_i(p),e_i)_{i=1}^r,\mathcal P$\;
+\end{procedure}

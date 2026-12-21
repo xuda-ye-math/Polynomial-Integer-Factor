@@ -1,0 +1,15 @@
+For each fixed matrix multiplication exponent $9/4<\omega\Le 3$,
+we give two Las Vegas algorithms for factoring a dense integer polynomial
+of degree $d\Ge 2$ and coefficient bit length $H$, using one projection
+at uniform precision and two projections at unequal precisions,
+with respective expected bit costs
+\begin{equation*}
+  \widetilde O_\omega\bigl(d^{5+1/(5-\omega)}+d^2H\bigr)
+  \quad\text{and}\quad
+  \widetilde O_\omega\bigl(d^{5+1/(5-\omega)}+d\,2^{5\sqrt{\log_2 d}}H\bigr).
+\end{equation*}
+We also present Prism, a C++ library that combines single-projection
+recombination with early reconstruction and exact verification.
+In a single-machine experiment on 179,424 synthetic inputs, default
+Prism had a shorter median wall time than FLINT 3.6.0 in each of
+89 parameter settings, with a median speedup of $12.86$ across settings.

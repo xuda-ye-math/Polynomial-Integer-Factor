@@ -1,0 +1,26 @@
+For the next two procedures the lifted tree at $P$ is fixed.
+The symbol $\bot$ denotes failure. Each product of a list of
+polynomials is computed by a balanced tree. For modular products,
+reduce at every node modulo the indicated power of $p$.
+
+\begin{procedure}[!htbp]
+\caption{Candidate($C$)}\label{proc:Candidate}
+$g\gets\bigl[\operatorname{lc}(f)\prod_{i\in C} F_i(P)\bigr]_P$ as in \eqref{eq:candidate}\;
+\lIf{$g=0$ or the $e_i$ on $C$ are unequal}{\KwRet $\bot$}
+$a\gets\operatorname{pp}(g)$\;
+\lIf{$\deg a\ne\sum_{i\in C}m_i$ or $\operatorname{lc}(a)\nmid\operatorname{lc}(f)$}{\KwRet $\bot$}
+\lIf{$\|a\|_\infty>2^{4(d+H)}$ or $a\not\equiv\operatorname{lc}(a)\prod_{i\in C}F_i(p)\pmod p$}{\KwRet $\bot$}
+\KwRet $a$ and the common multiplicity on $C$\;
+\end{procedure}
+
+\begin{procedure}[!htbp]
+\caption{Certify($Z$)}\label{proc:Certify}
+Sort the columns of $Z$ lexicographically and group the indices of equal columns\;
+\ForEach{class $C$}{
+  Apply \CallProc{Candidate}($C$), returning $\bot$ immediately on failure\;
+  Store the returned pair $(a_C,e_C)$\;
+}
+\lIf{$\sum_C\operatorname{bits}(\|a_C\|_1)>3n+\operatorname{bits}(\|f\|_\infty)+\operatorname{bits}(n)$}{\KwRet $\bot$}
+\lIf{$\prod_C a_C\ne f$ in $\mathbb Z[X]$}{\KwRet $\bot$}
+\KwRet $c$ and the pairs $(a_C,e_C)$\;
+\end{procedure}

@@ -1,0 +1,48 @@
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathrsfs}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage[amsmath,thmmarks,framed]{ntheorem}
+\usepackage{graphicx,xcolor}
+\usepackage{fancyhdr,needspace,placeins}
+\usepackage{microtype}
+\usepackage[ruled,vlined,linesnumbered,nokwfunc]{algorithm2e}
+\usepackage{authblk}
+\renewcommand{\Authfont}{\Large}
+\renewcommand{\Affilfont}{\small}
+\setlength{\affilsep}{6pt}
+\usepackage[numbers,square,comma,sort&compress]{natbib}
+\usepackage[hyphens]{url}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+\definecolor{Ink}{HTML}{192F42}
+\definecolor{Accent}{HTML}{285F64}
+\definecolor{Copper}{HTML}{9F4923}
+\definecolor{Rule}{HTML}{B6C8CB}
+\newcommand{\PaperKeywords}{polynomial factorization, random projections, bit complexity}
+\usepackage[colorlinks=true,linkcolor=Accent,citecolor=Accent,urlcolor=Accent,
+  linktoc=all,bookmarksnumbered=true,bookmarksdepth=2]{hyperref}
+\hypersetup{pdftitle={Factoring Integer Polynomials by Random Projections},
+  pdfsubject={Degree and coefficient length in the bit complexity of factorization},
+  pdfkeywords={\PaperKeywords}}
+\usepackage[figure,table]{hypcap}
+\usepackage{bookmark}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+
+\numberwithin{equation}{section}
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{maincorollary}{Corollary}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{theorem}[lemma]{Theorem}
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\theorembodyfont{\normalfont}
+\newtheorem{definition}[lemma]{Definition}
+\newtheorem{remark}[lemma]{Remark}
+\newenvironment{proof}[1][Proof]{\par\medskip\noindent\textit{#1.}\ }{\unskip\nobreak\hfill\enskip\mbox{$\square$}\par\medskip}
+
+\newcommand{\Le}{\leqslant}
+\newcommand{\Ge}{\geqslant}
+\input{layout}

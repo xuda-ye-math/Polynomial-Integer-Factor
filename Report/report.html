@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prism and FLINT on integer polynomial factorization · Xuda Ye</title>
+<meta name="description" content="Paired measurements of the Prism and FLINT C++ and C libraries on 179,424 generated polynomials and 22 fixed examples.">
+<meta name="author" content="Xuda Ye">
+<link rel="alternate" hreflang="zh-CN" href="report-zh.html">
+<link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/math.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+</head>
+<body id="top" class="report">
+<header>
+ <div class="top">
+  <a class="signature" href="../index.html"><img src="../assets/icon.svg" alt="" width="26" height="26">Project home</a>
+  <div class="right"><a href="../Paper/main.pdf#page=43">Section 9 ↗</a><a id="lang" href="report-zh.html" lang="zh-CN">中文</a></div>
+ </div>
+ <div class="report-title">
+ <p class="eyebrow">Experimental report &nbsp; / &nbsp; Xuda Ye</p>
+ <h1>Prism and FLINT on integer polynomial factorization</h1>
+ <div class="actions"><a class="primary" href="index.html">Explore the data →</a><a href="data/installed.csv" download>Timings · CSV ↓</a><a href="../Codes/Benchmarks/REPRODUCING.md#english">Reproduction guide</a><a href="../Codes/releases/Prism-report.zip" download>Download report ↓</a></div>
+ </div>
+</header>
+<main><p>The main experiment compared the installed Prism library with FLINT 3.6.0 on <strong>179,424 generated inputs in 89 settings</strong>. For default Prism the median time and the means of the slowest 5% and 1% of calls were lower in every setting. On individual inputs, Prism took longer in 120 cases.</p>
+<p>Prism uses the single projection and exact acceptance principle of <a href="../Paper/main.pdf#page=20">Algorithm 1</a>. It looks for structure that reduces the input degree, chooses modular images and lifts only as needed. Recombination may use projection, a meet-in-the-middle search or lattice reduction. See the <a href="../Codes/IMPLEMENTATION.md#english">implementation guide</a>.</p>
+<div class="report-contents"><a href="#calls">Single calls to the installed library</a>
+<a href="#losses">When Prism took longer</a>
+<a href="#options">The two configurations and special cases</a>
+<a href="#longest">Settings with the longest FLINT times</a>
+<a href="#fixed">Fixed FLINT inputs</a>
+<a href="#scope">Methods and scope</a></div><h2 id="calls">Single calls to the installed library</h2>
+<p>For each setting we used fresh seeds to generate 2,016 inputs. Each input was factored once by FLINT and once by each of two Prism configurations. Both calls to <code>prism::factor</code> shared a seed derived from the input seed. The three calls ran on the same physical core. Each of the six possible orders occurred 21 times on each core per setting. There was no screening, preliminary reference factorization or time limit. After timing all three calls, we compared the complete factorizations and checked the products exactly. All 538,272 calls passed. See the <a href="data/installed.csv">timing table</a> and <a href="data/installed-check.txt">audit record</a>.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Results table">
+<table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
+<thead>
+  <tr><th scope="col" align="left">Prism option</th><th scope="col" align="right">Settings faster on all three</th><th scope="col" align="right">Median speedup</th><th scope="col" align="right">Slowest 5%</th><th scope="col" align="right">Slowest 1%</th><th scope="col" align="right">Faster calls</th><th scope="col" align="right">Slower calls</th></tr>
+</thead>
+<tbody>
+  <tr><td align="left">Default</td><td align="right">89/89</td><td align="right">12.86×</td><td align="right">10.42×</td><td align="right">10.42×</td><td align="right">179,304</td><td align="right">120</td></tr>
+  <tr><td align="left">Three primes</td><td align="right">88/89</td><td align="right">3.80×</td><td align="right">3.88×</td><td align="right">4.15×</td><td align="right">177,165</td><td align="right">2,254</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>For each setting we divided the FLINT statistic by the corresponding Prism statistic. The table gives the median of these ratios with equal weight for each setting. Each method selects its own slowest 101 and 21 calls and takes their mean. These tail means differ from the 95th and 99th percentiles.</p>
+<p>The three-prime option tied FLINT on five inputs. It disables several early tests and can change when Prism tries to recover small factors and which projection it tries first. The timing difference therefore covers the full configurations. Default Prism had a lower median time for each <a href="data/order.csv">call order</a> in each setting. The smallest median speedup occurred for repeated factors of degree 96 in total (<code>rep96h</code>). Its three ratios were 1.09, 1.12 and 1.11.</p>
+<figure><a href="figures/families.png"><img loading="lazy" src="figures/families.png" alt="Time ratios by input family for both Prism configurations" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+
+<p>The first nine rows group 73 settings by input family. The remaining 16 form a separate set. The last row gives the median across all 89 settings. Color represents the logarithm of the ratio. See the <a href="figures/families.csv">family summaries</a>.</p>
+<h2 id="losses">When Prism took longer</h2>
+<p>The 120 slower default calls account for 0.067% of the inputs. They included 61 sparse polynomials, 30 inputs from the repeated-factor setting, 28 of degree at most 16 and one product of degree 1,024. The median excess among these 120 calls was 47.9 µs. In 117 cases the difference was below 1 ms. The largest difference was 8.76 ms.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Results table">
+<table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
+<thead>
+  <tr><th scope="col" align="left">Case</th><th scope="col" align="right"><i>d</i></th><th scope="col" align="right">FLINT</th><th scope="col" align="right">Prism</th><th scope="col" align="right">Excess</th><th scope="col" align="right">Prism / FLINT</th></tr>
+</thead>
+<tbody>
+  <tr><td align="left">Largest excess</td><td align="right">1,024</td><td align="right">91.90 ms</td><td align="right">100.66 ms</td><td align="right">8.76 ms</td><td align="right">1.095×</td></tr>
+  <tr><td align="left">Largest ratio</td><td align="right">4</td><td align="right">4.28 µs</td><td align="right">12.30 µs</td><td align="right">8.02 µs</td><td align="right">2.874×</td></tr>
+  <tr><td align="left">At least 2× and 1 ms more</td><td align="right">96</td><td align="right">0.724 ms</td><td align="right">1.826 ms</td><td align="right">1.101 ms</td><td align="right">2.520×</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure><a href="figures/losses.png"><img loading="lazy" src="figures/losses.png" alt="Excess time and time ratio for 120 slower default Prism calls" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+
+<p>The horizontal axis is the excess wall time. The vertical axis is Prism time divided by FLINT time. Only <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mn>96</mn></msup><mo>−</mo><mn>1026578531</mn></mrow><annotation encoding="application/x-tex">X^{96}-1026578531</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">96</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1026578531</span></span></span></span> lies in the shaded upper right region. For the degree-1,024 product with the largest absolute excess, thread CPU times also differed by about 8.75 ms. A single call cannot separate variation in the execution path from variation in system load. See the <a href="data/losses.csv">nanosecond measurements</a>.</p>
+<h2 id="options">The two configurations and special cases</h2>
+<p>After inspecting the results, we excluded seven settings involving radical sums or their products and eleven constructed to split into distinct irreducible quadratics modulo each of three small primes. These eleven use the generators <code>split</code>, <code>splitpair</code>, <code>splitmix</code> and <code>slope</code>. The last has degree 48 and decreasing coefficient widths. The remaining 71 settings contain 143,136 inputs. We recomputed the medians of the setting-level ratios on this subset. See the <a href="data/aggregate.csv">summary</a> and <a href="data/installed.csv">per-setting results</a>.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Results table">
+<table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
+<thead>
+  <tr><th scope="col" align="left">71 settings</th><th scope="col" align="right">Faster on all three</th><th scope="col" align="right">Median speedup</th><th scope="col" align="right">Slowest 5%</th><th scope="col" align="right">Slowest 1%</th></tr>
+</thead>
+<tbody>
+  <tr><td align="left">Default</td><td align="right">71/71</td><td align="right">10.73×</td><td align="right">9.24×</td><td align="right">8.96×</td></tr>
+  <tr><td align="left">Three primes</td><td align="right">70/71</td><td align="right">3.72×</td><td align="right">3.24×</td><td align="right">3.14×</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>With three-prime preprocessing, dense quartics had the same median time of 4.07 µs for Prism and FLINT. In 14 of the 89 settings the default library recorded no projection trials. The counter includes trace and power sum trials as well as dense projections. It omits the trace filter used in the preliminary search for small factors. It cannot tell us what fraction of calls used random weights.</p>
+<p>On shifted Swinnerton–Dyer polynomials of degree 256, the default library used a test for radical sums and had a median time of 0.738 ms. With three-prime preprocessing each of the 2,016 calls recorded one trial and two lattice reductions. The median time was 28.91 ms, compared with 792.43 ms for FLINT. The three ratios with that option were 27.41, 30.92 and 31.71. Several parts of the implementation change together.</p>
+<h2 id="longest">Settings with the longest FLINT times</h2>
+<p>The table lists the seven settings with the largest FLINT median times. Times are medians in milliseconds and <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> is the median coefficient length. The two speedup columns use default Prism. The last column divides the mean of the slowest 1% of FLINT calls by the corresponding Prism mean.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Results table">
+<table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
+<thead>
+  <tr><th scope="col" align="left">Input</th><th scope="col" align="right"><i>d</i></th><th scope="col" align="right"><i>H</i></th><th scope="col" align="right">FLINT</th><th scope="col" align="right">Three primes</th><th scope="col" align="right">Default</th><th scope="col" align="right">Median speedup</th><th scope="col" align="right">Slowest 1% speedup</th></tr>
+</thead>
+<tbody>
+  <tr><td align="left">Shifted radical sum</td><td align="right">256</td><td align="right">1,130</td><td align="right">792.43</td><td align="right">28.91</td><td align="right">0.738</td><td align="right">1,074.4×</td><td align="right">1,167.5×</td></tr>
+  <tr><td align="left">Product of two radical-sum polynomials</td><td align="right">256</td><td align="right">1,114</td><td align="right">671.22</td><td align="right">12.75</td><td align="right">10.55</td><td align="right">63.64×</td><td align="right">37.24×</td></tr>
+  <tr><td align="left">Product of 32 polynomials</td><td align="right">1,024</td><td align="right">560</td><td align="right">529.08</td><td align="right">79.71</td><td align="right">33.79</td><td align="right">15.66×</td><td align="right">10.26×</td></tr>
+  <tr><td align="left">Product of 128 quadratics</td><td align="right">256</td><td align="right">1,993</td><td align="right">462.85</td><td align="right">22.70</td><td align="right">5.072</td><td align="right">91.26×</td><td align="right">161.30×</td></tr>
+  <tr><td align="left">Dense monic</td><td align="right">2,048</td><td align="right">33</td><td align="right">365.41</td><td align="right">204.15</td><td align="right">11.87</td><td align="right">30.78×</td><td align="right">17.55×</td></tr>
+  <tr><td align="left">Prescribed modular factors</td><td align="right">192</td><td align="right">45</td><td align="right">295.97</td><td align="right">90.23</td><td align="right">1.953</td><td align="right">151.56×</td><td align="right">95.18×</td></tr>
+  <tr><td align="left">Product of 32 polynomials</td><td align="right">512</td><td align="right">544</td><td align="right">223.72</td><td align="right">24.90</td><td align="right">10.80</td><td align="right">20.72×</td><td align="right">36.85×</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure><a href="figures/timing.png"><img loading="lazy" src="figures/timing.png" alt="Median times for the seven settings with the largest FLINT medians" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+
+<p>The effect of preprocessing varied across inputs.</p>
+<ul>
+<li><strong>Products of two radical-sum polynomials of total degree 256.</strong> The median number of initial modular factors was 128. The median number of integer factors was two. With three-prime preprocessing the median speedup was 52.65×. The mean of the slowest 1% fell to 21.55 ms, compared with 33.96 ms under the default configuration.</li>
+<li><strong>Products of 128 quadratics.</strong> Both Prism configurations recorded one lift, no trials and no lattice reductions on each input. The slowest 1% averaged about 1.06 s for FLINT and 6.58 ms for default Prism. Neither configuration needed a dense random projection in this setting.</li>
+<li><strong>Dense monic polynomials of degree 2,048.</strong> With three-prime preprocessing the median speedup fell to 1.79×. For the degree-192 setting with prescribed modular factors it fell to 3.28×. In the latter setting every call with three-prime preprocessing used lattice reduction, while no default call did.</li>
+</ul>
+<figure><a href="figures/tails.png"><img loading="lazy" src="figures/tails.png" alt="Setting with the largest FLINT mean of the slowest 1% in each input family" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+
+<p>For each family the figure selects the setting with the largest FLINT mean of the slowest 1%. Each method contributes its own 21 slowest calls. The bars show pointwise 95% paired bootstrap intervals, with no adjustment for selection or multiple comparisons. See the <a href="figures/selection.csv">selected settings</a>.</p>
+<h2 id="fixed">Fixed FLINT inputs</h2>
+<p>We also ran the installed library on the 22 polynomials in the <a href="https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz_poly_factor/profile/p-factor_hard.c" target="_blank" rel="noopener">FLINT 3.6.0 benchmark</a>. We used these inputs during tuning and kept them separate from the main sample. Each measurement ran in a fresh single-threaded process with a 3 GiB address space limit. For 17 polynomials each library made nine calls with a 60-second limit per call. For four others each made five calls with a 120-second limit.</p>
+<p>Prism had the lower median on each of these 21 polynomials. On the remaining input, S10, each library ran once. Prism took 5.65 ms and FLINT reached the 600-second limit. We omit the ratio for S10. Excluding S8, S9 and S10, the median ratio over the other 19 inputs was 4.25×. See the <a href="data/fixed.csv">per-input results</a>, <a href="data/fixed-calls.csv">individual calls</a> and <a href="data/fixed-check.txt">audit record</a>.</p>
+<p>The <a href="../Codes/releases/Prism-data.zip">data archive</a> contains all 22 fixed inputs, their recorded factors and a product check. It also contains the generator sources and recorded timings for the main experiment. We checked the generated inputs by multiplication at run time. We did not retain their full factor lists.</p>
+<h2 id="scope">Methods and scope</h2>
+<p>The degree is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> and the coefficient length is <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>1</mn><mo>+</mo><mo stretchy="false">⌈</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>2</mn></msub><mo stretchy="false">∥</mo><mi>F</mi><msub><mo stretchy="false">∥</mo><mi mathvariant="normal">∞</mi></msub><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">H=1+\lceil\log_2\lVert F\rVert_\infty\rceil</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⌈</span><span class="mop"><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.207em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mopen">∥</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mclose"><span class="mclose">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">∞</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">⌉</span></span></span></span>, where <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∥</mo><mi>F</mi><msub><mo stretchy="false">∥</mo><mi mathvariant="normal">∞</mi></msub></mrow><annotation encoding="application/x-tex">\lVert F\rVert_\infty</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">∥</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mclose"><span class="mclose">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">∞</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> is the largest absolute coefficient. Tables show the within-setting median of <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span>.</p>
+<p>We used an AMD Ryzen 9 9950X3D and GCC 16.2.1 with <code>-O3 -march=native</code>. All methods shared the same static FLINT 3.6.0, GMP 6.3.0 and MPFR 4.2.2 libraries. The baseline called <code>fmpz_poly_factor</code> directly. Each call used one thread. The checks covered signed content, primitive factors, multiplicities and exact reconstruction.</p>
+<p>We drew 2,000 paired bootstrap samples with replacement within each setting. The source identifiers were distinct within each setting. Each draw kept the three timings for an input together and recomputed the median and both tails. The per-setting data give pointwise 95% percentile intervals. For the three statistics together, we took the minimum of their <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.05</mn><mi mathvariant="normal">/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">0.05/3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0.05/3</span></span></span></span> quantiles. This nominal lower estimate exceeded one in all 89 settings for default Prism. The calculation does not adjust across settings or model dependence between consecutive calls on one core.</p>
+<p>Prism is an engineering implementation based on Algorithm 1. Preprocessing, degree tests or early reconstruction can resolve an input. The two-projection method of Algorithm 2 and full-precision Storjohann reduction were absent from these timings. The main experiment used new seeds with generators already used in development. The results describe these distributions on this machine and give no general ordering of the two libraries.</p>
+</main>
+<footer><a href="../index.html">← Project home</a><a href="REPORT.md#english">Markdown</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

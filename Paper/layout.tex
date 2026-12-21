@@ -1,0 +1,84 @@
+% The title, summary and section guide occupy a single page.
+\setcounter{tocdepth}{1}
+\raggedbottom
+\emergencystretch=1em
+\setlength{\headheight}{15pt}
+\setlength{\headsep}{19pt}
+\setlength{\parindent}{1.5em}
+\setlength{\textfloatsep}{16pt plus 3pt minus 3pt}
+\setlength{\intextsep}{14pt plus 3pt minus 3pt}
+\setlength{\abovecaptionskip}{7pt}
+\renewcommand{\topfraction}{.85}
+\renewcommand{\bottomfraction}{.72}
+\renewcommand{\textfraction}{.12}
+\renewcommand{\floatpagefraction}{.72}
+\widowpenalty=6500
+\clubpenalty=6500
+\displaywidowpenalty=6500
+\fancyhf{}
+\fancyhead[L]{\small\color{Ink}\nouppercase{\leftmark}}
+\fancyhead[R]{\hyperlink{contents}{\small\scshape Contents}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.25pt}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\renewcommand{\subsectionmark}[1]{}
+\renewcommand{\bibsection}{\section*{References}\markboth{References}{}}
+\tcbset{factor definition/.style={enhanced,breakable,lines before break=12,
+  frame hidden,boxrule=0pt,sharp corners,colback=Accent!7,
+  borderline west={1.2pt}{0pt}{Accent!68},
+  boxsep=0pt,left=10pt,right=10pt,top=7pt,bottom=7pt,
+  before skip=9pt,after skip=9pt,parbox=false}}
+\tcolorboxenvironment{definition}{factor definition}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begingroup
+    \centering
+    \vspace*{.012\textheight}%
+    {\color{Ink}\fontsize{25}{30}\selectfont\bfseries\@title\par}
+    \vspace{8pt}
+    {\color{Accent}\rule{4em}{.7pt}\par}
+    \vspace{9pt}
+    {\@author\par}
+    \vspace{8pt}{\@date\par}
+    \vfill
+    \begin{minipage}{.90\textwidth}
+      {\centering\large\bfseries\color{Ink}Abstract\par}
+      \medskip
+      \input{abstract}
+
+      \medskip
+      {\raggedright\noindent\textbf{\color{Accent}Keywords}\quad\PaperKeywords.\par}
+    \end{minipage}\par
+    \vfill
+    \begin{minipage}{.90\textwidth}
+      \hypertarget{contents}{}\pdfbookmark[0]{Contents}{tocentry}
+      {\noindent\large\bfseries\color{Ink}Contents\par}
+      \smallskip\hrule\vspace{5pt}
+      \@starttoc{toc}
+    \end{minipage}\par
+    \vspace*{10pt}
+  \endgroup
+  \clearpage}
+\renewcommand{\l@section}[2]{%
+  \par\addvspace{3.2pt}\noindent
+  \begingroup\color{Ink}\@tempdima=1.8em #1\nobreak\hfill #2\par\endgroup}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-3.1ex \@plus -1ex \@minus -.2ex}{1.45ex \@plus .2ex}%
+  {\normalfont\Large\bfseries\color{Ink}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-2.65ex \@plus -.85ex \@minus -.2ex}{1.15ex \@plus .2ex}%
+  {\normalfont\large\bfseries\color{Ink}}}
+\renewcommand{\@makecaption}[2]{%
+  \vskip\abovecaptionskip
+  \begingroup
+    \small
+    \setbox\@tempboxa\hbox{\textbf{\color{Ink}#1.}\enspace #2}%
+    \ifdim\wd\@tempboxa>\hsize
+      \noindent\textbf{\color{Ink}#1.}\enspace #2\par
+    \else
+      \global\@minipagefalse
+      \hbox to\hsize{\hfil\box\@tempboxa\hfil}%
+    \fi
+  \endgroup
+  \vskip\belowcaptionskip}
+\makeatother
