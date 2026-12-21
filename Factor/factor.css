@@ -71,7 +71,14 @@ textarea { grid-area:1/1; width:100%; height:58px; padding:14px; resize:vertical
   textarea { field-sizing:content; height:auto; max-height:150px }
 }
 .submit { grid-area:1/2 }
-#syntax { grid-area:2/1; min-height:22px }
+#syntax { grid-area:2/1; display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; min-height:22px }
+#copyInput { margin-left:auto }
+#copyInput,#saveInput { min-height:24px; gap:5px; padding:2px 0 }
+#copyInput svg,#saveInput svg { width:16px; height:16px }
+#saveInput { padding-left:6px }
+#copyInput.copied g,#copyInput:not(.copied) .check { display:none }
+#copyInput:disabled { cursor:default; opacity:.5 }
+#copyHint { flex-basis:100%; color:var(--teal) }
 #metrics { grid-area:2/2; justify-self:center }
 #inputError { grid-area:3/1/4/-1 }
 #preview { grid-area:4/1/5/-1; font-size:24px; line-height:1.6; min-height:35px; max-height:4.8em; overflow:auto }
@@ -82,6 +89,7 @@ textarea[aria-invalid=true] { border-color:#b94730 }
 .error,.failed { color:#a33723 }
 #inputError { margin:0 0 6px }
 .formula { font-family:var(--serif); overflow-wrap:anywhere }
+.ellipsis { color:var(--muted) }
 .math, .part { unicode-bidi:isolate }
 .math i { font-weight:400 }
 sup { line-height:0; vertical-align:.56em; font-size:.65em; margin-left:1px }
@@ -101,6 +109,7 @@ sup { line-height:0; vertical-align:.56em; font-size:.65em; margin-left:1px }
 .generator h2 { font:600 15px/1.25 var(--sans); letter-spacing:0; gap:9px }
 .generator h2 svg { width:21px; height:21px; color:var(--teal) }
 #generate { display:grid; gap:18px; align-items:center; grid-template-columns:max-content minmax(160px,1fr) auto minmax(150px,200px) auto }
+#generate.with-count { gap:14px; grid-template-columns:max-content minmax(132px,1fr) max-content max-content minmax(148px,180px) max-content }
 #generate label:not(.family) { display:flex; align-items:center; gap:9px; min-width:0; white-space:nowrap; font-weight:600; font-size:14px }
 #generate label i { font-weight:400 }
 #generate input,#family { width:100%; font-size:15px; font-weight:400; padding:8px 10px; height:43px }
@@ -108,6 +117,7 @@ sup { line-height:0; vertical-align:.56em; font-size:.65em; margin-left:1px }
 .family::after { content:""; position:absolute; top:calc(50% - 5px); right:13px; width:6px; height:6px; transform:rotate(45deg); border:solid currentColor; border-width:0 2px 2px 0; pointer-events:none }
 #generate #family { appearance:none; padding-right:32px; padding-block:0; line-height:normal; text-overflow:ellipsis }
 #degree { max-width:90px }
+#generate.with-count input[type=number] { width:78px }
 .generator input::placeholder { color:#62797f }
 #sample { min-height:43px; gap:9px; padding-inline:16px }
 .notes { display:flex; align-items:center; flex-wrap:wrap; gap:3px 12px; margin-top:9px; min-height:21px }
@@ -135,7 +145,7 @@ sup { line-height:0; vertical-align:.56em; font-size:.65em; margin-left:1px }
 #full { margin-bottom:15px; max-width:100% }
 #fullText { white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; margin:10px 0; font:14px/1.55 var(--mono); background:white; padding:12px; border-radius:6px }
 .verified { gap:6px; color:var(--teal); font-size:14px; font-weight:600 }
-#content { margin:4px 0 12px }
+#content { margin:4px 0 12px; text-wrap:balance }
 #runtime { margin-left:6px; padding-left:11px; border-left:1px solid #bbcfcc; font:14px var(--mono); color:var(--muted) }
 .guide { margin:23px 0 29px }
 summary { color:var(--teal); font-weight:600; font-size:14px; width:fit-content }
@@ -149,6 +159,7 @@ footer>span { margin-right:auto }
 @media(max-width:1000px) {
   .workspace>section { padding:18px 20px }
   #generate { gap:12px; grid-template-columns:minmax(174px,1fr) auto minmax(132px,178px) auto }
+  #generate.with-count { gap:10px; grid-template-columns:minmax(132px,1fr) max-content max-content minmax(132px,158px) max-content }
   #generatorTitle { grid-column:1/-1 }
   #degree { max-width:82px }
   #sample { padding-inline:12px }
@@ -161,6 +172,16 @@ footer>span { margin-right:auto }
   .result-actions { gap:14px }
   .editor-head,.result-head { gap:16px }
   h2 { font-size:23px }
+}
+@media(min-width:731px) and (max-width:900px), (min-width:1001px) and (max-width:1130px) {
+  .with-count .degree span span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  #generate.with-count { gap:9px }
+  #generate.with-count label:not(.family) { gap:6px }
+  #generate.with-count input[type=number] { width:68px; padding-inline:6px }
+  #generate.with-count #sample { padding-inline:9px; gap:6px }
+}
+@media(min-width:731px) and (max-width:800px) {
+  .with-count #sample svg { display:none }
 }
 @media(max-width:790px) {
   #generate { grid-template-columns:minmax(190px,1fr) auto minmax(115px,150px) auto; gap:10px }
@@ -200,15 +221,21 @@ footer>span { margin-right:auto }
   .primary { min-width:132px; min-height:43px }
   #metrics { grid-area:5/2; justify-self:end }
   #generate { grid-template-columns:auto minmax(0,1fr) auto; gap:9px; align-items:center }
+  #generate.with-count { grid-template-columns:auto minmax(0,1fr) auto; gap:9px 12px }
   .family { grid-area:1/1/2/3 }
   .degree { grid-area:1/3; justify-self:end }
+  .with-count .degree { grid-area:2/1 }
+  #factorCountField { grid-area:2/2; justify-self:start }
   #options { display:flex; grid-area:2/1; gap:4px; justify-self:start }
+  .with-count #options { grid-area:1/3; justify-self:end }
   #options[aria-expanded=true] svg { transform:rotate(180deg) }
   .seed { grid-area:3/1/4/-1 }
   #sample { grid-area:2/2/3/4; justify-self:end; padding-inline:12px; white-space:nowrap }
+  .with-count #sample { grid-area:2/3 }
   #generate input,#family { font-size:16px; height:39px; padding:6px 8px }
   #sample { min-height:39px; padding-block:7px }
-  #generate #degree { width:70px; padding-inline:5px }
+  #generate:not(.with-count) #degree { width:70px; padding-inline:5px }
+  #generate.with-count input[type=number] { width:68px; padding-inline:5px }
   .generator { margin-top:14px; padding-top:10px }
   #reuse { margin-left:0 }
   .notes { font-size:12px; min-height:0; margin-top:0 }
@@ -246,6 +273,17 @@ footer>span { margin-right:auto }
   .guide div,footer { font-size:13px }
   #sample { padding-inline:10px }
   #generate label:not(.family) { font-size:13px }
+  #generate.with-count { column-gap:8px }
+  #generate.with-count input[type=number] { width:52px; padding-inline:4px; appearance:textfield }
+  #generate.with-count input::-webkit-inner-spin-button { appearance:none }
+  #generate.with-count label:not(.family) { gap:4px }
+  #copyInput { min-width:27px }
+  #copyInput span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  #syntax:has(#saveInput:not([hidden])) #sparseHelp { flex:1; min-width:130px }
+  #syntax:has(#saveInput:not([hidden])) #denseHelp>span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+}
+@media(max-width:410px) {
+  .with-count #sample svg { display:none }
 }
 @media(max-width:380px) {
   .primary { min-width:95px; gap:7px; padding:8px 10px }
@@ -259,11 +297,16 @@ footer>span { margin-right:auto }
   #sample { padding-inline:7px }
   .entry { gap:4px 6px }
   #generate { gap:8px }
-  #generate #degree { width:68px }
+  #generate.with-count { gap:8px 6px }
+  #generate.with-count input[type=number] { width:46px; padding-inline:3px }
+  #generate.with-count #options,#generate.with-count #sample { font-size:13px }
+  #generate:not(.with-count) #degree { width:68px }
   textarea { padding-inline:7px; letter-spacing:-.02em }
 }
 @media(max-width:345px) {
   .workspace>section { padding-inline:10px }
+  #generate.with-count #options { font-size:12px; gap:2px }
+  #generate.with-count #sample { padding-inline:5px }
 }
 @media(min-width:731px) and (max-height:700px) {
   header { height:52px }

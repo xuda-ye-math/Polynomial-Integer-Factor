@@ -24,12 +24,15 @@ self.onmessage = async ({ data }) => {
     let c = data.coefficients;
     const { sample, seed } = data;
     if (sample) {
-      const { family, degree } = sample;
+      const { family, degree, factorCount = 1 } = sample;
       if (!families[family] || !validDegree(families[family], degree)) throw new RangeError('degree');
-      c = read(api, api._prism_sample(family, degree, seed)).coefficients;
+      if (!Number.isInteger(factorCount) || factorCount < 1 || factorCount > degree) {
+        throw new RangeError('factorCount');
+      }
+      c = read(api, api._prism_sample(family, degree, seed, factorCount)).coefficients;
     }
     const bytes = encoder.encode(c.join('\n'));
-    if (bytes.length > limits.input) throw new RangeError('size');
+    if (bytes.length > limits.input) throw new RangeError(sample ? 'sampleSize' : 'size');
     api.HEAPU8.set(bytes, Number(api._prism_input()));
     self.postMessage({ type: 'running', coefficients: sample ? c : undefined });
     const start = performance.now();

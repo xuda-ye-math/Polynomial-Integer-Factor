@@ -2,6 +2,7 @@ import { parse, encode, describe, product, fitDegree, validDegree, limits, famil
 
 const $ = id => document.getElementById(id);
 const input = $('input');
+const previewLimit = 8192;
 const examples = {
   project: 'x^4 + 5x^2 + 4',
   repeated: 'x^5 - 2x^3 + 2x^2 - 3x + 2',
@@ -14,10 +15,8 @@ const labels = {
   dense: ['Random dense', '随机稠密多项式'],
   few: ['Trinomial', '随机三项式'],
   binary: ['Coefficients ±1', '系数为 ±1'],
-  two: ['Eisenstein pair', '两个艾森斯坦因子'],
-  four: ['4 Eisenstein factors', '四个艾森斯坦因子'],
+  eisen: ['Eisenstein', '艾森斯坦'],
   repeated: ['Repeated factors', '含重因子的多项式'],
-  eisen: ['Eisenstein', '艾森斯坦多项式'],
   linear: ['Linear factors', '一次因子乘积'],
   sd: ['Swinnerton–Dyer', 'Swinnerton–Dyer'],
   quad: ['Quadratic factors', '二次因子乘积'],
@@ -26,10 +25,8 @@ const descriptions = {
   dense: ['Monic with signed coefficients of magnitude below 4096.', '首一多项式，其余系数的绝对值小于 4096。'],
   few: ['A leading term, one random intermediate power and a nonzero constant.', '包含首项、一个随机中间项和非零常数项。'],
   binary: ['Monic with all remaining coefficients chosen from −1 and 1.', '首一多项式，其余系数从 −1 和 1 中抽取。'],
-  two: ['Two monic factors satisfying the Eisenstein criterion at 2.', '两个首一多项式相乘，均满足关于素数 2 的艾森斯坦判别法。'],
-  four: ['Four monic polynomials with degrees as equal as possible, each Eisenstein at 2.', '四个次数尽量相等的首一多项式相乘，均满足素数 2 的艾森斯坦判别法。'],
+  eisen: ['Choose 1 for an irreducible polynomial, or up to d factors with random degrees.', '因子数可取 1 到 d。填 1 生成不可约多项式，填多个则随机分配次数。'],
   repeated: ['A square, a cube and a power of x, multiplied by −45.', '两个随机多项式的平方和立方相乘，再乘以 x 的幂和 −45。'],
-  eisen: ['Monic with even lower coefficients and constant term indivisible by 4.', '首一多项式，其余系数为偶数，且常数项不能被 4 整除。'],
   linear: ['A product of monic linear polynomials with distinct negative roots.', '由不同负整数根生成的一次因子的乘积。'],
   sd: ['Signed sums of square roots of distinct primes, followed by an integer shift.', '取不同素数平方根的带符号和为根，再作整数平移。'],
   quad: ['Monic quadratic factors with negative discriminants.', '由判别式为负的首一二次多项式相乘得到。'],
@@ -43,10 +40,12 @@ const errors = {
   integer: ['Coefficients must be integers written in decimal.', '系数必须是十进制整数。'],
   degree: ['The largest allowed degree is 4096.', '次数不能超过 4096。'],
   digits: ['Each coefficient can have at most 8192 decimal digits.', '每个系数最多 8192 位十进制数字。'],
-  size: ['The input or expanded list exceeds 262144 characters.', '输入或展开后的系数表超过 262144 个字符。'],
+  size: ['The input or expanded list exceeds 2,097,152 characters.', '输入或展开后的系数表超过 2,097,152 个字符。'],
   terms: ['Use at most 8192 terms before combining like powers.', '合并同类项前最多可输入 8192 项。'],
   seed: ['Use an integer seed from 0 to 4294967295, or leave it blank.', '种子须为 0 到 4294967295 之间的整数，也可留空。'],
   sampleDegree: ['Enter a degree for this family.', '请输入此类多项式的次数。'],
+  factorCount: ['Enter a factor count from 1 to d.', '请输入 1 到 d 之间的因子数。'],
+  sampleSize: ['This sample exceeds the browser input limit. Reduce the degree or factor count.', '算例超过浏览器输入上限，请减小次数或因子数。'],
   load: ['Prism could not load. Check the connection and use a current browser with WebAssembly enabled, then retry.', '无法加载 Prism。请检查网络连接，使用已启用 WebAssembly 的新版浏览器重试。'],
   timeout: ['The 30-second limit was reached. Try a smaller input or use the native library.', '计算超过 30 秒。请尝试更小的输入，或使用本地 C++ 库。'],
   generation: ['Could not draw this sample. Check the degree and try again.', '抽样失败，请检查次数并重试。'],
@@ -66,7 +65,7 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 let mode = 'sparse', descending = false;
 let coefficients, inputError, result, elapsed, lastDraw, drawnInput;
-let worker, phase = 'idle', failure, timer, copyTimer;
+let worker, phase = 'idle', failure, timer, copyTimer, inputCopyTimer;
 const busy = () => phase === 'loading' || phase === 'running';
 const selected = () => families[Number($('family').value)];
 
@@ -88,12 +87,17 @@ function translate() {
   $('seed').placeholder = t('Random', '留空随机');
   $('factor').title = t('Factor (Ctrl/⌘ + Enter)', '分解 (Ctrl/⌘ + Enter)');
   $('save').title = t('Download exact coefficients as JSON', '下载精确系数的 JSON 文件');
+  $('saveInput').title = t('Download the full input as TXT', '下载完整输入的 TXT 文件');
+  $('saveText').title = t('Download the full factorization as TXT', '下载完整分解式的 TXT 文件');
+  for (const id of ['saveInput', 'saveText', 'save']) $(id).setAttribute('aria-label', $(id).title);
   $('clear').title = t('Clear input', '清空输入');
+  $('copyInput').title = t('Copy the input or selected text', '复制输入框中的多项式或选中文字');
   $('copy').title = t('Copy the full factorization', '复制完整分解式');
   $('reuse').title = t('Use this seed again', '复用这个种子');
   $('metrics').title = t('Degree and coefficient bit length', '次数与系数位长');
   for (const option of $('family').options) option.textContent = t(...labels[families[option.value].key]);
   familyHint();
+  showAdjustment();
   showSampleError(sampleError);
   showInput();
   render();
@@ -112,18 +116,25 @@ function exponent(power) {
   return sup;
 }
 
-// Typeset the exact decimal coefficients. Both the input and product
-// are allowed to wrap between terms. No terms are omitted.
-function formula(c) {
+// Shorten the typeset preview only. Clipboard and downloads always use
+// the original editor text or the exact factorization from the worker.
+function formula(c, shorten = false) {
   const node = span('', 'math');
-  for (let k = c.length - 1; k >= 0; --k) {
-    if (c[k] === '0') continue;
+  const powers = [];
+  for (let k = c.length - 1; k >= 0; --k) if (c[k] !== '0') powers.push(k);
+  if (shorten && powers.length > 6) powers.splice(3, powers.length - 5, null);
+  for (const k of powers) {
+    if (k === null) {
+      node.append(span(' + …', 'ellipsis'));
+      continue;
+    }
     const negative = c[k][0] === '-';
     const abs = negative ? c[k].slice(1) : c[k];
     const term = span('', 'term');
     if (node.hasChildNodes()) term.append(negative ? ' −\u00a0' : ' +\u00a0');
     else if (negative) term.append('−');
-    if (!k || abs !== '1') term.append(abs);
+    if (shorten && abs.length > 36) term.append(abs.slice(0, 10), span('…', 'ellipsis'), abs.slice(-8));
+    else if (!k || abs !== '1') term.append(abs);
     if (k) {
       const x = document.createElement('i');
       x.textContent = 'x';
@@ -147,6 +158,10 @@ function read() {
 }
 
 function showInput() {
+  resetInputCopy();
+  $('copyInput').disabled = !input.value;
+  const longInput = coefficients && input.value.length > previewLimit;
+  $('saveInput').hidden = !longInput;
   const sparse = mode === 'sparse';
   $('sparseHelp').hidden = !sparse;
   $('denseHelp').hidden = sparse;
@@ -160,7 +175,7 @@ function showInput() {
   $('metrics').replaceChildren();
   if (coefficients) {
     const { degree, height } = describe(coefficients);
-    $('preview').append(formula(coefficients));
+    $('preview').append(formula(coefficients, longInput));
     $('metrics').append(span('d', 'var'), ' = ' + degree, span('·', 'dot'),
                         span('H', 'var'), ' = ' + height);
   } else if (!invalid) {
@@ -171,40 +186,52 @@ function showInput() {
 function sizeExpression() {
   const el = $('expression');
   const expanded = el.classList.contains('expanded');
-  $('expand').hidden = !expanded && el.scrollHeight <= el.clientHeight + 1;
+  $('expand').hidden = !expanded && !el.querySelector('.ellipsis') && el.scrollHeight <= el.clientHeight + 1;
   $('expand').setAttribute('aria-expanded', String(expanded));
   $('expand').textContent = expanded ? t('Collapse', '收起') : t('Expand full product', '展开完整乘积');
 }
 $('expand').onclick = () => {
-  $('expression').classList.toggle('expanded');
-  sizeExpression();
+  showResult(!$('expression').classList.contains('expanded'));
 };
 new ResizeObserver(sizeExpression).observe($('expression'));
 
-function showResult() {
+function showResult(expanded = false) {
   const { content, factors } = result;
   const expr = $('expression');
-  expr.classList.remove('expanded');
+  const shorten = !expanded && product(result).length > previewLimit;
+  expr.classList.toggle('expanded', expanded);
   expr.replaceChildren();
   const constant = !factors.length;
   const showContent = content !== '1' || constant;
   const simple = content === '1' && factors.length === 1 && factors[0].multiplicity === 1;
-  if (showContent) expr.append(formula([content]));
+  if (showContent) expr.append(formula([content], shorten));
   for (const [i, { coefficients: c, multiplicity: m }] of factors.entries()) {
+    if (shorten && factors.length > 4 && i >= 2 && i < factors.length - 1) {
+      if (i === 2) expr.append(span(' · …', 'ellipsis'));
+      continue;
+    }
     const color = 'f' + (i % 4);
     const el = span('', 'part ' + color);
     const wrap = !simple && !(c.length === 2 && c[0] === '0' && c[1] === '1');
     if (showContent || i > 0) el.append(span('·', 'multiply'));
     if (wrap) el.append('(');
-    el.append(formula(c));
+    el.append(formula(c, shorten && (c.length > 40 || c.some(v => v.length > 36))));
     if (wrap) el.append(')');
     if (m > 1) el.append(exponent(m));
     expr.append(el);
   }
-  $('content').hidden = !constant && !simple;
-  $('content').textContent = constant
-    ? t('Constant polynomial. There are no nonconstant factors.', '常数多项式，没有非常数因子。')
-    : simple ? t('Irreducible over the integers.', '在整数环上不可约。') : '';
+  let note = '';
+  if (constant) note = t('Constant polynomial. There are no nonconstant factors.', '常数多项式，没有非常数因子。');
+  else if (simple) note = t('Irreducible over the integers.', '在整数环上不可约。');
+  else if (drawnInput?.factorCount) {
+    note = factors.length + t(' distinct factors', ' 个不同的不可约因子');
+    if (factors.length <= 12) {
+      const degrees = factors.map(f => f.coefficients.length - 1);
+      note += t(' · Degrees ', ' · 次数 ') + degrees.join(' + ') + ' = ' + drawnInput.degree;
+    }
+  }
+  $('content').hidden = !note;
+  $('content').textContent = note;
   $('full').hidden = true;
   $('full').open = false;
   $('fullText').textContent = '';
@@ -319,18 +346,37 @@ function run(sample = null, seed = randomSeed(), initial = false) {
 }
 
 const degreeInput = $('degree');
+const countInput = $('factorCount');
 let previousDegree = degreeInput.valueAsNumber;
-let sampleError;
+let sampleError, degreeChange = '', countChange = '';
 function showSampleError(code) {
   sampleError = code;
   $('sampleError').hidden = !code;
   $('sampleError').textContent = code ? errorText(code) : '';
   degreeInput.setAttribute('aria-invalid', String(code === 'sampleDegree'));
+  countInput.setAttribute('aria-invalid', String(code === 'factorCount'));
   $('seed').setAttribute('aria-invalid', String(code === 'seed'));
 }
 function clearAdjustment() {
-  $('adjusted').hidden = true;
-  $('adjusted').textContent = '';
+  degreeChange = countChange = '';
+  showAdjustment();
+}
+function showAdjustment() {
+  const count = countChange && t('Factors ', '因子数 ') + countChange;
+  $('adjusted').textContent = [degreeChange, count].filter(Boolean).join(' · ');
+  $('adjusted').hidden = !degreeChange && !count;
+}
+function adjustCount(degree) {
+  if (countInput.disabled || degree === null) return;
+  countInput.max = degree;
+  const requested = countInput.valueAsNumber;
+  if (!Number.isFinite(requested)) return;
+  const fitted = Math.min(degree, Math.max(1, Math.ceil(requested)));
+  if (fitted !== requested) {
+    countInput.value = fitted;
+    countChange = requested + ' → ' + fitted;
+    showAdjustment();
+  }
 }
 function adjustDegree() {
   const requested = degreeInput.valueAsNumber;
@@ -339,14 +385,18 @@ function adjustDegree() {
   previousDegree = fitted;
   if (fitted !== requested) {
     degreeInput.value = fitted;
-    $('adjusted').textContent = 'd = ' + requested + ' → ' + fitted;
-    $('adjusted').hidden = false;
+    degreeChange = 'd = ' + requested + ' → ' + fitted;
+    showAdjustment();
   }
+  adjustCount(fitted);
   return fitted;
 }
 
 function familyHint() {
   const f = selected();
+  const withCount = f.key === 'eisen';
+  $('generate').classList.toggle('with-count', withCount);
+  $('factorCountField').hidden = countInput.disabled = !withCount;
   const max = fitDegree(f, limits.degree);
   degreeInput.min = f.min;
   degreeInput.max = max;
@@ -383,6 +433,8 @@ degreeInput.oninput = event => {
   clearAdjustment();
 };
 degreeInput.onchange = adjustDegree;
+countInput.oninput = clearAdjustment;
+countInput.onchange = () => adjustCount(fitDegree(selected(), degreeInput.valueAsNumber));
 degreeInput.onkeydown = event => {
   if (!selected().powers || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
   event.preventDefault();
@@ -425,6 +477,30 @@ $('clear').onclick = () => {
   input.dispatchEvent(new Event('input'));
   input.focus();
 };
+function resetInputCopy() {
+  clearTimeout(inputCopyTimer);
+  if ($('copyInput').classList.contains('copied')) $('copyInputText').textContent = t('Copy input', '复制输入');
+  $('copyInput').classList.remove('copied');
+  $('copyHint').hidden = true;
+}
+$('copyInput').onclick = async () => {
+  const { value, selectionStart: start, selectionEnd: end } = input;
+  const hasSelection = start !== end;
+  resetInputCopy();
+  try {
+    await navigator.clipboard.writeText(hasSelection ? value.slice(start, end) : value);
+    if (input.value !== value) return;
+    $('copyInputText').textContent = t('Copied', '已复制');
+    $('copyInput').classList.add('copied');
+    inputCopyTimer = setTimeout(resetInputCopy, 1800);
+  } catch {
+    if (input.value !== value) return;
+    input.focus();
+    input.setSelectionRange(hasSelection ? start : 0, hasSelection ? end : value.length);
+    $('copyHint').textContent = t('Use Copy on the selected text.', '请复制输入框中已选中的文字。');
+    $('copyHint').hidden = false;
+  }
+};
 let exampleKey = 'repeated';
 function chooseExample(key) {
   exampleKey = key;
@@ -453,7 +529,7 @@ document.addEventListener('keydown', e => {
 });
 
 for (const [i, family] of families.entries()) {
-  $('family').add(new Option(t(...labels[family.key]), i, family.key === 'two', family.key === 'two'));
+  $('family').add(new Option(t(...labels[family.key]), i, family.key === 'eisen', family.key === 'eisen'));
 }
 $('family').onchange = () => {
   showSampleError();
@@ -468,23 +544,38 @@ $('generate').onsubmit = e => {
   const family = Number($('family').value);
   const degree = adjustDegree();
   const seed = $('seed').value.trim();
-  const wrongDegree = !validDegree(selected(), degree);
-  if (wrongDegree || (seed && (!/^\d+$/.test(seed) || Number(seed) > 4294967295))) {
-    showSampleError(wrongDegree ? 'sampleDegree' : 'seed');
-    if (!wrongDegree) setOptions(true);
-    $(wrongDegree ? 'degree' : 'seed').focus();
+  if (!validDegree(selected(), degree)) {
+    showSampleError('sampleDegree');
+    degreeInput.focus();
+    return;
+  }
+  const sample = { family, degree };
+  if (!countInput.disabled) {
+    if (!Number.isInteger(countInput.valueAsNumber)) {
+      showSampleError('factorCount');
+      countInput.focus();
+      return;
+    }
+    sample.factorCount = countInput.valueAsNumber;
+  }
+  if (seed && (!/^\d+$/.test(seed) || Number(seed) > 4294967295)) {
+    showSampleError('seed');
+    setOptions(true);
+    $('seed').focus();
     return;
   }
   showSampleError();
-  run({ family, degree }, seed ? Number(seed) : randomSeed());
+  run(sample, seed ? Number(seed) : randomSeed());
 };
 $('reuse').onclick = () => {
   $('family').value = lastDraw.family;
   degreeInput.value = previousDegree = lastDraw.degree;
+  if (lastDraw.factorCount) countInput.value = lastDraw.factorCount;
   $('seed').value = lastDraw.seed;
   showSampleError();
   clearAdjustment();
   familyHint();
+  adjustCount(lastDraw.degree);
   setOptions(true);
   $('seed').select();
 };
@@ -515,20 +606,29 @@ $('copy').onclick = async () => {
     selection.addRange(range);
   }
 };
-$('save').onclick = () => {
-  const { degree, height } = describe(coefficients);
-  const data = {
-    ring: 'Z[x]', coefficientOrder: 'ascending', degree, height, coefficients,
-    sample: drawnInput && { family: families[drawnInput.family].key, degree, seed: drawnInput.seed },
-    content: result.content, factors: result.factors, productVerified: true,
-  };
+function download(filename, text, type = 'text/plain;charset=utf-8') {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
-  link.download = 'prism-degree-' + degree + '.json';
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+}
+$('saveInput').onclick = () => {
+  download('prism-input-degree-' + (coefficients.length - 1) + '.txt', input.value);
+};
+$('saveText').onclick = () => {
+  download('prism-factors-degree-' + (coefficients.length - 1) + '.txt', product(result));
+};
+$('save').onclick = () => {
+  const { degree, height } = describe(coefficients);
+  const data = {
+    ring: 'Z[x]', coefficientOrder: 'ascending', degree, height, coefficients,
+    sample: drawnInput && { ...drawnInput, family: families[drawnInput.family].key },
+    content: result.content, factors: result.factors, productVerified: true,
+  };
+  download('prism-degree-' + degree + '.json', JSON.stringify(data, null, 2) + '\n', 'application/json');
 };
 
 $('language').onclick = event => {

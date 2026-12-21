@@ -33,8 +33,8 @@ const byKey = key => families.find(f => f.key === key);
 for (const [key, given, expected] of [
   ['sd', 1, 2], ['sd', 6, 8], ['sd', 9, 8], ['sd', 12, 16], ['sd', 200, 256],
   ['sd', 4096, 256], ['repeated', 3, 12], ['repeated', 13, 18], ['repeated', 4096, 4092],
-  ['quad', 17, 18], ['quad', 520, 512], ['linear', 431, 192], ['four', 3, 4],
-  ['dense', 7.1, 8], ['few', 1, 6], ['two', 7, 7],
+  ['quad', 17, 18], ['quad', 520, 512], ['linear', 431, 192], ['eisen', 0, 1],
+  ['dense', 7.1, 8], ['few', 1, 6], ['eisen', 7, 7],
 ]) assert.equal(fitDegree(byKey(key), given), expected);
 for (const family of families) {
   assert.equal(fitDegree(family, NaN), null);
@@ -69,7 +69,7 @@ function run(text, seed = 1234) {
   api.HEAPU8.set(bytes, Number(api._prism_input()));
   return output(api._prism_run(bytes.length, seed));
 }
-const sample = (index, degree, seed) => output(api._prism_sample(index, degree, seed));
+const sample = (index, degree, seed, count = 1) => output(api._prism_sample(index, degree, seed, count));
 
 // An independent product check over Z, without FLINT or the UI formatter.
 function multiply(a, b) {
@@ -137,20 +137,52 @@ for (const [index, family] of families.entries()) {
     if (family.key === 'quad') assert.ok(factors.every(f => f.coefficients.length === 3));
     if (family.key === 'few') assert.equal(describe(c).nonzero, 3);
     if (family.key === 'binary') assert.ok(c.every(a => a === '1' || a === '-1'));
-    if (family.key === 'two' || family.key === 'four') {
-      assert.equal(factors.reduce((s, f) => s + f.multiplicity, 0), family.key === 'two' ? 2 : 4);
-    }
   }
 }
 assert.equal(sample(families.length, 4, 1).error, 'family');
 
+const eisen = families.findIndex(f => f.key === 'eisen');
+for (const count of [0, 7, 4294967295]) assert.equal(sample(eisen, 6, 0, count).error, 'factorCount');
+assert.equal(sample(eisen, 4096, 0, 4096).error, 'sampleSize');
+assert.notDeepEqual(sample(eisen, 128, 1, 128), sample(eisen, 128, 2, 128));
+
+function checkEisenstein(d, count, seed) {
+  const c = sample(eisen, d, seed, count).coefficients;
+  assert.equal(c.length, d + 1);
+  assert.deepEqual(sample(eisen, d, seed, count).coefficients, c);
+  const { factors, content } = check(c, seed);
+  assert.equal(content, '1');
+  assert.equal(factors.length, count);
+  assert.equal(new Set(factors.map(f => f.coefficients.join(','))).size, count);
+  for (const { coefficients: a, multiplicity } of factors) {
+    assert.equal(multiplicity, 1);
+    assert.equal(a.at(-1), '1');
+    assert.ok(a.slice(0, -1).every(x => BigInt(x) % 2n === 0n));
+    assert.equal(BigInt(a[0]) & 3n, 2n);
+  }
+  const degrees = factors.map(f => f.coefficients.length - 1).sort((a, b) => a - b);
+  assert.equal(degrees.reduce((a, b) => a + b), d);
+  if (1 < count && count < d) assert.ok(degrees[0] < degrees.at(-1));
+  return degrees;
+}
+for (let d = 1; d <= 12; ++d) {
+  for (let count = 1; count <= d; ++count) checkEisenstein(d, count, 0);
+}
+const splits = new Set();
+for (const seed of [0, 1, 2, 3, 42, 1234, 4294967295]) {
+  splits.add(checkEisenstein(24, 5, seed).join(','));
+}
+assert.ok(splits.size > 1);
+checkEisenstein(128, 128, 1234);
+// This expanded product is larger than the old 256 KiB input buffer.
+const largeDraw = sample(eisen, 1200, 42, 100).coefficients;
+assert.ok(largeDraw.join('\n').length > 256 * 1024);
+assert.deepEqual(parse(encode(largeDraw, 'sparse'), 'sparse'), largeDraw);
+checkEisenstein(1200, 100, 42);
+
 // Exercise packed finite-field elimination and the scalar tails on both
 // sides of several 64-byte boundaries. Check every coefficient independently.
-const two = families.findIndex(f => f.key === 'two');
 for (const d of [63, 64, 65, 127, 128, 129, 255, 256, 257, 1025]) {
-  const c = sample(two, d, d).coefficients;
-  const { factors } = check(c, d);
-  const degrees = factors.flatMap(f => Array(f.multiplicity).fill(f.coefficients.length - 1));
-  assert.deepEqual(degrees.sort((a, b) => a - b), [Math.floor(d / 2), Math.ceil(d / 2)]);
+  checkEisenstein(d, 2, d);
 }
-console.log('Input forms, degree rules, Wasm factorization and all ten generators passed.');
+console.log('Input forms, degree rules, Wasm factorization and all eight generators passed.');

@@ -13,15 +13,49 @@ const ready = async page => {
   await page.waitForSelector('#result:not([hidden]), #message.failed');
   assert.equal(await page.isVisible('#verified'), true, await page.textContent('#message'));
 };
+async function download(page, button) {
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click(button)]);
+  assert.ok(file.suggestedFilename().endsWith(button === '#save' ? '.json' : '.txt'));
+  return readFile(await file.path(), 'utf8');
+}
 async function json(page) {
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
-  const o = JSON.parse(await readFile(await download.path(), 'utf8'));
+  const o = JSON.parse(await download(page, '#save'));
   assert.equal(o.ring, 'Z[x]');
   assert.equal(o.productVerified, true);
   assert.equal(o.coefficientOrder, 'ascending');
   assert.equal(o.coefficients.length, o.degree + 1);
   assert.ok(o.coefficients.every(x => typeof x === 'string'));
   return o;
+}
+async function largeProduct(page) {
+  await page.fill('#degree', '1200');
+  await page.fill('#factorCount', '100');
+  await page.fill('#seed', '42');
+  await page.click('#sample');
+  await ready(page);
+  const data = await json(page);
+  assert.equal(data.factors.length, 100);
+  assert.equal(data.degree, 1200);
+  assert.match(await page.innerText('#preview'), /…/);
+  assert.match(await page.innerText('#expression'), /…/);
+  const input = await download(page, '#saveInput');
+  assert.equal(input, await page.inputValue('#input'));
+  assert.deepEqual(parse(input, 'sparse'), data.coefficients);
+  const full = product(data);
+  assert.equal(await download(page, '#saveText'), full);
+  await page.click('#copy');
+  assert.equal(await page.textContent('#fullText'), full);
+  await page.click('#expand');
+  assert.equal(await page.locator('#expression .part').count(), 100);
+  assert.doesNotMatch(await page.innerText('#expression'), /…/);
+  await page.click('#expand');
+  assert.match(await page.innerText('#expression'), /…/);
+  await page.click('input[value=dense]+span');
+  await page.selectOption('#order', 'descending');
+  assert.deepEqual(parse(await download(page, '#saveInput'), 'dense', true), data.coefficients);
+  assert.equal(await download(page, '#saveText'), full);
+  await page.click('input[value=sparse]+span');
+  await geometry(page);
 }
 async function geometry(page, first = false) {
   const view = await page.evaluate(() => {
@@ -34,12 +68,93 @@ async function geometry(page, first = false) {
       clipped: expression.scrollWidth - expression.clientWidth,
       below: box('#expression').bottom - innerHeight,
       counts: document.querySelectorAll('.workspace>section').length,
+      countFits: !box('#factorCount').width || (box('#degree').right < box('#factorCountField').left
+        && box('#factorCount').right < box('#sample').left),
     };
   });
   const details = JSON.stringify(view);
   assert.ok(view.stacked && view.aligned && view.counts === 2, details);
-  assert.ok(view.overflow < 2 && view.clipped < 2, details);
+  assert.ok(view.overflow < 2 && view.clipped < 2 && view.countFits, details);
   if (first) assert.ok(view.below < 2, details);
+}
+async function checkInputCopy(page, engine, selection) {
+  const original = await page.inputValue('#input');
+  if (selection) await page.locator('#input').evaluate(el => {
+    el.focus();
+    el.setSelectionRange(1, 5);
+  });
+  await page.click('#copyInput');
+  await page.waitForSelector('#copyInput.copied');
+  const copied = engine === chromium
+    ? await page.evaluate(() => navigator.clipboard.readText())
+    : await page.evaluate(() => window.copiedText);
+  assert.equal(copied, selection ? original.slice(1, 5) : original);
+  assert.equal(await page.inputValue('#input'), original);
+  assert.ok(await page.isVisible('#verified'));
+}
+async function eisenstein(page) {
+  await page.selectOption('#family', id('eisen'));
+  await page.fill('#degree', '24');
+  await page.fill('#factorCount', '5');
+  await page.fill('#seed', '42');
+  await page.press('#factorCount', 'Enter');
+  await ready(page);
+  const drawn = await json(page);
+  assert.deepEqual(drawn.sample, { family: 'eisen', degree: 24, factorCount: 5, seed: 42 });
+  assert.equal(drawn.factors.length, 5);
+  const degrees = drawn.factors.map(f => f.coefficients.length - 1);
+  assert.ok(degrees[0] < degrees.at(-1));
+  assert.ok((await page.textContent('#content')).includes(degrees.join(' + ') + ' = 24'));
+  await page.fill('#factorCount', '2');
+  await page.selectOption('#family', id('dense'));
+  assert.ok(await page.isHidden('#factorCount'));
+  assert.ok(await page.isDisabled('#factorCount'));
+  assert.deepEqual(await json(page), drawn);
+  await page.fill('#degree', '3');
+  await page.click('#reuse');
+  assert.equal(await page.inputValue('#family'), id('eisen'));
+  assert.equal(await page.inputValue('#factorCount'), '5');
+  assert.equal(await page.getAttribute('#factorCount', 'max'), '24');
+  await page.click('#sample');
+  await ready(page);
+  assert.deepEqual(await json(page), drawn);
+  await page.fill('#factorCount', '');
+  await page.click('#sample');
+  assert.equal(await page.getAttribute('#factorCount', 'aria-invalid'), 'true');
+  await page.click('#language');
+  assert.match(await page.textContent('#sampleError'), /因子数/);
+  await page.fill('#factorCount', '1');
+  await page.click('#sample');
+  await ready(page);
+  assert.match(await page.innerText('#content'), /不可约/);
+  assert.equal((await json(page)).factors.length, 1);
+  await page.click('#language');
+  assert.match(await page.innerText('#content'), /Irreducible/);
+  await page.fill('#factorCount', '5');
+  await page.fill('#degree', '3');
+  await page.click('#sample');
+  await ready(page);
+  assert.equal(await page.inputValue('#factorCount'), '3');
+  assert.match(await page.innerText('#adjusted'), /5 → 3/);
+  await page.click('#language');
+  assert.match(await page.innerText('#adjusted'), /因子数 5 → 3/);
+  await page.click('#language');
+  assert.deepEqual((await json(page)).factors.map(f => f.coefficients.length), [2, 2, 2]);
+  await page.fill('#degree', '1');
+  await page.click('#sample');
+  await ready(page);
+  assert.equal(await page.inputValue('#factorCount'), '1');
+  const prior = await page.inputValue('#input');
+  await page.fill('#degree', '4096');
+  await page.fill('#factorCount', '4096');
+  await page.click('#sample');
+  await page.waitForSelector('#message.failed');
+  assert.match(await page.textContent('#message'), /input limit/);
+  assert.equal(await page.inputValue('#input'), prior);
+  await page.click('#reuse');
+  await page.click('#sample');
+  await ready(page);
+  assert.equal(await page.inputValue('#input'), prior);
 }
 async function functional(engine) {
   const browser = await engine.launch(engine === chromium ? launch : {});
@@ -58,15 +173,32 @@ async function functional(engine) {
     await page.goto(home.href);
     await page.click('nav .calculator');
     await ready(page);
+    if (engine === chromium) {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: home.origin });
+    } else {
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: { writeText: async text => { window.copiedText = text; } },
+      }));
+    }
     assert.equal(page.url(), calculator.href);
+    assert.equal(await page.inputValue('#family'), id('eisen'));
+    assert.equal(await page.locator('#family option', { hasText: 'Eisenstein' }).count(), 1);
+    assert.equal(await page.inputValue('#factorCount'), '2');
     await page.evaluate(() => document.fonts.ready);
     await geometry(page, true);
     await page.setViewportSize({ width: 320, height: 640 });
     await geometry(page, true);
+    const height = (await page.locator('#syntax').boundingBox()).height;
+    await checkInputCopy(page, engine);
+    assert.equal((await page.locator('#syntax').boundingBox()).height, height);
     await page.setViewportSize({ width: 1280, height: 768 });
+    await checkInputCopy(page, engine);
+    await checkInputCopy(page, engine, true);
     const start = await json(page);
     assert.equal(start.degree, 5);
     assert.equal(start.factors.length, 3);
+    assert.equal(await download(page, '#saveText'), product(start));
+    assert.ok(await page.isHidden('#saveInput'));
     assert.equal(await page.locator('#expression .part').count(), 3);
     assert.equal(await page.locator('#expression .part>sup').innerText(), '2');
     assert.ok(await page.isHidden('#content'));
@@ -87,6 +219,7 @@ async function functional(engine) {
     assert.equal(await page.inputValue('#input'), '[4, 0, 5, 0, 1]');
     await page.selectOption('#order', 'descending');
     assert.equal(await page.inputValue('#input'), '[1, 0, 5, 0, 4]');
+    await checkInputCopy(page, engine);
     assert.deepEqual(await json(page), quartic);
     await page.fill('#input', '1, 0, 9007199254740994, 0, 9007199254740993');
     assert.equal(await page.isHidden('#verified'), true);
@@ -99,6 +232,7 @@ async function functional(engine) {
     assert.deepEqual(parse(await page.inputValue('#input'), 'sparse'), big.coefficients);
     await page.click('#clear');
     assert.equal(await page.inputValue('#input'), '');
+    assert.ok(await page.isDisabled('#copyInput'));
     for (const bad of ['0', 'x^4097', 'x^-3', '1/2*x', '<b>']) {
       await page.fill('#input', bad);
       assert.ok(await page.isVisible('#inputError'));
@@ -118,6 +252,10 @@ async function functional(engine) {
     assert.match(await page.innerText('#content'), /Irreducible/);
     // Exercise the manual copy fallback even when clipboard permission is available.
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await page.click('#copyInput');
+    assert.ok(await page.isVisible('#copyHint'));
+    assert.ok(await page.locator('#input').evaluate(el =>
+      el.selectionStart === 0 && el.selectionEnd === el.value.length));
     await page.click('#copy');
     assert.equal(await page.innerText('#fullText'), product(await json(page)));
 
@@ -128,7 +266,7 @@ async function functional(engine) {
     await page.press('#degree', 'ArrowDown');
     assert.equal(await page.inputValue('#degree'), '8');
     for (const [key, d, expected] of [['sd', 9, 8], ['sd', 12, 16], ['quad', 13, 14],
-      ['repeated', 13, 18], ['two', 5, 5]]) {
+      ['repeated', 13, 18], ['eisen', 5, 5]]) {
       await page.selectOption('#family', id(key));
       await page.fill('#seed', '4294967295');
       await page.fill('#degree', String(d));
@@ -137,7 +275,9 @@ async function functional(engine) {
       assert.equal(await page.inputValue('#degree'), String(expected));
       assert.equal(await page.textContent('#adjusted'), d === expected ? '' : 'd = ' + d + ' → ' + expected);
       const drawn = await json(page);
-      assert.deepEqual(drawn.sample, { family: key, degree: expected, seed: 4294967295 });
+      const sample = { family: key, degree: expected, seed: 4294967295 };
+      if (key === 'eisen') sample.factorCount = 2;
+      assert.deepEqual(drawn.sample, sample);
       assert.deepEqual(parse(await page.inputValue('#input'), 'sparse'), drawn.coefficients);
       assert.equal(await page.locator('#expression .part').count(), drawn.factors.length);
       await geometry(page);
@@ -154,6 +294,8 @@ async function functional(engine) {
     await page.press('#degree', 'Enter');
     await ready(page);
     assert.equal(await page.inputValue('#input'), last);
+    await eisenstein(page);
+    await largeProduct(page);
     await page.selectOption('#family', id('linear'));
     await page.fill('#degree', '96');
     await page.click('#sample');
@@ -212,6 +354,8 @@ async function interaction() {
     await page.click('#options');
     for (const [index, family] of families.entries()) {
       await page.selectOption('#family', String(index));
+      assert.equal(await page.isVisible('#factorCount'), family.key === 'eisen');
+      if (family.key === 'eisen') await page.fill('#factorCount', '4');
       await page.fill('#degree', '13');
       await page.click('#sample');
       await ready(page);
@@ -220,6 +364,7 @@ async function interaction() {
       const c = parse(await page.inputValue('#input'), 'sparse');
       assert.equal(c.length - 1, d);
       assert.match(await page.textContent('#reuse'), /42$/);
+      if (family.key === 'eisen') assert.equal((await json(page)).factors.length, 4);
       if (family.powers) {
         const draw = await json(page);
         assert.deepEqual(draw.sample, { family: family.key, seed: 42, degree: d });
@@ -237,7 +382,7 @@ async function interaction() {
     await page.press('#degree', 'Enter');
     await ready(page);
     assert.equal((await json(page)).degree, 8);
-    console.log('Both languages, phone through desktop layouts and ten mobile draws passed');
+    console.log('Both languages, phone through desktop layouts and eight mobile draws passed');
 
     // Hold only the worker script, then stop the initial example before it runs.
     const worker = '**/worker.js';

@@ -3,14 +3,17 @@
 // linear memory and remain owned by this module.
 #include "prism.hpp"
 #include "cases.hpp"
+#include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 constexpr unsigned max_degree = 4096;
 constexpr unsigned max_digits = 8192;
-constexpr unsigned max_input = 262144;
+constexpr unsigned max_input = 2 * 1024 * 1024;
 constexpr unsigned max_output = 4 * 1024 * 1024;
 char input[max_input + 1];
 std::string output;
@@ -71,28 +74,66 @@ constexpr Family families[] = {
     {"dense", 12, 1, max_degree, 1},
     {"few", 12, 6, max_degree, 1},
     {"binary", 1, 6, max_degree, 1},
-    {"two", 8, 2, max_degree, 1},
-    {"four", 6, 4, max_degree, 1},
-    {"repeated", 6, 12, max_degree, 6},
     {"eisen", 12, 1, max_degree, 1},
+    {"repeated", 6, 12, max_degree, 6},
     {"linear", 0, 1, 192, 1},
     {"sd", 0, 2, 256, 1},
     {"quad", 8, 2, 512, 2},
 };
+
+// The web example varies the split without changing the benchmark families.
+bool eisenstein_product(sp::Poly& product, unsigned degree, unsigned count, uint32_t seed) {
+    uint64_t state = sp::mix(seed);
+    auto draw = [&]() { return sp::mix(state++); };
+
+    // Give every factor positive degree, then distribute the remaining powers.
+    std::vector<unsigned> degrees(count, 1);
+    for (unsigned i = count; i < degree; ++i) ++degrees[draw() % count];
+    if (degree > count && std::ranges::all_of(degrees, [&](unsigned d) { return d == degrees[0]; })) {
+        --degrees[0];
+        ++degrees[1];
+    }
+
+    // Sample distinct constants congruent to 2 mod 4 without replacement.
+    // Even when every factor is linear, they are distinct and Eisenstein at 2.
+    const unsigned pool = std::max(128u, std::bit_ceil(2 * count));
+    std::vector<slong> constants(pool);
+    for (unsigned i = 0; i < pool; ++i) constants[i] = 4 * slong(i) + 2 - 2 * slong(pool);
+    fmpz_poly_one(product);
+    for (unsigned i = 0; i < count; ++i) {
+        std::swap(constants[i], constants[i + draw() % (pool - i)]);
+        auto factor = sp::make_case("eisen", degrees[i], 8, draw());
+        fmpz_poly_set_coeff_si(factor, 0, constants[i]);
+        fmpz_poly_mul(product, product, factor);
+
+        // Bound intermediate storage before converting very large products
+        // to decimal. The worker checks the exact length of the final input.
+        size_t bits = 0;
+        for (slong j = 0; j <= product.degree(); ++j) bits += fmpz_bits(product.c(j));
+        if (bits > 4 * max_input) return false;
+    }
+    return true;
+}
 } // namespace
 
 extern "C" {
 char* prism_input() { return input; }
 const char* prism_output() { return output.data(); }
 
-int prism_sample(unsigned id, unsigned degree, uint32_t seed) {
+int prism_sample(unsigned id, unsigned degree, uint32_t seed, unsigned factor_count) {
     if (id >= std::size(families)) return error("family");
     const auto& family = families[id];
     if (degree < family.minimum || degree > family.maximum || degree % family.step ||
         (std::string_view(family.name) == "sd" && !std::has_single_bit(degree)))
         return error("degree");
     try {
-        auto f = sp::make_case(family.name, degree, family.width, seed);
+        sp::Poly f;
+        if (std::string_view(family.name) == "eisen" && factor_count != 1) {
+            if (!factor_count || factor_count > degree) return error("factorCount");
+            if (!eisenstein_product(f, degree, factor_count, seed)) return error("sampleSize");
+        } else {
+            f = sp::make_case(family.name, degree, family.width, seed);
+        }
         if (f.degree() != degree) return error("degree");
         output = "{\"coefficients\":";
         if (!coefficients(f)) return error("output");

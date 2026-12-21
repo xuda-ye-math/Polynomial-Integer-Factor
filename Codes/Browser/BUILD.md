@@ -58,24 +58,24 @@ Copy the two relinked files to `Factor/` for testing. The [source notice](../Pri
 
 ### Calculation and input families
 
-[polynomial.js](../../Factor/polynomial.js) parses sparse terms or dense lists without rounding coefficients. [worker.js](../../Factor/worker.js) passes decimal integers in ascending degree order to `prism::factor`. The interface returns the signed content as one integer and each primitive factor with its multiplicity. It calls `prism::reconstructs` before publishing a product. The check verifies multiplication. Irreducibility is supplied by the factorization algorithm. The JSON export preserves integer coefficients as strings.
+[polynomial.js](../../Factor/polynomial.js) parses sparse terms or dense lists without rounding coefficients. [worker.js](../../Factor/worker.js) passes decimal integers in ascending degree order to `prism::factor`. The interface returns the signed content as one integer and each primitive factor with its multiplicity. It calls `prism::reconstructs` before publishing a product. The check verifies multiplication. Irreducibility is supplied by the factorization algorithm. The JSON export preserves integer coefficients as strings. **Copy input** copies the current input format or just the selected text. **Copy** in the result panel copies the full product. For a long input, the TXT button next to the editor saves its full contents in the current format. The result panel offers the complete product as TXT and the input and all factors as JSON. Ellipses appear only in the preview. Use **Expand full product** to display every factor.
 
-The browser limits are 4096 degrees, 8192 decimal digits per coefficient, 8192 sparse terms before merging and 262144 characters each for the input and the normalized list. The result buffer allows 4 MiB. The page stops factorization after 30 seconds. Loading the module and generating an input have a separate 60-second deadline. Large inputs can run out of memory or time below the entry limits. The displayed time covers the local factorization call, verification and serialization. It excludes sampling, download and rendering. The paper uses native timings.
+The browser limits are 4096 degrees, 8192 decimal digits per coefficient, 8192 sparse terms before merging and 2,097,152 characters each for the input and the normalized list. The result buffer allows 4 MiB. The page stops factorization after 30 seconds. Loading the module and generating an input have a separate 60-second deadline. Large inputs can run out of memory or time below the entry limits. The displayed time covers the local factorization call, verification and serialization. It excludes sampling, download and rendering. The paper uses native timings.
 
-The [generator table](bridge.cpp) supplies fixed widths to [cases.cpp](../Benchmarks/cases.cpp) and [cases.inc](../Benchmarks/cases.inc). Width `b` is a generator parameter. The reported `H` is computed from the resulting polynomial. A blank seed draws a fresh unsigned 32-bit integer. The family, adjusted degree and seed reproduce an input.
+The [generator table](bridge.cpp) supplies fixed widths to [cases.cpp](../Benchmarks/cases.cpp) and [cases.inc](../Benchmarks/cases.inc). Width `b` is a generator parameter. The reported `H` is computed from the resulting polynomial. A blank seed draws a fresh unsigned 32-bit integer. The family, adjusted degree, factor count (when shown) and seed reproduce an input.
 
 | Family · 类别 | Degree · 次数 | Width `b` |
 | --- | --- | ---: |
 | `dense` · 随机稠密 | 1–4096 | 12 |
 | `few` · 随机三项式 | 6–4096 | 12 |
 | `binary` · 系数为 ±1 | 6–4096 | 1 |
-| `two` · 两个艾森斯坦因子 | 2–4096 | 8 |
-| `four` · 四个艾森斯坦因子 | 4–4096 | 6 |
+| `eisen` · 艾森斯坦 | 1–4096 | 12 (one factor), 8 (multiple) |
 | `repeated` · 含重因子 | 12, 18, …, 4092 | 6 |
-| `eisen` · 艾森斯坦多项式 | 1–4096 | 12 |
 | `linear` · 不同一次因子乘积 | 1–192 | 0 |
 | `sd` · 平移的 Swinnerton–Dyer 多项式 | 2, 4, 8, …, 256 | 0 |
 | `quad` · 不可约二次因子乘积 | 2, 4, 6, …, 512 | 8 |
+
+For `eisen`, set **Factors** from 1 to `d` (default 2). With one factor, the generator returns a single irreducible polynomial. With several, each factor starts at degree 1. The generator distributes the remaining degree at random, moving one unit between two factors if the split is equal and `d` exceeds the count. Each factor is monic and Eisenstein at 2. The generator selects distinct constant terms congruent to 2 modulo 4, increasing their range for large counts. It passes only the expanded product to Prism. The JSON sample records `factorCount`. The native benchmark generators retain their original degree splits.
 
 Only the generator adjusts the degree. The `sd` family uses the nearest power of two and rounds ties upward. Other families round upward to the next allowed integer or multiple. All families stay within the listed endpoints. Manual polynomial inputs do not undergo degree adjustment.
 
@@ -85,11 +85,13 @@ Only the generator adjusts the degree. The `sd` family uses the nearest power of
 
 ### 计算过程
 
-浏览器在独立工作线程内执行 C++ 计算，输入留在本机。手动输入支持稀疏表达式、次数与系数对以及升序或降序的稠密系数表。接口把整数按十进制字符串传给 `prism::factor`，返回带符号的整数公因子、各本原不可约因子及其重数。`prism::reconstructs` 用精确乘法核对乘积。因子的不可约性由分解算法保证。JSON 按次数升序保存整数系数字符串。
+浏览器在独立工作线程内执行 C++ 计算，输入留在本机。手动输入支持稀疏表达式、次数与系数对以及升序或降序的稠密系数表。接口把整数按十进制字符串传给 `prism::factor`，返回带符号的整数公因子、各本原不可约因子及其重数。`prism::reconstructs` 用精确乘法核对乘积。因子的不可约性由分解算法保证。JSON 按次数升序保存整数系数字符串。“复制输入”保留当前输入格式，有选区时只复制选中文字。结果区的“复制”始终复制完整分解式。输入较长时，输入框旁的 TXT 可按当前格式保存完整输入。结果区的 TXT 保存完整分解式，JSON 保存原多项式和所有因子。省略号仅用于预览，点击“展开完整乘积”即可查看所有因子。
 
-上表列出十类随机输入和固定生成参数 `b`。页面按实际生成的多项式计算 `H`。留空种子时每次随机抽取一个 32 位无符号整数。相同类别、实际次数和种子可复现输入。含重因子类向上取 6 的倍数，二次因子乘积向上取偶数，Swinnerton–Dyer 类取最近的 2 的幂，等距时向上取。超出范围时取最近端点。手动输入的多项式不作次数调整。
+上表列出八类随机输入和生成参数 `b`。页面按实际生成的多项式计算 `H`。留空种子时每次随机抽取一个 32 位无符号整数。相同类别、实际次数、因子数（如有）和种子可复现输入。含重因子类向上取 6 的倍数，二次因子乘积向上取偶数，Swinnerton–Dyer 类取最近的 2 的幂，等距时向上取。超出范围时取最近端点。手动输入的多项式不作次数调整。
 
-次数上限为 4096，每个系数至多 8192 位十进制数字，合并前的稀疏项数至多 8192。原始输入和规范化系数表各限 262144 个字符，输出限 4 MiB。模块加载和抽样共限 60 秒，分解限 30 秒。即使满足输入限制，大算例也可能耗尽时间或内存。页面计时包含分解、乘积验证和结果序列化，不含下载、抽样和排版。论文的实验数据来自原生程序。
+艾森斯坦算例的因子数可取 1 到 `d`，默认为 2。填 1 即生成一个不可约多项式。填多个时，每个因子先分得一次，其余次数随机分配。若分配完全相等且 `d` 大于因子数，则从一个因子移一次给另一个因子。各因子首一，满足素数 2 的艾森斯坦判别法。常数项从模 4 余 2 的整数中不放回抽取，因子数大时扩大抽取范围。Prism 只接收展开后的乘积。JSON 中的 `sample.factorCount` 记录因子数。原生基准测试的次数分配保持不变。
+
+次数上限为 4096，每个系数至多 8192 位十进制数字，合并前的稀疏项数至多 8192。原始输入和规范化系数表各限 2,097,152 个字符，输出限 4 MiB。模块加载和抽样共限 60 秒，分解限 30 秒。即使满足输入限制，大算例也可能耗尽时间或内存。页面计时包含分解、乘积验证和结果序列化，不含下载、抽样和排版。论文的实验数据来自原生程序。
 
 ### 构建、重新链接与测试
 
@@ -99,4 +101,4 @@ Prism 使用 64 位的 `long` 和 FLINT 数据字。Emscripten 7.0.5 的 `-m64` 
 
 只在浏览器版编译 `finite.cpp` 时引入 [finite-wasm.hpp](finite-wasm.hpp)。行更新保留为独立函数，使浏览器在第一次消元时就有机会优化它。四个 SIMD 向量覆盖一个 64 字节块。构建脚本针对 Emscripten 7.0.5 固定了交错和循环展开参数。更换编译器时，除运行自动化测试外，还应在浏览器正式版中分别比较首次和重复运行的耗时。
 
-执行 `node Codes/Browser/test.mjs` 即可检查解析、次数调整、十类生成器和实际模块，并用独立的整数乘法核验分解。按 [Preview and test](#preview-and-test) 的命令安装 Playwright，保持预览服务运行，在另一个终端测试 Chromium、Firefox 和 WebKit。
+执行 `node Codes/Browser/test.mjs` 即可检查解析、次数调整、八类生成器和实际模块，并用独立的整数乘法核验分解。按 [Preview and test](#preview-and-test) 的命令安装 Playwright，保持预览服务运行，在另一个终端测试 Chromium、Firefox 和 WebKit。

@@ -86,7 +86,7 @@ Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-
 
 [Prism](Codes/Prism/README.md#english) adapts the single-projection idea of Algorithm 1 for recombination, with early reconstruction, prime selection and exact checks. Some calls finish before any projection. The two theorems concern the algorithms in the paper. The [measured implementation](Codes/IMPLEMENTATION.md#english) uses its own reduction routines and FLINT's LLL routines. It implements neither the recursive reduction of Appendix C nor Algorithm 2.
 
-[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from ten input families. The browser runs the C++ code locally and verifies the product. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
+[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from eight input families. For Eisenstein examples, set the factor count to 1 for an irreducible polynomial or choose several distinct factors with randomly assigned degrees. The browser runs the C++ code locally and verifies the product. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
 
 [Section 9](Paper/sections/09-experiments.tex) compares Prism and FLINT 3.6.0 on one machine. Each of 89 settings used in development supplied 2,016 inputs with fresh seeds. We timed one call per method and input. The default Prism median was lower in every setting. The median across settings of the FLINT-to-Prism time ratio was **12.86×** for the median and **10.42×** for each of the two tail means (slowest 5% and 1%).
 
@@ -195,7 +195,7 @@ Polynomial-Integer-Factor/
 
 [Prism](Codes/Prism/README.md#中文) 借鉴算法 1 的单投影重组思路，并加入提前重建、素数选择和精确检验。部分输入可在投影之前完成分解。两条定理分析的是论文中的算法原型。[实测版本](Codes/IMPLEMENTATION.md#中文) 采用自有的约化程序及 FLINT 的 LLL 程序，未使用附录 C 的递归约化，也未实现算法 2。
 
-[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从十类算例中随机抽取。浏览器在本机运行 C++ 代码并验证乘积。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。网页计时与下文的原生程序实验分别记录。
+[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从八类算例中随机抽取。艾森斯坦算例还可指定不同因子的个数，填 1 即生成不可约多项式。浏览器在本机运行 C++ 代码并验证乘积。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。网页计时与下文的原生程序实验分别记录。
 
 [第 9 节](Paper/sections/09-experiments.tex) 在同一台机器上比较 Prism 与 FLINT 3.6.0。主实验沿用开发阶段的 89 组参数，每组用新种子生成 2,016 个输入。每种方法对同一输入计时一次。默认 Prism 的中位时间在 89 组中都较短。先逐组计算 FLINT 与 Prism 对应统计量之比，再对各组等权取中位数，中位时间得到 **12.86 倍**，最慢 5% 和最慢 1% 的平均时间均得到 **10.42 倍**。
 
