@@ -34,18 +34,18 @@ $$
 
 $$
 \widetilde O\Bigl(\mathbb E_p\Bigl[
-r^{13/4}\,2^{12(\log r)^{3/4}\sqrt{\log\log(4r)}}
-+d\,2^{5\sqrt{\log d}}(d+r^2+H)\Bigr]\Bigr).
+r^{13/4}2^{12(\log r)^{3/4}\sqrt{\log\log(4r)}}
++d2^{5\sqrt{\log d}}(d+r^2+H)\Bigr]\Bigr).
 $$
 
 Using $r\le d$ gives the first bound in the table and the following [explicit form](Pseudo-Proofs/main.md#main::cor::degree_height) of the second one.
 
 $$
-\widetilde O\Bigl(d^{13/4}\,2^{12(\log d)^{3/4}\sqrt{\log\log(4d)}}
-+d\,2^{5\sqrt{\log d}}H\Bigr).
+\widetilde O\Bigl(d^{13/4}2^{12(\log d)^{3/4}\sqrt{\log\log(4d)}}
++d2^{5\sqrt{\log d}}H\Bigr).
 $$
 
-**What does the second projection save?** [Section 8.5](Paper/sections/08-double.tex) compares the algorithms with the same matrix multiplication routine. Both then have the same degree term, $d^4$ with ordinary multiplication or $d^{13/4+o(1)}$ with fast multiplication. The second projection reduces the height term from $d^2H$ to $d\,2^{5\sqrt{\log d}}H$ in either case. For fixed $d$, both bounds are quasilinear in $H$.
+**What does the second projection save?** [Section 8.5](Paper/sections/08-double.tex) compares the algorithms with the same matrix multiplication routine. Both then have the same degree term, $d^4$ with ordinary multiplication or $d^{13/4+o(1)}$ with fast multiplication. The second projection reduces the height term from $d^2H$ to $d2^{5\sqrt{\log d}}H$ in either case. For fixed $d$, both bounds are quasilinear in $H$.
 
 Table 1 and [Appendix A](Paper/appendices/a-comparison.tex) compare earlier bounds. Both algorithms use the [rank bound from resultants](Pseudo-Proofs/rank.md#rank::prop::bound) and the recursive basis reduction in [Appendix C](Paper/appendices/c-reduction.tex).
 
@@ -142,18 +142,18 @@ $$
 
 $$
 \widetilde O\Bigl(\mathbb E_p\Bigl[
-r^{13/4}\,2^{12(\log r)^{3/4}\sqrt{\log\log(4r)}}
-+d\,2^{5\sqrt{\log d}}(d+r^2+H)\Bigr]\Bigr).
+r^{13/4}2^{12(\log r)^{3/4}\sqrt{\log\log(4r)}}
++d2^{5\sqrt{\log d}}(d+r^2+H)\Bigr]\Bigr).
 $$
 
 代入 $r\le d$ 即得表中第一条界，以及第二条界的[显式形式](Pseudo-Proofs/main.md#main::cor::degree_height)
 
 $$
-\widetilde O\Bigl(d^{13/4}\,2^{12(\log d)^{3/4}\sqrt{\log\log(4d)}}
-+d\,2^{5\sqrt{\log d}}H\Bigr).
+\widetilde O\Bigl(d^{13/4}2^{12(\log d)^{3/4}\sqrt{\log\log(4d)}}
++d2^{5\sqrt{\log d}}H\Bigr).
 $$
 
-**第二个投影节省了什么？** [第 8.5 节](Paper/sections/08-double.tex) 在矩阵乘法相同的条件下比较两个算法。两者的纯次数项相同，采用普通乘法时为 $d^4$，采用快速乘法时为 $d^{13/4+o(1)}$。两种情况下，双投影都将高度项从 $d^2H$ 降至 $d\,2^{5\sqrt{\log d}}H$。固定 $d$ 时，两个界关于 $H$ 都是拟线性的。
+**第二个投影节省了什么？** [第 8.5 节](Paper/sections/08-double.tex) 在矩阵乘法相同的条件下比较两个算法。两者的纯次数项相同，采用普通乘法时为 $d^4$，采用快速乘法时为 $d^{13/4+o(1)}$。两种情况下，双投影都将高度项从 $d^2H$ 降至 $d2^{5\sqrt{\log d}}H$。固定 $d$ 时，两个界关于 $H$ 都是拟线性的。
 
 论文表 1 和[附录 A](Paper/appendices/a-comparison.tex) 比较了已有的复杂度界。两种算法都用到[由结式得到的秩界](Pseudo-Proofs/rank.md#rank::prop::bound)和[附录 C](Paper/appendices/c-reduction.tex) 的递归基约化。
 
