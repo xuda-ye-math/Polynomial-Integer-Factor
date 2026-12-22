@@ -64,9 +64,9 @@ For single-threaded measurements call `flint_set_num_threads(1)` before starting
 
 ### Scope
 
-Prism uses single-projection recombination from Algorithm 1 with early recovery, certified lattice reduction, prime selection and structural tests. It can look for power substitutions hidden by translations and reversals. It checks the transformed coefficients exactly. It can also recognize some sums of independent square roots. The unequal-precision double projection in Algorithm 2 is absent. The complexity theorems concern the prototypes in the paper.
+Prism uses single-projection recombination from Algorithm 1 with early recovery, certified lattice reduction, prime selection and structural tests. For large monic inputs it can screen primes by the cost of modular powering and lift products of groups before lifting the individual factors. After an exact division it may choose a new prime for the quotient. It can also look for power substitutions hidden by translations and reversals. It checks the transformed coefficients exactly. It can also recognize some sums of independent square roots. The unequal-precision double projection in Algorithm 2 is absent. The complexity theorems concern the prototypes in the paper.
 
-See [SOURCE.txt](SOURCE.txt) for the core snapshot and [NOTICE.md](NOTICE.md) for dependencies and attribution.
+See [SOURCE.txt](SOURCE.txt) for the library source digest and [NOTICE.md](NOTICE.md) for dependencies and attribution.
 
 ## 中文
 
@@ -138,6 +138,6 @@ bool decompose(const fmpz_poly_t f) {
 
 ### 算法范围
 
-Prism 以论文 Algorithm 1 的单投影重组为基础，配有提前重建、可验证的格约化、素数选择、代换和结构识别。本包采用 `cpp-center`。若系数提示可能存在被平移掩盖的幂代换，程序会尝试有理平移和倒数变换，再精确检查变换后的每个系数。分步恢复只在满足不可约性判据或完成精确分解后进行。算法还可以直接识别部分独立根式和。Algorithm 2 的不等精度双投影没有加入本库。论文的复杂度结论只适用于文中的原型和假设。
+Prism 以论文 Algorithm 1 的单投影重组为基础，配有提前重建、可验证的格约化、素数选择、代换和结构识别。对高次首一多项式，Prism 可按模幂运算的代价筛选素数，先提升分组乘积，再在组内提升各因子。精确除法后可对商多项式重新选择素数。若系数提示可能存在被平移掩盖的幂代换，程序会尝试有理平移和倒数变换，再精确检查变换后的每个系数。分步恢复只在满足不可约性判据或完成精确分解后进行。算法还可以直接识别部分独立根式和。Algorithm 2 的不等精度双投影没有加入本库。论文的复杂度结论只适用于文中的原型和假设。
 
 本目录为本地源码包，来源见 [SOURCE.txt](SOURCE.txt) 和 [NOTICE.md](NOTICE.md)。

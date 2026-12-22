@@ -78,6 +78,28 @@ void small(){
     require(answer.size()==0 && fmpz_is_zero(answer.content()));
     check(f.p,2);
 }
+// Sixty-four distinct monic Eisenstein factors give a known factorization
+// at degree 512 and exercise the large-input paths without a timed workload.
+void grouped(){
+    Polynomial f,g;
+    fmpz_poly_one(f.p);
+    prism::Factors expected;
+    fmpz_one(&expected.get()->c);
+    for(slong j=1;j<=64;++j){
+        fmpz_poly_set_coeff_si(g.p,8,1);
+        fmpz_poly_set_coeff_si(g.p,1,2*j);
+        fmpz_poly_set_coeff_si(g.p,0,2);
+        fmpz_poly_mul(f.p,f.p,g.p);
+        fmpz_poly_factor_insert(expected.get(),g.p,1);
+    }
+    for(bool matched:{false,true}){
+        prism::Factors result;
+        prism::Options options;
+        options.same_front=matched;
+        require(prism::factor(result,f.p,options)==prism::Status::Ok);
+        require(prism::reconstructs(result.get(),f.p) && sp::same(result.get(),expected.get()));
+    }
+}
 void concurrent(){
     bool ok[3]={};
     std::thread workers[3];
@@ -103,7 +125,7 @@ void extra(const char* path,int count){
 int main(int argc,char** argv){
     flint_set_num_threads(1);
     try{
-        small();concurrent();
+        small();grouped();concurrent();
         for(int j=1;j<argc;j+=2){
             require(j+1<argc);
             extra(argv[j],std::stoi(argv[j+1]));

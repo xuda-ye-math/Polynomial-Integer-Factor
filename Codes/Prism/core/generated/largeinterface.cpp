@@ -160,7 +160,7 @@ static bool quick(fmpz_poly_factor_t out,const fmpz_poly_t input,Run& run){
         if(!large::squarefree(a))continue;
         if(!a.a.coeffs[0])++large::trace.front;
         ModFac local;
-        if(large::small_factor(local,a)){++large::trace.packed;++large::trace.front;} else nmod_poly_factor(local,a);
+        if(large::small_factor(local,a)){++large::trace.packed;++large::trace.front;} else large::factor_image(local,a);
         Local L{f,local,p,1,nullptr,cache?&wide.a:nullptr};record_local(L,run);
         fmpz_set(&out->c,c);
         if(L.r()==1)fmpz_poly_factor_insert(out,f,1);

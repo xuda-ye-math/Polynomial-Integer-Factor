@@ -131,18 +131,26 @@ def figure(data):
 
     delta = np.array([int(x["extra_ns"]) for x in losses])
     base = np.array([int(x["flint_ns"]) for x in losses])
-    if min(delta) <= 0 or max(delta) > 10**7 or max(delta / base) >= 2:
-        raise ValueError("redraw individual-call axes")
-    right.set_xlim(.01, 2e4)
-    right.set_ylim(-7, 205)
+    if min(delta) <= 0 or min(base) <= 0:
+        raise ValueError("nonpositive timing or excess")
+    # With logarithmic scales neither the very small differences nor
+    # the large relative excesses on very short calls need clipping.
+    relative = 100 * delta / base
+    right.set_yscale("log")
+    right.yaxis.set_minor_locator(NullLocator())
+    for axis, set_lim, values, ref in ((right.xaxis, right.set_xlim, delta / 1000, 1000),
+                                       (right.yaxis, right.set_ylim, relative, 100)):
+        lo = min(values.min(), ref) / 1.35
+        hi = max(values.max(), ref) * 1.55
+        powers = range(int(np.ceil(np.log10(lo))), int(np.floor(np.log10(hi))) + 1)
+        set_lim(lo, hi)
+        axis.set_major_locator(FixedLocator([10.**k for k in powers]))
+        axis.set_ticklabels([rf"$10^{{{k}}}$" if k not in (0, 1) else f"{10**k}"
+                             for k in powers])
     right.axvline(1000, lw=.85, color=".45", ls="--")
     right.axhline(100, lw=.85, color=".45", ls="--")
-    right.scatter(delta / 1000, 100 * delta / base, marker="o", s=14, facecolor="#226898",
+    right.scatter(delta / 1000, relative, marker="o", s=14, facecolor="#226898",
                   edgecolor="white", linewidth=.37, alpha=.86, zorder=3)
-    right.xaxis.set_major_locator(FixedLocator([10.**k for k in range(-2, 5)]))
-    right.set_xticklabels([r"$10^{-2}$", r"$10^{-1}$", r"$1$", r"$10$",
-                           r"$10^2$", r"$10^3$", r"$10^4$"])
-    right.set_yticks([0, 50, 100, 150, 200])
     right.set_title(r"(b) Slower calls to Prism", pad=6)
     right.set_xlabel(r"Excess time $(\mu\mathrm{s})$")
     right.set_ylabel(r"Relative excess $(\%)$")

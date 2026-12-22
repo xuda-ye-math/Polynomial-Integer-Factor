@@ -22,12 +22,12 @@ For a nonzero input $F$, write $d=\deg F\ge 2$ and $H=1+\lceil\log\Vert F\Vert_\
 | [1. One projection at uniform precision](Paper/algorithms/01-single.tex) | $\widetilde O(d^4+d^2H)$ | [Section 4](Paper/sections/04-single.tex) |
 | [2. Two projections at unequal precisions](Paper/algorithms/02-double.tex) | $\widetilde O(d^{13/4+o(1)}+d^{1+o(1)}H)$ | [Section 8](Paper/sections/08-double.tex) |
 
-**How does the number of local factors enter?** An irreducible factor over $\mathbb Q$ can split into several factors modulo a prime. A prime $p$ is good if the primitive squarefree part of $F$ retains its degree and remains squarefree modulo $p$. Let $r=r(p)$ count its distinct monic irreducible factors over $\mathbb F_p$. For example, $X^2+1$ gives $r=1$ modulo 3 and $r=2$ modulo 5. The algorithms choose a good prime of $O(\log(d+H))$ bits once and keep it through all trials. In the bounds below, $\mathbb E_p$ averages only over this choice. Omit it for a prescribed good prime of this size.
+**How does the number of local factors enter?** An irreducible factor over $\mathbb Q$ can split into several factors modulo a prime. A prime $p$ is good if the primitive squarefree part of $F$ retains its degree and remains squarefree modulo $p$. Let $r=r(p)$ count its distinct monic irreducible factors over $\mathbb F_p$. For example, $X^2+1$ gives $r=1$ modulo 3 and $r=2$ modulo 5. The algorithms choose a good prime of $O(\log(d+H))$ bits once and keep it through all trials. In the bounds below, $\mathbb E_p[\cdot]$ averages only over this choice. Omit it for a prescribed good prime of this size.
 
 **[Theorem 1](Pseudo-Proofs/single.md#single::thm::uniform).** Algorithm 1 lifts all local factors to the same precision. Each trial applies the same random linear functional to the logarithmic derivatives of all local factors and uses ordinary matrix multiplication. Its expected bit cost is
 
 $$
-\widetilde O\bigl(\mathbb E_p[r^4]+d^2(d+H)\bigr).
+\widetilde O\bigl(\mathbb E_p\bigl[r^4\bigr]+d^2(d+H)\bigr).
 $$
 
 **[Theorem 2](Pseudo-Proofs/main.md#main::thm::factorization).** In each trial Algorithm 2 keeps the first projection fixed and resamples the second on selected local factors. It allocates lifting precision by local degree. With the fast matrix product of [Appendix B](Paper/appendices/b-matrix.tex), its expected bit cost is
@@ -70,7 +70,6 @@ Polynomial-Integer-Factor/
 │   ├── Prism/                Installable C++20 library, examples and tests
 │   ├── Browser/              C++ interface, WebAssembly build and browser tests
 │   ├── Benchmarks/           Input generators, timing client, checks and plots
-│   ├── versions/             Frozen C++ sources and per-file hashes for comparison
 │   └── releases/             Downloadable library, report, raw data and checksums
 └── Report/
     ├── REPORT.md             Full bilingual experimental report
@@ -80,21 +79,21 @@ Polynomial-Integer-Factor/
     └── figures/              Figures for the report and paper previews
 ```
 
-Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html) to follow a theorem back to its prerequisites. To check which code was measured, see the [version history](Codes/versions/HISTORY.md#english). The [release archives](Codes/releases/) let you download just the library, the report or the raw measurements.
+Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html) to follow a theorem back to its prerequisites. The [release archives](Codes/releases/) let you download just the library, the report or the raw measurements.
 
 ### Prism and the comparison with FLINT
 
-[Prism](Codes/Prism/README.md#english) adapts the single-projection idea of Algorithm 1 for recombination, with early reconstruction, prime selection and exact checks. Some calls finish before any projection. The two theorems concern the algorithms in the paper. The [measured implementation](Codes/IMPLEMENTATION.md#english) uses its own reduction routines and FLINT's LLL routines. It implements neither the recursive reduction of Appendix C nor Algorithm 2.
+[Prism](Codes/Prism/README.md#english) adapts the single-projection idea of Algorithm 1 for recombination, with prime selection, grouped Hensel lifting, early reconstruction and exact checks. Some calls finish before any projection. The two theorems concern the algorithms in the paper. The [measured implementation](Codes/IMPLEMENTATION.md#english) uses its own reduction routines and FLINT's LLL routines. It implements neither the recursive reduction of Appendix C nor Algorithm 2.
 
-[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from eight input families. For Eisenstein examples, set the factor count to 1 for an irreducible polynomial or choose several distinct factors with randomly assigned degrees. The browser runs the C++ code locally and verifies the product. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
+[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from eight input families. For Eisenstein examples, set the factor count to 1 for an irreducible polynomial or choose several distinct factors with randomly assigned degrees. The calculator runs Prism locally on one thread via WebAssembly and verifies the product. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
 
-[Section 9](Paper/sections/09-experiments.tex) compares Prism and FLINT 3.6.0 on one machine. Each of 89 settings used in development supplied 2,016 inputs with fresh seeds. We timed one call per method and input. The default Prism median was lower in every setting. The median across settings of the FLINT-to-Prism time ratio was **12.86×** for the median and **10.42×** for each of the two tail means (slowest 5% and 1%).
+[Section 9](Paper/sections/09-experiments.tex) compares Prism and FLINT 3.6.0 on one machine. We used 89 settings and 2,016 inputs per setting, with one single-threaded call per method on each input. The settings and seeds were also used during development. Default Prism had a lower median and lower mean times for the slowest 5% and 1% in each setting. The median FLINT-to-Prism ratios across settings were **12.88×**, **11.83×** and **11.94×**, respectively.
 
 <p align="center">
   <a href="Paper/figures/prism-times.pdf"><img src="Report/figures/prism-times.png" width="1000" style="max-width: 100%; height: auto;" alt="Prism and FLINT wall times in milliseconds. Each point represents one setting. Points above the diagonal indicate shorter Prism times."></a>
 </p>
 
-Each panel covers all 89 settings. Points above the diagonal indicate shorter Prism times. Prism took longer on [120 of the 179,424 inputs](Report/data/losses.csv). The experiment measures the complete implementations on these distributions. The [report](Report/REPORT.md#english) compares the two Prism configurations and treats the 22 fixed inputs used in tuning separately.
+Each point represents a setting. Above the diagonal, Prism took less time. On individual inputs, default Prism took longer in [220 of 179,424 cases](Report/data/losses.csv). The [report](Report/REPORT.md#english) also compares the three-prime configuration with FLINT. Its corresponding ratios were 3.87×, 3.91× and 4.17×. The measurements apply to these implementations, inputs and machine.
 
 ### Use the library or check the measurements
 
@@ -131,12 +130,12 @@ python3 -B build/data/Prism-installed/verify_calls.py
 | [算法 1，统一精度单投影](Paper/algorithms/01-single.tex) | $\widetilde O(d^4+d^2H)$ | [第 4 节](Paper/sections/04-single.tex) |
 | [算法 2，不等精度双投影](Paper/algorithms/02-double.tex) | $\widetilde O(d^{13/4+o(1)}+d^{1+o(1)}H)$ | [第 8 节](Paper/sections/08-double.tex) |
 
-**局部因子数如何进入复杂度界？** 一个在 $\mathbb Q$ 上不可约的因子模素数后可能分裂成多个因子。若 $F$ 的本原无平方因子部分模素数 $p$ 后次数不变且仍无平方因子，就称 $p$ 为好素数。记 $r=r(p)$ 为该部分在 $\mathbb F_p$ 上不同首一不可约因子的个数。例如，$X^2+1$ 模 3 时 $r=1$，模 5 时 $r=2$。两种算法都在预处理时选定一个 $O(\log(d+H))$ 位的好素数，之后各轮沿用。下式中的 $\mathbb E_p$ 只对素数的选择取期望。若已指定这个位长范围内的好素数，则省去 $\mathbb E_p$。
+**局部因子数如何进入复杂度界？** 一个在 $\mathbb Q$ 上不可约的因子模素数后可能分裂成多个因子。若 $F$ 的本原无平方因子部分模素数 $p$ 后次数不变且仍无平方因子，就称 $p$ 为好素数。记 $r=r(p)$ 为该部分在 $\mathbb F_p$ 上不同首一不可约因子的个数。例如，$X^2+1$ 模 3 时 $r=1$，模 5 时 $r=2$。两种算法都在预处理时选定一个 $O(\log(d+H))$ 位的好素数，之后各轮沿用。下式中的 $\mathbb E_p[\cdot]$ 只对素数的选择取期望。若已指定这个位长范围内的好素数，则省去 $\mathbb E_p[\cdot]$。
 
 **[定理 1](Pseudo-Proofs/single.md#single::thm::uniform)**　算法 1 将所有局部因子提升到统一精度，每轮对它们的对数导数应用同一个随机线性泛函。采用普通矩阵乘法时，期望位复杂度为
 
 $$
-\widetilde O\bigl(\mathbb E_p[r^4]+d^2(d+H)\bigr).
+\widetilde O\bigl(\mathbb E_p\bigl[r^4\bigr]+d^2(d+H)\bigr).
 $$
 
 **[定理 2](Pseudo-Proofs/main.md#main::thm::factorization)**　算法 2 在每轮中固定第一投影，对选出的局部因子重抽第二投影，并按局部次数分配提升精度。采用[附录 B](Paper/appendices/b-matrix.tex) 的快速矩阵乘法时，期望位复杂度为
@@ -179,7 +178,6 @@ Polynomial-Integer-Factor/
 │   ├── Prism/                可独立安装的 C++20 库、示例和测试
 │   ├── Browser/              C++ 接口、WebAssembly 构建脚本和浏览器测试
 │   ├── Benchmarks/           输入生成器、计时、数据核验和绘图程序
-│   ├── versions/             用于版本校对的 C++ 源码快照及逐文件摘要
 │   └── releases/             独立源码包、报告包、原始计时包和校验和
 └── Report/
     ├── REPORT.md             完整的中英文实验报告
@@ -189,21 +187,21 @@ Polynomial-Integer-Factor/
     └── figures/              报告配图和论文插图预览
 ```
 
-从[离线证明阅读器](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html?lang=zh)可以逐条回溯定理的前提。核对论文测了哪个版本、各版之间改过什么，可查[版本索引](Codes/versions/HISTORY.md#中文)。只需使用库、阅读报告或复核计时，可以分别下载[对应的压缩包](Codes/releases/)。
+从[离线证明阅读器](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html?lang=zh)可以逐条回溯定理的前提。只需使用库、阅读报告或复核计时，可以分别下载[对应的压缩包](Codes/releases/)。
 
 ### Prism 的实现与 FLINT 对照实验
 
-[Prism](Codes/Prism/README.md#中文) 借鉴算法 1 的单投影重组思路，并加入提前重建、素数选择和精确检验。部分输入可在投影之前完成分解。两条定理分析的是论文中的算法原型。[实测版本](Codes/IMPLEMENTATION.md#中文) 采用自有的约化程序及 FLINT 的 LLL 程序，未使用附录 C 的递归约化，也未实现算法 2。
+[Prism](Codes/Prism/README.md#中文) 借鉴算法 1 的单投影重组思路，并加入选素数、分组 Hensel 提升、提前重建和精确检验。部分输入可在投影之前完成分解。两条定理分析的是论文中的算法原型。[实测版本](Codes/IMPLEMENTATION.md#中文) 采用自有的约化程序及 FLINT 的 LLL 程序，未使用附录 C 的递归约化，也未实现算法 2。
 
-[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从八类算例中随机抽取。艾森斯坦算例还可指定不同因子的个数，填 1 即生成不可约多项式。浏览器在本机运行 C++ 代码并验证乘积。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。网页计时与下文的原生程序实验分别记录。
+[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从八类算例中随机抽取。艾森斯坦算例还可指定不同因子的个数，填 1 即生成不可约多项式。浏览器通过 WebAssembly 在本机单线程运行 Prism，并验证乘积。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。下文的实验只统计原生程序。
 
-[第 9 节](Paper/sections/09-experiments.tex) 在同一台机器上比较 Prism 与 FLINT 3.6.0。主实验沿用开发阶段的 89 组参数，每组用新种子生成 2,016 个输入。每种方法对同一输入计时一次。默认 Prism 的中位时间在 89 组中都较短。先逐组计算 FLINT 与 Prism 对应统计量之比，再对各组等权取中位数，中位时间得到 **12.86 倍**，最慢 5% 和最慢 1% 的平均时间均得到 **10.42 倍**。
+[第 9 节](Paper/sections/09-experiments.tex) 在同一台机器上比较 Prism 与 FLINT 3.6.0。实验共 89 组，每组 2,016 个输入，每种方法对每个输入各作一次单线程分解。参数和种子也用于开发测试。每组中，默认 Prism 的中位时间、最慢 5% 和最慢 1% 的平均时间均较短。逐组计算 FLINT 与 Prism 的对应时间之比，再对 89 组等权取中位数，三项依次为 **12.88 倍**、**11.83 倍**和 **11.94 倍**。
 
 <p align="center">
   <a href="Paper/figures/prism-times.pdf"><img src="Report/figures/prism-times.png" width="1000" style="max-width: 100%; height: auto;" alt="默认 Prism 与 FLINT 的分组用时，单位为毫秒。左图为中位时间，右图为最慢 1% 的平均时间。等时线上方表示 Prism 用时较短。"></a>
 </p>
 
-两幅图各含 89 组数据。等时线上方表示 Prism 用时较短。逐例比较，179,424 个输入中有 [120 例](Report/data/losses.csv)默认 Prism 用时较长。实验衡量这批输入上两个完整实现的表现。[实验报告](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/report-zh.html)与[交互数据](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/index.html?lang=zh)还比较了两套 Prism 配置，并单列曾参与调校的 22 个固定样例。
+每个点代表一组参数。等时线上方表示 Prism 用时较短。逐例比较，179,424 个输入中有 [220 例](Report/data/losses.csv)默认 Prism 用时较长。[实验报告](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/report-zh.html)与[交互数据](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/index.html?lang=zh)也列出三素数配置与 FLINT 的对照，对应的三项比值为 3.87、3.91 和 4.17。这些结果只描述本次测试的程序、输入和机器。
 
 ### 使用代码与核验数据
 

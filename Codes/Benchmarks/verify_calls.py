@@ -47,12 +47,19 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify(raw, tables, out):
+def verify(raw, tables, out, default_losses=False):
     run = json.loads((raw/"run.json").read_text())
     cpus = run["cpus"]
     check(len(cpus)==16 and run["warmups"]==1 and len(run["groups"])==89, "experiment size")
     check(run["flint"]=="3.6.0" and run["flags"].find("-O3")>=0, "build")
+    check(len(set(cpus)) == 16 and run["thread_limit"] == 1, "thread plan")
+    check(digest(raw / "plan.txt") == run["plan_sha256"], "parameter file")
+    means = {(x["group"], x["method"]): x for x in read(tables / "means.csv")}
+    by_order = {(x["group"], x["method"], x["order"]): x for x in read(tables / "order.csv")}
+    check(len(means) == 178 and len(by_order) == 1068, "mean and order coverage")
     result = {(x["group"],x["method"]):x for x in read(tables/"installed.csv")}
+    for name, count in [("installed", 178), ("aggregate", 4), ("order", 1068), ("means", 178)]:
+        check(sum(1 for _ in read(tables / (name + ".csv"))) == count, "row count " + name)
     check(len(result)==178, "summary coverage")
     aggregate = {(x["method"],x["settings"]):x for x in read(tables/"aggregate.csv")}
     check(len(aggregate)==4, "summary counts")
@@ -69,6 +76,7 @@ def verify(raw, tables, out):
         check(g["n"]==N and g["methods"]==METHODS and g["rounds"]==1, name)
         check(g["screens"]==0 and g["cap_ms"]==0, name)
         conf = json.loads((raw/(name+".json")).read_text())
+        check(conf["max_observed_threads"] == 1 and conf["verified"] == 3*N, "single-thread calls " + name)
         inputs, calls = raw/(name+".inputs.csv.gz"),raw/(name+".csv.gz")
         check(digest(inputs)==conf["inputs_sha256"], "input archive "+name)
         check(digest(calls)==conf["measurements_sha256"], "timing archive "+name)
@@ -101,6 +109,20 @@ def verify(raw, tables, out):
             check({int(x["d"]) for x in source.values()}=={int(r["d"])}=={g["d"]}, "degree")
             check_number(r["H_median"],median(int(x["H"]) for x in source.values()))
             times = [wall[s][m] for s in seeds]
+            avg = means[name, label]
+            check(int(avg["N"]) == N, "mean sample size")
+            check_number(avg["flint_mean_ms"], sum(base) / (N * 1e6))
+            check_number(avg["prism_mean_ms"], sum(times) / (N * 1e6))
+            check_number(avg["ratio_of_means"], sum(base) / sum(times))
+            for perm in permutations(METHODS):
+                selected = [s for s in seeds if tuple(order[s]) == perm]
+                section = by_order[name, m, " ".join(perm)]
+                check(int(section["N"]) == len(selected) == 336, "order sample size")
+                f, p = (median(wall[s][key] for s in selected) for key in ("stock", m))
+                check_number(section["stock_median_ms"], f / 1e6)
+                check_number(section["median_ms"], p / 1e6)
+                check_number(section["median_speedup"], f / p)
+                check_number(section["wins"], sum(wall[s][m] < wall[s]["stock"] for s in selected))
             statistics = summarize(times)
             ratios = []
             for key,t0,t1 in zip(MEASURES,reference,statistics):
@@ -118,18 +140,22 @@ def verify(raw, tables, out):
             for k,col in ((3,"trial_pct"),(4,"lattice_pct")):
                 check_number(r[col],100*sum(work[s,m][k]>0 for s in seeds)/N)
             for s,(a,b) in zip(seeds,paired):
-                if a>b:
+                if a>b and (not default_losses or m == "large"):
                     x=source[s]
                     writer.writerow([name,label,x["d"],x["H"],s,x["poly_tag"],x["core"],
                                      " ".join(order[s]),b,a,a-b,*work[s,m]])
             for scope in ("all","restricted") if kept else ("all",):
                 totals[label,scope].append((ratios,n,all(work[s,m][3]==0 for s in seeds)))
-    check(n_calls==538272,"call coverage")
+    check(len(tags)==N*89 and n_calls==538272,"input and call coverage")
     for pair,stats in totals.items():
         r=aggregate[pair]
         check_number(r["n_settings"],len(stats))
         check_number(r["faster_all_three"],sum(min(x[0])>1 for x in stats))
         check_number(r["no_trial_settings"],sum(x[2] for x in stats))
+        method, scope = pair
+        lower = min(float(z["min_lower_joint95"]) for z in result.values()
+                    if z["method"] == method and (scope == "all" or int(z["restricted"])))
+        check_number(r["min_lower_joint95"], lower)
         for k,col in enumerate(("wins","ties","losses","losses_1ms","losses_2x_and_1ms")):
             check_number(r[col],sum(x[1][k] for x in stats))
         estimates=[median(x[0][j] for x in stats) for j in range(3)]
@@ -142,7 +168,7 @@ def verify(raw, tables, out):
     else:
         check((tables/"losses.csv").read_bytes()==losses.getvalue().encode(),"losses table")
     print("Verified",n_calls,"calls and",len(tags),"distinct input fingerprints across",N*89,
-          "records. Timings, paired losses, counters, orders and group medians agree.")
+          "records. Timings, paired losses, counters, orders, means and group medians agree.")
 
 
 def main():
@@ -150,8 +176,10 @@ def main():
     p.add_argument("--raw",type=Path,default=HERE/"bridge")
     p.add_argument("--tables",type=Path,default=HERE)
     p.add_argument("--write-losses",type=Path)
+    p.add_argument("--default-losses", action="store_true",
+                   help="check only the default mode in losses.csv, as in Report/data")
     a=p.parse_args()
-    verify(a.raw,a.tables,a.write_losses)
+    verify(a.raw,a.tables,a.write_losses,a.default_losses)
 
 
 if __name__=="__main__":

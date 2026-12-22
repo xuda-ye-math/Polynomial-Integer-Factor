@@ -40,6 +40,7 @@ Groups gram_groups(const std::vector<Z>& col,slong s,Run& run,bool fixed,bool as
     fmpz_mul(bound,bound,bound);fmpz_add_ui(bound,bound,k<<(2*w));
     fmpz_lll_t ctx;
     fmpz_lll_context_init(ctx,fixed?0.99:run.conf.delta,0.51,Z_BASIS,APPROX);
+    if(std::getenv("PRISM_TRACE_REDUCE"))fprintf(stderr,"LLL matrix seed=%lu leaves=%ld active=%ld bits=%ld\n",(ulong)run.conf.seed,(slong)r,(slong)h,(slong)s);
     ++run.st.lll;
     if(!fixed && run.conf.mode!=Mode::Base && run.conf.mode!=Mode::Direct && s<500) {
         // The unchecked double kernel can fail. Rebuild from scratch for

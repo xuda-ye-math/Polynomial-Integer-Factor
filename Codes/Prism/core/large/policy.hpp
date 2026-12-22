@@ -1,5 +1,7 @@
 #pragma once
 #include "common.hpp"
+#include "edf.hpp"
+#include "multi.hpp"
 
 // Optional large-input strategies. The original benchmark uses none of these
 // controls. Counters are per-thread and reset on entry to a new factorization.

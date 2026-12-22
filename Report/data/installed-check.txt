@@ -1,1 +1,8 @@
-Checked 538272 single calls for 179424 inputs across 89 parameter settings. All six orders, equal counts on every physical core. No screening or timeout. Verified 356 generated input records against the earlier executable. 0 zero thread-clock increments. All wall-clock readings positive.
+One thread per factorization. All six call orders occurred 21 times on every core per setting.
+No input screening or timeout. Every timed output passed a product check and agreed with the other calls on that input.
+Prism all 89 settings, FLINT / Prism 12.8774 11.8268 11.9360  losses 220
+Prism restricted 71 settings, FLINT / Prism 11.4533 9.4932 9.8667  losses 220
+Prism_three_primes all 89 settings, FLINT / Prism 3.8662 3.9147 4.1653  losses 2507
+Prism_three_primes restricted 71 settings, FLINT / Prism 3.8319 3.4010 3.2904  losses 2507
+Verified 538272 calls and 179424 distinct input fingerprints across 179424 records. Timings, paired losses, counters, orders, means and group medians agree.
+Verified 178 paired comparisons, 1246 limits, 2000 resamples per setting.

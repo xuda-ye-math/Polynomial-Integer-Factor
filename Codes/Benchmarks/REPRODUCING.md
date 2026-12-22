@@ -1,42 +1,44 @@
-# Reproducing the installed-library comparison
+# Reproducing the single-thread comparison
 
 [English](#english) · [中文](#中文)
 
 ## English
 
-The [measurements](../releases/Prism-data.zip) cover 89 settings. The 22 fixed FLINT inputs are reported separately in [fixed.csv](../../Report/data/fixed.csv). They were available during tuning.
+The [measurement archive](../releases/Prism-data.zip) contains all 538,272 single-thread calls on 179,424 polynomials. Each of the 89 [settings](settings.txt) specifies a family, degree, generator parameter, initial seed and sample size. The generator parameter `b` can differ from the measured coefficient length `H`.
 
-### Check the recorded measurements
+### Check the measurements
 
-From the repository root, use Python 3.10 or newer. The verifier uses the standard library and does not call either factorization routine.
+Run these commands at the project root with Python 3.10 or newer. The first two checks use only the standard library. They read the timings without running either factorization routine.
 
 ```sh
+(cd Codes/releases && sha256sum -c SHA256SUMS)
 python3 -m zipfile -e Codes/releases/Prism-data.zip build/data
-python3 -B Codes/Benchmarks/verify_calls.py \
-  --raw build/data/Prism-installed/bridge --tables build/data/Prism-installed
+data=build/data/Prism-installed
+(cd "$data" && sha256sum -c SHA256SUMS)
+python3 -B "$data/verify_calls.py"
+python3 -B Codes/Benchmarks/verify_calls.py --raw "$data/bridge" \
+  --tables Report/data --default-losses
 ```
 
-The verifier checks the paired inputs, all six orders, assignments to physical cores, file hashes, medians, means of the 101 and 21 slowest calls per method and setting, and counts of slower calls. It compares the ratios with [the published estimates](../../Report/data/installed.csv). The raw archive contains the slower calls of both Prism modes. The [report extract](../../Report/data/losses.csv) contains only the 120 slower calls in default mode. The restricted set excludes all 18 settings involving radical sums, their products or prescribed modular factorizations. These include the degree-48 setting with decreasing coefficient widths. This leaves 71 settings and 143,136 inputs. The primary analysis uses all 89 settings.
+The verifier recomputes medians, means, the two tail means, ratios, per-order comparisons and per-input losses. It checks the setting and input identifiers, recorded core assignments, counts for each invocation order, positive timings, work counters and file hashes. The archive’s `losses.csv` includes both Prism configurations. [Report/data/losses.csv](../../Report/data/losses.csv) contains only the default calls represented in Figure 2(b).
 
-[bootstrap.py](bootstrap.py) checks the 1,246 published percentile endpoints and adjusted lower limits using NumPy. For each setting it draws 2,000 samples with replacement in order of source ID. The draw keeps all three methods together. The IDs are distinct within each setting. [verify_fixed.py](verify_fixed.py) uses the standard library to check the [348 fixed-input calls](../../Report/data/fixed-calls.csv), including 347 completed calls and a missing time for FLINT on S10. The CSV files record timings and factor digests. With `--products` the script reads the fixed inputs and factor lists from the data archive and verifies all 22 products. This checks the recorded factorizations by multiplication. It does not test irreducibility. The generated inputs have no saved factor lists.
+Use NumPy to reproduce the paired bootstrap and rebuild the tables in a separate directory. For each setting, [bootstrap.py](bootstrap.py) draws 2,000 samples of paired time triples with replacement. Each method selects its own slowest 101 and 21 observations in every sample. The script checks the 95% percentile intervals and the lower estimates adjusted for the three statistics within a setting.
 
 ```sh
-python3 -B Codes/Benchmarks/bootstrap.py \
-  --raw build/data/Prism-installed/bridge --tables Report/data
-python3 -B Codes/Benchmarks/verify_fixed.py --products build/data/Prism-installed/fixed
+python3 -B Codes/Benchmarks/bootstrap.py --raw "$data/bridge" --tables Report/data
+python3 -B Codes/Benchmarks/summarize.py "$data/bridge" build/tables
+python3 -B Codes/Benchmarks/verify_calls.py --raw "$data/bridge" --tables build/tables
 ```
 
-To render both paper figures, install NumPy, Matplotlib, and a LaTeX distribution with Computer Modern, amsmath and dvipng. The script reads the published CSV files. It writes `Paper/figures/prism-times.pdf` and `Paper/figures/prism.pdf`. The command below also writes the matching PNG files.
+Redraw the paper figures in a separate directory with NumPy, Matplotlib and a LaTeX installation with Computer Modern, amsmath and dvipng. Matplotlib can vary the embedded font names between runs, so compare the rendered figures. The 400 dpi PNGs in [Report/figures](../../Report/figures/) provide a reference.
 
 ```sh
-python3 -B Codes/Benchmarks/plot.py --png Report/figures/prism.png
+python3 -B Codes/Benchmarks/plot.py --out build/figures --png build/figures/prism.png
 ```
 
-### Timing client
+### Recreate inputs and record timings
 
-[client.cpp](client.cpp) uses the public Prism interface and calls FLINT directly. [cases.cpp](cases.cpp) and [cases.inc](cases.inc) generate the test polynomials from a family, its parameters and a pseudorandom seed. This happens before timing. The projection seed is derived separately. Only the relative include path was changed when separating the client from the library. [settings.txt](settings.txt) specifies the family, degree, generator parameter, first seed and number of inputs in each setting. The generator parameter need not equal the measured coefficient length.
-
-Build with the [Prism prerequisites](../Prism/README.md#english) on 64-bit Linux. The reported timings used a static FLINT 3.6.0 build with GMP 6.3.0 and MPFR 4.2.2. Both methods used the same libraries, GCC 16.2.1, native instruction selection and one thread per call.
+Build the [client](client.cpp) with the [library prerequisites](../Prism/README.md#english) on 64-bit Linux. Both libraries used the same static FLINT 3.6.0 build with GMP 6.3.0 and MPFR 4.2.2, compiled with GCC 16.2.1 and native instruction selection. If needed, point `PKG_CONFIG_PATH` at the installation’s `lib/pkgconfig`. The final command writes the first input of `dense44k` in increasing degree order.
 
 ```sh
 cmake -S Codes/Benchmarks -B build/client -DCMAKE_BUILD_TYPE=Release -DPRISM_NATIVE=ON
@@ -44,54 +46,55 @@ cmake --build build/client --target prism-client
 build/client/prism-client --input dense 44 4096 458500000
 ```
 
-The last command reconstructs the first polynomial of setting `dense44k`, in order of increasing degree. The client takes a family and parameters, without a setting ID. A single worker on a dedicated physical core can reproduce a portion of that setting as follows.
+The [generator](cases.cpp) and its [family definitions](cases.inc) use the input seed. The two Prism calls share a separate seed derived from it. The client calls FLINT (`stock`), default Prism (`large`) and three-prime Prism (`large3`) once each, in sequence on the same core. The three-prime option also disables several early tests and can change small-factor recovery and the first projection. The comparison measures the complete configurations.
+
+An optional full run requires 16 distinct physical cores to reproduce the recorded design. [replay.py](replay.py) accepts their logical CPU numbers through `--cpus`. It defaults to 0 through 15 and checks Linux topology. Direct the output to a new directory. To resume, repeat the command with the same binary, environment and settings. Omit `--reference` for a run without the downloaded input and call-order records. When using that check, list the same CPU numbers in the same order as in `bridge/run.json`.
 
 ```sh
-taskset -c 0 build/client/prism-client dense 44 4096 458500000 \
-  2016 1 stock,large,large3 0 - 0 0 16 1 build/client/inputs-0.csv \
-  >build/client/times-0.csv
+python3 -B Codes/Benchmarks/replay.py build/client/prism-client build/run \
+  --reference "$data/bridge"
+python3 -B Codes/Benchmarks/summarize.py build/run build/run-tables
 ```
 
-For the full setting, launch workers with indices 0 through 15 on distinct physical cores. Change the second zero in `0 0 16 1` to the worker index and use separate output files. A worker processes every sixteenth seed, starting at its index. Each group of six inputs uses each invocation order once. The last argument before the path specifies one untimed warm-up. The data files use `stock` for FLINT, `large` for default Prism and `large3` for Prism with the three-prime preprocessing option. That option also disables several early tests and can change both small-factor recovery and the first projection.
-
-The primary sample contains 179,424 generated inputs and 538,272 measured calls. Calls run sequentially on the same core for a given input. Output initialization and factorization are timed. Generation and exact verification are outside the interval. All three results must agree on signed content, factors and multiplicities, and reconstruct the input exactly.
+Each worker warms up on a separate input, then takes every sixteenth seed. Every block of six inputs uses all six orders once. Each method uses one thread. Different inputs may run at the same time. Timing covers output initialization and factorization. After timing, the client compares the signed content, primitive factors and multiplicities and checks all three products. The archive stores inputs by generator parameters, seeds and fingerprints. The complete factor lists were checked in memory. Timings vary across runs.
 
 ## 中文
 
-**复核与重现实验**
-
-主实验在 89 组参数下分别生成 2,016 个输入，用同一物理核心依次测量 FLINT 3.6.0、默认 Prism 和保留三素数前处理的 Prism。另有 22 个参与过调校的[固定样例](../../Report/data/fixed.csv)，单独报告。
+[计时包](../releases/Prism-data.zip)包含 89 组、179,424 个多项式的 538,272 次单线程调用。[参数表](settings.txt)给出各组的输入族、次数、生成参数、起始种子和样本数。生成参数 `b` 可能与实测系数位长 `H` 不同。
 
 ### 复核已有数据
 
-在仓库根目录使用 Python 3.10 或更新版。[逐例核验](verify_calls.py)和[固定样例核验](verify_fixed.py)只依赖标准库。区间复核需要 NumPy。下列命令均不调用分解程序。
+在仓库根目录用 Python 3.10 或更新版本执行以下命令。两次核验仅使用标准库，无需运行分解算法。
 
 ```sh
+(cd Codes/releases && sha256sum -c SHA256SUMS)
 python3 -m zipfile -e Codes/releases/Prism-data.zip build/data
-python3 -B Codes/Benchmarks/verify_calls.py \
-  --raw build/data/Prism-installed/bridge --tables build/data/Prism-installed
-python3 -B Codes/Benchmarks/verify_fixed.py --products build/data/Prism-installed/fixed
-python3 -B Codes/Benchmarks/bootstrap.py \
-  --raw build/data/Prism-installed/bridge --tables Report/data
+data=build/data/Prism-installed
+(cd "$data" && sha256sum -c SHA256SUMS)
+python3 -B "$data/verify_calls.py"
+python3 -B Codes/Benchmarks/verify_calls.py --raw "$data/bridge" \
+  --tables Report/data --default-losses
 ```
 
-核验程序检查文件摘要、三种方法的输入配对、物理核心分配和六种调用顺序。每种方法在每组内分别计算中位数、最慢 101 次和最慢 21 次的平均时间，再核对[汇总表](../../Report/data/installed.csv)。[逐例差值](../../Report/data/losses.csv)保留默认版用时较长的 120 例。排除根式和、其乘积以及指定模分解的 18 组后，另有 71 组、143,136 个输入供比较。
+程序检查输入指纹、核心分配、各调用顺序的次数、计时和计数器，并从原始记录重算中位数、算术平均时间、两个尾部均值、加速比、按调用顺序分组的结果与逐例差值。计时包的 `losses.csv` 包含两套 Prism 配置。[报告的逐例数据](../../Report/data/losses.csv)仅列论文图 2(b) 使用的默认配置。
 
-[区间复核](bootstrap.py)对同组内的输入编号重采样 2,000 次，每次同时保留三种方法的用时，检查 1,246 个端点及校正后的下界。[固定样例逐次记录](../../Report/data/fixed-calls.csv)保存了 347 次完成的调用和 FLINT 在 S10 上的一次超时。CSV 记录时间和因子摘要。使用 `--products` 时，脚本从数据包读取固定输入及其因子表，独立乘回 22 个多项式。这项核验只检查乘积，不重新判定不可约性。主实验的生成输入没有保留完整因子表。
-
-### 重绘论文插图
-
-需要 NumPy、Matplotlib 和含 Computer Modern、amsmath、dvipng 的 LaTeX 环境。脚本从公开的分组表读取数据。
+以下命令需要 NumPy。[重抽样程序](bootstrap.py)在各组内有放回地抽取 2,000 份样本，同一输入的三个用时始终保持配对。每份样本中各方法分别重选最慢的 101 例和 21 例，计算 95% 百分位区间，并对组内三项统计量的下限进行校正。后两条命令在单独的目录重建并核对表格。
 
 ```sh
-python3 -B Codes/Benchmarks/plot.py --png Report/figures/prism.png
+python3 -B Codes/Benchmarks/bootstrap.py --raw "$data/bridge" --tables Report/data
+python3 -B Codes/Benchmarks/summarize.py "$data/bridge" build/tables
+python3 -B Codes/Benchmarks/verify_calls.py --raw "$data/bridge" --tables build/tables
 ```
 
-### 计时程序
+以下命令在独立目录中重绘论文插图，需要 NumPy、Matplotlib 以及含 Computer Modern、amsmath 和 dvipng 的 LaTeX 环境。Matplotlib 嵌入的字体名称可能随运行而变化。核对画面时，可用 [Report/figures](../../Report/figures/) 中的 400 dpi PNG 图作为参照。
 
-[计时客户端](client.cpp)调用 Prism 的公开接口和 FLINT。[cases.cpp](cases.cpp) 与 [cases.inc](cases.inc) 在计时之前根据输入类型、参数和伪随机种子构造测试多项式。投影种子另行派生。[参数表](settings.txt)按组记录输入族、次数、生成参数、起始种子及输入个数。生成参数与实测系数位长可能不同。
+```sh
+python3 -B Codes/Benchmarks/plot.py --out build/figures --png build/figures/prism.png
+```
 
-构建环境见 [Prism 安装说明](../Prism/README.md#中文)。论文使用 64 位 Linux、GCC 16.2.1、针对本机的指令集、静态 FLINT 3.6.0、GMP 6.3.0 和 MPFR 4.2.2，每次调用只用一个线程。以下命令构建客户端，并按次数递增顺序输出 `dense44k` 的首个输入。
+### 生成输入与重新计时
+
+在 64 位 Linux 上按[安装说明](../Prism/README.md#中文)准备依赖。实验使用 GCC 16.2.1、本机指令集、静态 FLINT 3.6.0、GMP 6.3.0 和 MPFR 4.2.2。必要时将 `PKG_CONFIG_PATH` 指向相关安装目录的 `lib/pkgconfig`。最后一条命令按次数递增顺序输出 `dense44k` 的第一个输入。
 
 ```sh
 cmake -S Codes/Benchmarks -B build/client -DCMAKE_BUILD_TYPE=Release -DPRISM_NATIVE=ON
@@ -99,6 +102,14 @@ cmake --build build/client --target prism-client
 build/client/prism-client --input dense 44 4096 458500000
 ```
 
-英文部分末尾给出单个工作进程的命令。将 `0 0 16 1` 中的第二个零分别改为 0 到 15，在不同的物理核心上运行，并分别指定输出文件。每个进程按编号选取起始位置，此后每隔 16 个种子处理一个输入。最后的 1 表示一次不计时的预热。每六个输入轮换全部调用顺序。三个标识 `stock`、`large`、`large3` 分别表示 FLINT、默认 Prism 和保留三素数前处理的 Prism。最后一种配置还会关闭若干提前判据，并可能改变小因子恢复和首次投影的选择。
+[生成器](cases.cpp)按[输入族定义](cases.inc)、参数和种子构造多项式。两次 Prism 调用共用从输入种子另行派生的随机种子。[计时程序](client.cpp)在同一物理核心上依次调用 FLINT（`stock`）、默认 Prism（`large`）和三素数 Prism（`large3`），每种方法各一次。三素数配置还关闭若干提前判据，并可能改变小因子恢复时机和首次投影。计时比较的是两套完整配置。
 
-计时包括输出初始化及分解。输入生成和精确验证在计时区间外完成。三种方法的带符号内容、因子及重数须完全一致，乘积须恢复输入。
+若要按原设计重跑整套实验，可用 [replay.py](replay.py) 的 `--cpus` 参数指定 16 个不同物理核心的逻辑编号，默认为 0 至 15。脚本检查 Linux 的核心拓扑。开始时使用新目录，断点续跑时保持程序、环境和参数不变。`--reference` 会核对输入和调用顺序，要求核心编号及顺序与 `bridge/run.json` 一致。如无需这项核对，可省略该参数及路径。
+
+```sh
+python3 -B Codes/Benchmarks/replay.py build/client/prism-client build/run \
+  --reference "$data/bridge"
+python3 -B Codes/Benchmarks/summarize.py build/run build/run-tables
+```
+
+每个工作进程另取一个输入预热，此后每隔 16 个种子处理一个输入。每六个输入轮换全部六种调用顺序。每次分解只用一个线程，不同输入可同时计算。计时包含输出初始化和分解。计时后核对带符号内容、本原因子、重数和三个精确乘积。数据包通过生成参数、种子和指纹记录输入，完整因子表在实验时于内存中核验。重复计时会有波动。

@@ -97,7 +97,7 @@ For every nonzero $F\in\mathbb Z[X]$ of degree $d\ge2$ and coefficient length $H
 
 $$
 \boxed{\displaystyle
-\widetilde O\left(\mathbb E_p[r^4]+d^2(d+H)\right).}
+\widetilde O\left(\mathbb E_p\bigl[r^4\bigr]+d^2(d+H)\right).}
 $$
 
 Here $r=r(p)$ counts the distinct local irreducible factors of the primitive squarefree part. The expectation on the right concerns only the choice of $p$. Omit it when a good prime of $O(\log(d+H))$ bits is prescribed.

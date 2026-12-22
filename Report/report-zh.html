@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prism 与 FLINT 的整系数多项式分解性能 · Xuda Ye</title>
-<meta name="description" content="对比两个库在 179,424 个生成多项式上的表现，并单列 22 个固定输入。">
+<meta name="description" content="在 179,424 个生成的整系数多项式上比较 Prism 两套配置和 FLINT 的单线程性能。">
 <meta name="author" content="Xuda Ye">
 <link rel="alternate" hreflang="en" href="report.html">
 <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
@@ -24,103 +24,95 @@
  <div class="actions"><a class="primary" href="index.html?lang=zh">逐组比较数据 →</a></div>
  </div>
 </header>
-<main><p>本报告比较当前安装版 Prism 和 FLINT 3.6.0。主实验包含 89 组、179,424 个多项式。在每组内，Prism 默认设置的中位时间、最慢 5% 和最慢 1% 的平均时间均较短。逐个输入比较，有 120 例 Prism 用时更长。</p>
-<p>Prism 以 <a href="../Paper/main.pdf#page=21">Algorithm 1</a> 的单投影与精确验收为基础。它先尝试识别可降次的结构，选取模像并按需提升，再用投影、分半搜索或格约化恢复分组。详见<a href="../Codes/IMPLEMENTATION.md#%E4%B8%AD%E6%96%87">架构与源码入口</a>。<a href="../Codes/Prism/README.md#%E4%B8%AD%E6%96%87">C++ 安装库</a>提供默认设置和保留三素数前处理的对照。</p>
-<div class="report-contents"><a href="#calls">安装库的单次调用</a>
-<a href="#losses">逐例落后的幅度</a>
+<main><p>本报告比较 Prism 和 FLINT 3.6.0 在 <strong>89 组、179,424 个生成多项式</strong>上的表现。每种方法对每个输入各作一次单线程分解。默认 Prism 在每组的中位时间、最慢 5% 和最慢 1% 的平均时间上均较短。三项加速比的组间中位数依次为 <strong>12.88 倍、11.83 倍和 11.94 倍</strong>。逐例比较，FLINT 在 220 个输入上更快。</p>
+<p>Prism 借鉴<a href="../Paper/main.pdf#page=21">算法 1</a> 的单投影重组思路。程序可以按模幂运算的预计代价选择素数，先提升分组乘积，再在组内细分。精确除法后，剩余的商多项式有时能在另一个素数下分解成更少的局部因子。有些输入通过结构判据或提前重建即可在投影前完成分解。</p>
+<div class="report-contents"><a href="#calls">单线程调用结果</a>
+<a href="#losses">默认 Prism 较慢的输入</a>
 <a href="#options">两套配置与专门判据</a>
-<a href="#longest">FLINT 耗时最长的输入</a>
-<a href="#fixed">安装版在固定输入上的复测</a>
-<a href="#scope">统计方法与适用范围</a></div><h2 id="calls">安装库的单次调用</h2>
-<p>使用已安装的静态库，调用 <code>prism::factor</code>。两种 Prism 设置对同一输入使用由输入种子派生的同一个随机种子。按预先选定的 89 组参数各生成 2,016 个新输入，三种方法各调用一次。三种调用在同一物理核上轮换，每个核用完六种次序，每种次序重复 21 次。计时前不生成参考分解，不预筛，不设时限。三次调用计时结束后核对完整结果并乘回。已对 538,272 次调用核验输出。详见<a href="data/installed.csv">完整表</a>和<a href="data/installed-check.txt">单次调用的独立审核</a>。</p>
+<a href="#longest">FLINT 中位时间最长的七组输入</a>
+<a href="#scope">统计方法与适用范围</a></div><h2 id="calls">单线程调用结果</h2>
+<p>每组含 2,016 个输入。对每个输入分别调用 FLINT、默认 Prism 和沿用 FLINT 选素数方案的三素数 Prism。两次 Prism 调用共用从输入种子派生的随机种子。三素数配置还关闭若干提前判据，并可能改变小因子恢复时机和首次投影的选择。计时比较的是两套完整配置。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="结果表格">
 <table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
 <thead>
-  <tr><th scope="col" align="left">设置</th><th scope="col" align="right">三项均快的组数</th><th scope="col" align="right">中位加速比</th><th scope="col" align="right">最慢 5%</th><th scope="col" align="right">最慢 1%</th><th scope="col" align="right">逐例较快</th><th scope="col" align="right">逐例较慢</th></tr>
+  <tr><th scope="col" align="left">Prism 配置</th><th scope="col" align="right">三项均快</th><th scope="col" align="right">中位时间</th><th scope="col" align="right">最慢 5%</th><th scope="col" align="right">最慢 1%</th><th scope="col" align="right">较快</th><th scope="col" align="right">相同</th><th scope="col" align="right">较慢</th></tr>
 </thead>
 <tbody>
-  <tr><td align="left">默认设置</td><td align="right">89/89</td><td align="right">12.86×</td><td align="right">10.42×</td><td align="right">10.42×</td><td align="right">179,304</td><td align="right">120</td></tr>
-  <tr><td align="left">保留三素数前处理</td><td align="right">88/89</td><td align="right">3.80×</td><td align="right">3.88×</td><td align="right">4.15×</td><td align="right">177,165</td><td align="right">2,254</td></tr>
+  <tr><td align="left">默认</td><td align="right">89/89</td><td align="right">12.88×</td><td align="right">11.83×</td><td align="right">11.94×</td><td align="right">179,204</td><td align="right">0</td><td align="right">220</td></tr>
+  <tr><td align="left">三素数</td><td align="right">89/89</td><td align="right">3.87×</td><td align="right">3.91×</td><td align="right">4.17×</td><td align="right">176,913</td><td align="right">4</td><td align="right">2,507</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>每组用 FLINT 的时间统计量除以 Prism 的对应值，再对 89 组等权取中位数。每种方法单独选出组内最慢的 101 和 21 个输入，分别计算平均耗时。两者都是尾部均值，区别于第 95 和第 99 百分位数。保留三素数前处理时还有 5 例计时相同。该设置同时关闭了部分提前判据，还可能改变小因子恢复的时机和首次投影的选择。这里的时间差反映两套完整配置的差异。默认设置下，每组在<a href="data/order.csv">六种次序</a>中的中位时间都短于 FLINT，组内三项的联合下限均高于 1。其中最小中位加速比出现在带重因子的 <code>rep96h</code>，三项加速比分别为 1.09、1.12、1.11。</p>
-<figure><a href="figures/families-zh.png"><img loading="lazy" src="figures/families-zh.png" alt="89 组安装库输入的分类比较" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+<p>对每项统计量，先在组内用 FLINT 用时除以 Prism 的对应用时，再对 89 组等权取中位数。最慢 5% 和最慢 1% 的平均时间分别取各方法自身最慢的 101 例和 21 例计算。末三列逐例比较 Prism 和 FLINT 的墙钟时间，计时值完全相等时记为相同。</p>
+<p>按全部输入计算<a href="data/means.csv">算术平均时间</a>，<strong>FLINT 为 65.890 ms，默认 Prism 为 2.706 ms，三素数 Prism 为 12.231 ms</strong>。相比组间中位加速比，这些均值更容易受到耗时较长的输入影响。</p>
+<figure><a href="figures/families-zh.png"><img loading="lazy" src="figures/families-zh.png" alt="按输入类型比较两套配置的加速比" width="1000" style="max-width: 100%; height: auto;"></a></figure>
 
-<p>图中前九行对应按输入类型划分的 73 个设置，余下 16 组作为复测单列。最后一行对全部 89 个设置等权取中位数。颜色表示加速比的对数，原始数值见<a href="figures/families.csv">分组数据</a>。</p>
-<h2 id="losses">逐例落后的幅度</h2>
-<p>默认 Prism 在 179,424 个输入中有 120 个较慢，占 0.067%。其中 61 个是稀疏多项式，30 个来自重因子组，28 个次数不超过 16，余下一个是 1,024 次的多项式乘积。对这 120 例，额外用时的中位数为 47.9 微秒。117 例额外耗时低于 1 毫秒。没有观察到以秒计的额外耗时。</p>
+<p>前九行把 73 组参数按输入类型汇总，下一行列出另外 16 组。颜色对应加速比的对数。末行是全部 89 组等权计算的结果。</p>
+<h2 id="losses">默认 Prism 较慢的输入</h2>
+<p>默认 Prism 在 <a href="data/losses.csv">220 个输入</a>上耗时较长，占样本的 0.123%。其中 127 例来自重因子组，65 例为稀疏多项式，26 例的次数不超过 16，另有两例是 1,024 次乘积。额外用时的中位数为 183.0 微秒，5 例达到 1 ms。只有一例同时达到 FLINT 用时的两倍且多用至少 1 ms。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="结果表格">
 <table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
 <thead>
-  <tr><th scope="col" align="left">观察角度</th><th scope="col" align="right"><i>d</i></th><th scope="col" align="right">FLINT</th><th scope="col" align="right">Prism</th><th scope="col" align="right">额外耗时</th><th scope="col" align="right">Prism / FLINT</th></tr>
+  <tr><th scope="col" align="left">情形</th><th scope="col" align="right">输入种子</th><th scope="col" align="right">d</th><th scope="col" align="right">单位</th><th scope="col" align="right">FLINT</th><th scope="col" align="right">Prism</th><th scope="col" align="right">差值</th><th scope="col" align="right">Prism / FLINT</th></tr>
 </thead>
 <tbody>
-  <tr><td align="left">绝对差最大</td><td align="right">1,024</td><td align="right">91.90 ms</td><td align="right">100.66 ms</td><td align="right">8.76 ms</td><td align="right">1.095×</td></tr>
-  <tr><td align="left">相对差最大</td><td align="right">4</td><td align="right">4.28 µs</td><td align="right">12.30 µs</td><td align="right">8.02 µs</td><td align="right">2.874×</td></tr>
-  <tr><td align="left">同时达到两倍和多用 1 ms</td><td align="right">96</td><td align="right">0.724 ms</td><td align="right">1.826 ms</td><td align="right">1.101 ms</td><td align="right">2.520×</td></tr>
+  <tr><td align="left">最大绝对差</td><td align="right">450700837</td><td align="right">1,024</td><td align="right">ms</td><td align="right">91.741</td><td align="right">98.270</td><td align="right">6.530</td><td align="right">1.07×</td></tr>
+  <tr><td align="left">最大相对比值</td><td align="right">456401261</td><td align="right">4</td><td align="right">µs</td><td align="right">3.750</td><td align="right">97.569</td><td align="right">93.819</td><td align="right">26.02×</td></tr>
+  <tr><td align="left">同时达到两个阈值</td><td align="right">455800294</td><td align="right">96</td><td align="right">ms</td><td align="right">1.192</td><td align="right">2.594</td><td align="right">1.402</td><td align="right">2.18×</td></tr>
 </tbody>
 </table>
 </div>
 
-<figure><a href="figures/losses-zh.png"><img loading="lazy" src="figures/losses-zh.png" alt="默认 Prism 较慢的 120 例的额外耗时和耗时比" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+<p>最大绝对差为 6.53 ms。相对比值最大的一例是四次多项式，Prism 的墙钟时间为 97.57 微秒，线程 CPU 时间仅为 3.27 微秒。统计时完整保留了这条记录。同时达到两个阈值的输入是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mn>96</mn></msup><mo>−</mo><mn>1026578531</mn></mrow><annotation encoding="application/x-tex">X^{96}-1026578531</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">96</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1026578531</span></span></span></span>。</p>
+<figure><a href="figures/losses-zh.png"><img loading="lazy" src="figures/losses-zh.png" alt="默认 Prism 较慢的 220 例的绝对与相对差值" width="1000" style="max-width: 100%; height: auto;"></a></figure>
 
-<p>图中横轴是 Prism 多用的时间，纵轴取 Prism 用时除以 FLINT 用时。只有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mn>96</mn></msup><mo>−</mo><mn>1026578531</mn></mrow><annotation encoding="application/x-tex">X^{96}-1026578531</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">96</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1026578531</span></span></span></span> 落在右上角的阴影区。最大绝对差出现在 1,024 次的乘积上，线程 CPU 用时同样相差约 8.75 ms。单次计时无法将执行路径和系统波动的影响分开。所有逐例差值见<a href="data/losses.csv">纳秒计时表</a>。</p>
+<p>每个点代表一个默认 Prism 耗时较长的输入。两个坐标轴均为对数刻度。阴影区表示额外用时至少为 1 ms，且差值至少占 FLINT 用时的 100%。</p>
 <h2 id="options">两套配置与专门判据</h2>
-<p>我们在查看数据后做了一次敏感性分析。剔除根式和及其乘积的 7 组，以及在三个小素数下均预设为互异不可约二次因子乘积的 11 组。后者使用 <code>split</code>、<code>splitpair</code>、<code>splitmix</code>、<code>slope</code> 四种生成器，其中 <code>slope</code> 是一组系数位长递减的 48 次多项式。剩余 71 组共 143,136 个输入。三项加速比仍在每组内单独计算，随后取组间中位数。详见<a href="data/aggregate.csv">汇总</a>和<a href="data/installed.csv">逐组记录</a>。</p>
+<p>查看数据后，我们另取 71 组作敏感性分析。其中排除了 7 组根式和及其乘积，以及 11 组在三个小素数下指定模分解的输入。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="结果表格">
 <table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
 <thead>
-  <tr><th scope="col" align="left">71 组设置</th><th scope="col" align="right">三项均快</th><th scope="col" align="right">中位加速比</th><th scope="col" align="right">最慢 5%</th><th scope="col" align="right">最慢 1%</th></tr>
+  <tr><th scope="col" align="left">Prism 配置</th><th scope="col" align="right">三项均快</th><th scope="col" align="right">中位时间</th><th scope="col" align="right">最慢 5%</th><th scope="col" align="right">最慢 1%</th></tr>
 </thead>
 <tbody>
-  <tr><td align="left">默认设置</td><td align="right">71/71</td><td align="right">10.73×</td><td align="right">9.24×</td><td align="right">8.96×</td></tr>
-  <tr><td align="left">保留三素数前处理</td><td align="right">70/71</td><td align="right">3.72×</td><td align="right">3.24×</td><td align="right">3.14×</td></tr>
+  <tr><td align="left">默认</td><td align="right">71/71</td><td align="right">11.45×</td><td align="right">9.49×</td><td align="right">9.87×</td></tr>
+  <tr><td align="left">三素数</td><td align="right">71/71</td><td align="right">3.83×</td><td align="right">3.40×</td><td align="right">3.29×</td></tr>
 </tbody>
 </table>
 </div>
 
-<p>保留三素数前处理时，稠密四次多项式的中位时间与 FLINT 相同，均为 4.07 微秒。默认设置在 14 组中完全没有记录到投影试验。试验计数包括迹、幂和及稠密投影，不含小因子初筛时的迹检验。它不能单独统计采用随机权重的比例。</p>
-<p>以平移后的 256 次 Swinnerton–Dyer 多项式为例，默认配置用根式和判据。Prism 调用 FLINT 分解一个八次辅助多项式，再检验平方类的独立性，并用共轭根重建多项式。中位时间 0.738 ms 包括这次辅助分解。保留三素数前处理时，2,016 次调用均记录了一次试验和两次格约化，中位时间为 28.91 ms，同轮 FLINT 为 792.43 ms。后一个设置的三项加速比为 27.41、30.92 和 31.71 倍。这个比较说明保留三素数前处理时仍有收益，无法将完整收益归给某一步。</p>
-<h2 id="longest">FLINT 耗时最长的输入</h2>
-<p>在 89 组安装库试验中，按 FLINT 中位时间从高到低取前七组。每种方法的时间单位都是毫秒。<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> 取组内中位数。三素数列是 Prism 保留 FLINT 三素数前处理时的中位时间。末列用 FLINT 最慢 1% 的平均时间除以默认 Prism 最慢 1% 的平均时间。</p>
+<p>在 2,048 次稠密多项式上，默认配置和三素数配置的中位加速比分别为 31.20 倍和 1.80 倍。对总次数 1,024 的 32 个多项式之积，分别为 21.68 倍和 7.08 倍。后一组中，最慢 1% 的平均时间为 FLINT 890.78 ms，默认 Prism 35.68 ms。该组两套 Prism 配置的 4,032 次调用都记录到了投影试验，均未记录到格约化。</p>
+<p>默认 Prism 有 14 组未记录投影试验。试验计数包括迹、幂和与稠密投影，略去小因子初筛时的迹检验。在 128 个二次因子的乘积上，两套配置均未记录投影试验。在 256 次平移根式和上，默认配置 0.754 ms 的中位时间包含调用 FLINT 分解八次辅助多项式的过程。三素数配置的每次调用都记录到一次投影试验和两次格约化，中位时间为 29.21 ms。这些数据无法单独衡量投影带来的提速。</p>
+<h2 id="longest">FLINT 中位时间最长的七组输入</h2>
+<p>下表按 FLINT 中位时间选出最长的七组。用时为组内中位数，单位为毫秒。<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 为次数，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> 为系数位长的组内中位数。末列采用默认 Prism。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="结果表格">
 <table align="center" style="margin-inline: auto; margin-left: auto; margin-right: auto;">
 <thead>
-  <tr><th scope="col" align="left">输入</th><th scope="col" align="right"><i>d</i></th><th scope="col" align="right"><i>H</i></th><th scope="col" align="right">FLINT</th><th scope="col" align="right">三素数</th><th scope="col" align="right">默认</th><th scope="col" align="right">中位加速比</th><th scope="col" align="right">最慢 1% 加速比</th></tr>
+  <tr><th scope="col" align="left">输入</th><th scope="col" align="right">d</th><th scope="col" align="right">H</th><th scope="col" align="right">FLINT</th><th scope="col" align="right">默认 Prism</th><th scope="col" align="right">三素数</th><th scope="col" align="right">FLINT / 默认 Prism</th></tr>
 </thead>
 <tbody>
-  <tr><td align="left">平移根式和</td><td align="right">256</td><td align="right">1,130</td><td align="right">792.43</td><td align="right">28.91</td><td align="right">0.738</td><td align="right">1,074.4×</td><td align="right">1,167.5×</td></tr>
-  <tr><td align="left">两个根式和多项式的积</td><td align="right">256</td><td align="right">1,114</td><td align="right">671.22</td><td align="right">12.75</td><td align="right">10.55</td><td align="right">63.64×</td><td align="right">37.24×</td></tr>
-  <tr><td align="left">32 个多项式的积</td><td align="right">1,024</td><td align="right">560</td><td align="right">529.08</td><td align="right">79.71</td><td align="right">33.79</td><td align="right">15.66×</td><td align="right">10.26×</td></tr>
-  <tr><td align="left">128 个二次因子的积</td><td align="right">256</td><td align="right">1,993</td><td align="right">462.85</td><td align="right">22.70</td><td align="right">5.072</td><td align="right">91.26×</td><td align="right">161.30×</td></tr>
-  <tr><td align="left">稠密首一</td><td align="right">2,048</td><td align="right">33</td><td align="right">365.41</td><td align="right">204.15</td><td align="right">11.87</td><td align="right">30.78×</td><td align="right">17.55×</td></tr>
-  <tr><td align="left">指定模分解</td><td align="right">192</td><td align="right">45</td><td align="right">295.97</td><td align="right">90.23</td><td align="right">1.953</td><td align="right">151.56×</td><td align="right">95.18×</td></tr>
-  <tr><td align="left">32 个多项式的积</td><td align="right">512</td><td align="right">544</td><td align="right">223.72</td><td align="right">24.90</td><td align="right">10.80</td><td align="right">20.72×</td><td align="right">36.85×</td></tr>
+  <tr><td align="left">平移根式和</td><td align="right">256</td><td align="right">1,130</td><td align="right">798.66</td><td align="right">0.754</td><td align="right">29.21</td><td align="right">1,059.45×</td></tr>
+  <tr><td align="left">两个根式和多项式的积</td><td align="right">256</td><td align="right">1,114</td><td align="right">707.10</td><td align="right">10.70</td><td align="right">12.96</td><td align="right">66.08×</td></tr>
+  <tr><td align="left">32 个多项式的积</td><td align="right">1,024</td><td align="right">560</td><td align="right">527.66</td><td align="right">24.33</td><td align="right">74.54</td><td align="right">21.68×</td></tr>
+  <tr><td align="left">128 个二次因子的积</td><td align="right">256</td><td align="right">1,993</td><td align="right">470.11</td><td align="right">4.94</td><td align="right">22.78</td><td align="right">95.14×</td></tr>
+  <tr><td align="left">稠密首一</td><td align="right">2,048</td><td align="right">33</td><td align="right">366.93</td><td align="right">11.76</td><td align="right">204.18</td><td align="right">31.20×</td></tr>
+  <tr><td align="left">指定模分解</td><td align="right">192</td><td align="right">45</td><td align="right">300.54</td><td align="right">2.01</td><td align="right">91.28</td><td align="right">149.52×</td></tr>
+  <tr><td align="left">两个艾森斯坦因子的积</td><td align="right">1,024</td><td align="right">70</td><td align="right">225.64</td><td align="right">8.55</td><td align="right">48.43</td><td align="right">26.39×</td></tr>
 </tbody>
 </table>
 </div>
 
-<figure><a href="figures/timing-zh.png"><img loading="lazy" src="figures/timing-zh.png" alt="FLINT 中位用时最高的七组与两种 Prism 设置" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+<figure><a href="figures/timing-zh.png"><img loading="lazy" src="figures/timing-zh.png" alt="FLINT 中位时间最长的七组输入" width="1000" style="max-width: 100%; height: auto;"></a></figure>
 
-<p>三类输入说明了默认设置与三素数对照之间的差别。</p>
-<ul>
-<li>在两个根式和多项式构成的总次数为 256 的乘积上，初始模因子数的中位数为 128，整数因子数的中位数为 2。保留三素数前处理时，中位加速比仍有 52.65 倍。这个对照的最慢 1% 平均时间为 21.55 ms，优于默认设置的 33.96 ms。</li>
-<li>在 128 个二次因子的乘积上，两种配置每次都记录了一次提升、零次试验和零次格约化。FLINT 最慢 1% 的平均时间约为 1.06 秒，默认设置为 6.58 ms。两种配置在这一组都没有用到稠密随机投影。</li>
-<li>在 2,048 次稠密首一输入上，换成三素数配置后中位加速比降到 1.79 倍。192 次指定模分解组相应降到 3.28 倍。后者在三素数对照中全部用了格约化，默认设置中没有一次用到格约化。</li>
-</ul>
-<figure><a href="figures/tails-zh.png"><img loading="lazy" src="figures/tails-zh.png" alt="各类输入中 FLINT 最慢 1% 均值最高的一组" width="1000" style="max-width: 100%; height: auto;"></a></figure>
+<p>下图对第一幅图中的十类输入各取一组，选择依据是该类中 FLINT 最慢 1% 的平均时间最长。圆点与菱形分别表示中位时间和最慢 1% 平均时间的加速比。线段给出各项 95% 重抽样区间，未校正选组带来的影响。</p>
+<figure><a href="figures/tails-zh.png"><img loading="lazy" src="figures/tails-zh.png" alt="每类各取一组的中位时间与最慢 1% 平均时间加速比" width="1000" style="max-width: 100%; height: auto;"></a></figure>
 
-<p>这张图从每一类中按 FLINT 最慢 1% 的平均时间选取一组。每种方法在每组内各取 21 个最慢输入。横线为逐项 95% 配对重抽区间，未针对选组和多次比较校正。详见<a href="figures/selection.csv">选组规则与记录</a>。</p>
-<h2 id="fixed">安装版在固定输入上的复测</h2>
-<p>我们另用 <a href="https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz_poly_factor/profile/p-factor_hard.c" target="_blank" rel="noopener">FLINT 3.6.0 基准程序</a>中的 22 个固定多项式检查安装接口。这些输入参与过调校，单独列出，不计入新样本的胜率。每次在新进程中运行，两种方法均限定 3 GiB 地址空间。17 题每法各测 9 次，每次限时 60 秒。另 4 题各测 5 次，每次限时 120 秒。</p>
-<p>在双方都完成的 21 题上，Prism 的中位时间均较短。其余一题 S10 每法只测一次。Prism 用时 5.65 ms，FLINT 达到 600 秒上限，该题不报告精确加速比。去掉 S8、S9、S10 后，其余 19 题的中位加速比为 4.25 倍。详见<a href="data/fixed.csv">安装版逐题数据</a>、<a href="data/fixed-calls.csv">原始调用</a>和<a href="data/fixed-check.txt">核验记录</a>。</p>
-<p><a href="../Codes/releases/Prism-data.zip">数据包</a>包含这 22 个固定输入、记录的因子和乘回核验程序，也包含主实验的输入生成器源码及逐次计时。主实验的生成输入在计时时段之外完成精确乘回，未保存完整因子表。</p>
 <h2 id="scope">统计方法与适用范围</h2>
-<p><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 为多项式的次数，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>1</mn><mo>+</mo><mo stretchy="false">⌈</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>2</mn></msub><mo stretchy="false">∥</mo><mi>F</mi><msub><mo stretchy="false">∥</mo><mi mathvariant="normal">∞</mi></msub><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">H=1+\lceil\log_2\lVert F\rVert_\infty\rceil</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⌈</span><span class="mop"><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.207em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mopen">∥</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mclose"><span class="mclose">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">∞</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">⌉</span></span></span></span>，其中 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∥</mo><mi>F</mi><msub><mo stretchy="false">∥</mo><mi mathvariant="normal">∞</mi></msub></mrow><annotation encoding="application/x-tex">\lVert F\rVert_\infty</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">∥</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mclose"><span class="mclose">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">∞</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 为系数绝对值的最大值。本文表格依次列出 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span> 和组内 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span></span></span></span> 的中位数。</p>
-<p>在 AMD Ryzen 9 9950X3D 上使用 GCC 16.2.1 编译，开启 <code>-O3 -march=native</code>。三种方法共用 FLINT 3.6.0 静态库、GMP 6.3.0 和 MPFR 4.2.2，原版直接调用 <code>fmpz_poly_factor</code>。每次只用一个线程，配对方法在同一物理核上轮换。每个成功输出都对照带符号内容、因子和重数并精确乘回。每组按输入来源有放回地配对重抽 2,000 次，保留同一输入上三种方法的计时，每次重算全部统计量。来源标识在组内各不相同。逐组数据表给出逐项 95% 百分位区间。取三个加速比各自的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.05</mn><mi mathvariant="normal">/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">0.05/3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0.05/3</span></span></span></span> 分位数，再取三者中的最小值，作为组内三项的联合下限估计。每组的区间只针对该组，未对跨组比较进行校正，也未单独建模同一物理核上连续调用的相关性。</p>
-<p>Prism 是以 Algorithm 1 为基础的工程实现，部分输入可由预处理、次数判据或提前重建直接解决。Algorithm 2 的不等精度双投影和原型中的完整精度 Storjohann 约化未参与计时。主实验沿用开发时的生成规则，另外抽取种子。结果只描述给定合成分布在这台机器上的表现，不能推出对任意整系数多项式都更快。</p>
+<p>这 89 组参数和输入种子也用于开发测试。次数从 4 到 2,048。系数位长 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>=</mo><mn>1</mn><mo>+</mo><mo stretchy="false">⌈</mo><msub><mrow><mi>log</mi><mo>⁡</mo></mrow><mn>2</mn></msub><mo stretchy="false">∥</mo><mi>F</mi><msub><mo stretchy="false">∥</mo><mi mathvariant="normal">∞</mi></msub><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">H=1+\lceil\log_2\lVert F\rVert_\infty\rceil</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⌈</span><span class="mop"><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.207em;"><span style="top:-2.4559em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2441em;"><span></span></span></span></span></span></span><span class="mopen">∥</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mclose"><span class="mclose">∥</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">∞</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">⌉</span></span></span></span> 的组内中位数从 1 到 16,384，其中范数是系数绝对值的最大值。实验不预筛输入，不设超时。</p>
+<p>硬件为 AMD Ryzen 9 9950X3D，编译器为 GCC 16.2.1，选项为 <code>-O3 -march=native</code>。三种方法共用静态 FLINT 3.6.0、GMP 6.3.0 和 MPFR 4.2.2。16 个物理核心可同时处理不同输入。每组在每核另取输入预热，同一输入上的三次调用在同一物理核心依次执行。<a href="data/order.csv">六种顺序</a>在每组每核各出现 21 次。计时包含输出初始化及分解。三次计时结束后核对带符号内容、本原因子、重数和精确乘积，538,272 次调用全部通过。</p>
+<p>每组有放回地重抽 2,000 份样本。每次抽样都把同一输入的三个用时放在一起，并重新选择两档尾部。对三项比值分别取 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.05</mn><mi mathvariant="normal">/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">0.05/3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0.05/3</span></span></span></span> 分位数作为单侧下限估计。三项下限均超过 1 的，默认配置有 88 组，三素数配置有 87 组。四次稠密多项式组中，默认配置最慢 1% 的加速比为 1.38，下限估计为 0.69。校正仅限于组内三项统计量，未覆盖跨组比较，也未刻画同一核心上相邻调用之间的相关性。</p>
+<p>实验只描述这台机器上给定程序和合成输入的表现。算法 2 和附录 C 的递归约化均未参与计时。两档样本尾部均值都不能给出最坏情形保证。逐次计时和统计脚本见<a href="../Codes/Benchmarks/REPRODUCING.md#%E4%B8%AD%E6%96%87">复核说明</a>。</p>
 </main>
 <footer><a href="../index-zh.html">← 项目主页</a><a href="data/installed.csv" download>时间统计表 · CSV ↓</a><a href="../Codes/Benchmarks/REPRODUCING.md#中文">复核方法</a><a href="../Codes/releases/Prism-report.zip" download>下载报告 ↓</a><a href="REPORT.md#中文">Markdown</a><a href="#top">返回顶部 ↑</a></footer>
 </body>

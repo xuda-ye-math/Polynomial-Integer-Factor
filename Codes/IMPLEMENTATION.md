@@ -4,7 +4,7 @@
 
 ## English
 
-The [C++20 library](Prism/README.md#english) uses the `cpp-center` implementation and FLINT 3.6.0 arithmetic. The timing client passes the input polynomial and options to the library. The input family, generator parameters and any expected answers stay outside the library. See the [experimental report](../Report/REPORT.md#english).
+The [C++20 library](Prism/README.md#english) uses FLINT 3.6.0 arithmetic. The timing client passes the input polynomial and options to the library. The input family, generator parameters and any expected answers stay outside the library. See the [experimental report](../Report/REPORT.md#english).
 
 ### One call
 
@@ -21,6 +21,12 @@ Prism calls FLINT’s `fmpz_poly_factor` directly for inputs of degree at most t
 | Verification | Are different true blocks separated? Do the restored factors multiply back exactly? | [Grouping](Prism/core/large/kernel.cpp), [projection](Prism/core/src/projection.cpp), [rows](Prism/core/src/rows.cpp) |
 
 An irreducible reduction of unchanged degree can end a call early. With many local factors, Prism may try another prime or intersect the possible factor degrees from several reductions. A lift computed during an unsuccessful small-factor search can sometimes supply the first column. Reuse requires the same component, prime and leaf numbering.
+
+### Large inputs with many local factors
+
+For a monic input of degree 512 through 4,096, the [prime search](Prism/core/large/multi.hpp) can rank candidates by the cost of computing $X^p$ modulo the input. A candidate must preserve the degree, give a nonzero constant term and yield a squarefree reduction. The single-threaded default takes the first admissible candidate in this search. [Distinct-degree factorization](Prism/core/large/shrink.hpp) reduces the working modulus as it removes factors.
+
+For a monic component of degree at least 384 with at least 48 local factors and no multiplicity list, the [word-size lift](Prism/core/large/shrink.hpp) balances groups by degree. It lifts their products, then refines each group at the same precision and restores the original indices. After exact division, [the quotient step](Prism/core/large/peel.hpp) can try another prime to reduce the number of remaining factors. Lifts are reused only at the same prime. A [product tree](Prism/core/src/projection.cpp) can speed up the final exact check.
 
 ### Relation to the paper
 
@@ -40,7 +46,7 @@ The [benchmark directory](Benchmarks/REPRODUCING.md) contains the timing client,
 
 **Prism 如何分解一元整系数多项式**
 
-本文介绍[安装版](Prism/README.md#中文)。它从 `cpp-center` 生成，采用 FLINT 3.6.0 的整数、多项式、模运算与部分分解例程，公开接口是 C++20。程序根据输入和随机种子选取计算步骤，不接收测试组名、生成器参数或预期分解。命令行与计时程序都在库外。完整实验见[报告](../Report/REPORT.md#中文)。
+[Prism](Prism/README.md#中文) 采用 FLINT 3.6.0 的整数、多项式、模运算与部分分解例程，公开接口是 C++20。程序根据输入和随机种子选取计算步骤，不接收测试组名、生成器参数或预期分解。命令行与计时程序都在库外。完整实验见[报告](../Report/REPORT.md#中文)。
 
 ### 一次调用
 
@@ -48,7 +54,7 @@ The [benchmark directory](Benchmarks/REPRODUCING.md) contains the timing client,
 
 [prism::factor](Prism/include/prism.hpp) 接受 FLINT 多项式，用 [factor_large](Prism/core/large/api.cpp) 建立本次调用的策略、随机种子、精度与时间限制。调用者可以用 `prism::Factors` 管理输出的寿命，也可以传入已初始化的 FLINT 分解容器。只有 `Status::Ok` 表示成功。零多项式有单独状态。达到位长或时间限制会清空结果。计时限制只在步骤之间检查。
 
-| 阶段 | 决定计算量的因素 | 安装版入口 |
+| 阶段 | 决定计算量的因素 | 对应代码 |
 |---|---|---|
 | 结构与内容 | 能否先降次，能否提前证明不可约，是否需要处理重数 | [quick 与 sp_hook](Prism/core/generated/largeinterface.cpp) · [平移后降次](Prism/core/large/center.hpp) · [根式和判据](Prism/core/large/structure.cpp) |
 | 模分解与选素数 | 模像是否保持次数且无平方，局部因子个数及其次数分布 | [模分解](Prism/core/large/finite.cpp) · [次数约束](Prism/core/large/degree.hpp) · [choose](Prism/core/large/kernel.cpp) |
@@ -57,6 +63,12 @@ The [benchmark directory](Benchmarks/REPRODUCING.md) contains the timing client,
 | 精确核验 | 分组是否保证区分不同真因子，重建能否精确通过 | [verify 和 classes](Prism/core/large/kernel.cpp) · [单投影](Prism/core/src/projection.cpp) |
 
 这些阶段可以提前结束或递归调用。一般输入先处理内容、低次和重数。模像已不可约时可以直接返回。若局部因子很多，程序可补选素数，或把几个不同模像允许的因子次数取交集。若试探小因子时已有适合的提升，首列可以复用它。换素数、变换分量或更改叶子编号后必须重新检查。
+
+### 高次输入与大量局部因子
+
+对 512 至 4,096 次首一多项式，[选素数程序](Prism/core/large/multi.hpp)可按计算 $X^p$ 模输入多项式的代价排列候选素数。模像须保持次数、常数项非零且无重因子。默认单线程配置取此轮搜索中首个合格的素数。[按次数分解](Prism/core/large/shrink.hpp)时，每次移去已分出的因子，后续模运算只处理剩余部分。
+
+当首一分量的次数至少为 384、局部因子至少有 48 个且不带重数表时，[单字提升](Prism/core/large/shrink.hpp)按次数均衡分组，先提升各组乘积，再在相同精度下分别细分，恢复原来的局部因子编号。精确除法后，[处理商多项式](Prism/core/large/peel.hpp)时可以换素数来减少剩余局部因子数。只有素数不变时才能复用提升。最终的精确乘积可用[乘积树](Prism/core/src/projection.cpp)计算。
 
 ### 哪一步来自论文
 

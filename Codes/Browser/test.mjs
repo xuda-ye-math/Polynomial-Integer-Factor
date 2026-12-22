@@ -174,7 +174,7 @@ for (const seed of [0, 1, 2, 3, 42, 1234, 4294967295]) {
 }
 assert.ok(splits.size > 1);
 checkEisenstein(128, 128, 1234);
-// This expanded product is larger than the old 256 KiB input buffer.
+// The expanded product exercises inputs above 256 KiB.
 const largeDraw = sample(eisen, 1200, 42, 100).coefficients;
 assert.ok(largeDraw.join('\n').length > 256 * 1024);
 assert.deepEqual(parse(encode(largeDraw, 'sparse'), 'sparse'), largeDraw);

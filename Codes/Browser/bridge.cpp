@@ -146,6 +146,8 @@ int prism_sample(unsigned id, unsigned degree, uint32_t seed, unsigned factor_co
 
 int prism_run(unsigned size, uint32_t seed) {
     try {
+        // The calculator runs one factorization at a time in a single Web Worker.
+        if (flint_get_num_threads() != 1) return error("engine");
         sp::Poly f;
         if (!read_input(f, size)) return error("invalid");
         if (f.degree() < 0) return error("zero");

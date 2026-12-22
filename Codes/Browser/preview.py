@@ -10,6 +10,11 @@ PREFIX = "/Polynomial-Integer-Factor/"
 FILES = set(subprocess.check_output(
     ["git", "ls-files", "-z"], cwd=ROOT
 ).decode().split("\0"))
+# Include new public source links, tables and tools before staging.
+FILES.update("Codes/Prism/core/large/" + name for name in (
+    "edf.hpp", "multi.hpp", "shrink.hpp", "stream.hpp"
+))
+FILES.update(("Report/data/means.csv", "Codes/Benchmarks/replay.py", "Codes/Benchmarks/summarize.py"))
 # Also support previewing an uncommitted browser build.
 FILES.update("Factor/" + name for name in (
     "index.html", "credits.html", "app.js", "polynomial.js", "worker.js",

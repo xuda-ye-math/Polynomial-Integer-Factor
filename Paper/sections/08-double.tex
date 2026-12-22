@@ -288,14 +288,14 @@ Both algorithms allow either product in \eqref{eq:matrix-cost}.
 Changing the product changes only $r\mathcal M(r)$ in the extraction
 cost. Using the fast product in Algorithm~\ref{alg:single} gives
 \begin{equation*}
-  \widetilde O\bigl(\mathbb E_p[r^{13/4}\Psi(r)]+d^2(d+H)\bigr).
+  \widetilde O\bigl(\mathbb E_p\bigl[r^{13/4}\Psi(r)\bigr]+d^2(d+H)\bigr).
 \end{equation*}
 In particular, with fast products both algorithms have degree term
 $d^{13/4+o(1)}$, hence $O_\epsilon(d^{13/4+\epsilon})$ for every
 fixed $\epsilon>0$. With ordinary multiplication in
 \eqref{eq:extract-cost}, Algorithm~\ref{alg:double} gives
 \begin{equation*}
-  \widetilde O\bigl(\mathbb E_p[r^4+d\Phi(d)(d+r^2+H)]\bigr)
+  \widetilde O\bigl(\mathbb E_p\bigl[r^4+d\Phi(d)(d+r^2+H)\bigr]\bigr)
   \subseteq\widetilde O\bigl(d^4+d\Phi(d)H\bigr).
 \end{equation*}
 The inclusion uses $r\Le d$ as in Corollary~\ref{cor:degree-height}.

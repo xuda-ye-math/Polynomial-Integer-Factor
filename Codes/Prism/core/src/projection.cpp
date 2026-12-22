@@ -224,6 +224,7 @@ bool certify(fmpz_poly_factor_t out,const Local& L,const fmpz_poly_factor_t lift
     Z sum,temp;
     slong remaining=3*L.n()+height.bits()+std::bit_width(ulong(L.n()));
     Poly product,buf;
+    const bool tree=!plain && count>=8 && L.n()>=256 && large::multi::enabled("PRISM_TREE",true);
     fmpz_poly_one(product);
     for(size_t step=0;step<count;++step){
         size_t j=step;
@@ -231,6 +232,7 @@ bool certify(fmpz_poly_factor_t out,const Local& L,const fmpz_poly_factor_t lift
         const Ids& g=groups[j];
         Poly& x=result[j];
         if(slong(j)==skip){
+            if(tree)large::multi::balanced_product(product,result,skip);
             if(!fmpz_poly_divides(x,L.f,product))return false;
         }else{
             if(aggregated)fmpz_poly_set(x,lifted->p+j);
@@ -252,8 +254,11 @@ bool certify(fmpz_poly_factor_t out,const Local& L,const fmpz_poly_factor_t lift
             Z bound;bound.pow2(4*(run.d+run.H));
             if(fmpz_cmp(temp,bound)>0)return false;
         }
-        fmpz_poly_mul(buf,product,x);fmpz_poly_swap(buf,product);
+        if(!tree || slong(j)==skip) {
+            fmpz_poly_mul(buf,product,x);fmpz_poly_swap(buf,product);
+        }
     }
+    if(tree && skip<0)large::multi::balanced_product(product,result,skip);
     if(!fmpz_poly_equal(product,L.f))return false;
     for(size_t j=0;j<count;++j)
         fmpz_poly_factor_insert(out,result[j],L.power(groups[j].front()));
@@ -395,7 +400,7 @@ static void project_component(fmpz_poly_factor_t out,const Local& L,Run& run,int
             run.charge(stats.project_ns,t);t=run.tick();
             Groups groups;
             if(binary)groups=binary_groups(v,s,kind==4,radius,cfg.balance);
-            else groups=gram_groups(v,s,run,fixed,kind==4);
+            else { if(std::getenv("PRISM_TRACE_REDUCE"))fprintf(stderr,"projection seed=%lu degree=%ld leaves=%ld bits=%ld\n",(ulong)run.conf.seed,(slong)n,(slong)r,(slong)s); groups=gram_groups(v,s,run,fixed,kind==4); }
             if(binary)++stats.subset_filter;
             run.charge(stats.reduce_ns,t);t=run.tick();
             slong skip=kind==4&&groups.size()>1?missing(groups,v,s,radius):-1;

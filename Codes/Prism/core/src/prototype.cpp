@@ -4,8 +4,8 @@
 #include <memory>
 #include <numeric>
 
-// Independent paths corresponding to the Julia adaptive/full-precision
-// prototype. They never supply results to a timed engineering branch.
+// The adaptive and full-precision prototypes run independently.
+// The timed Prism configurations never use their results.
 namespace sp {
 namespace {
 struct Ring {
@@ -134,7 +134,7 @@ ulong paper_squarefree(Poly& f,const Poly& F0,Run& run){
 
 // Store each distinct-degree product with the common degree in the
 // exponent field. For the adaptive path, use FLINT above degree 95
-// after the first two Frobenius gcds, as in the Julia implementation.
+// after the first two Frobenius gcds.
 bool degree_products(ModFac& groups,const Poly& f,ulong p,bool adaptive){
     ModPoly a(p),x(p),w(p),v(p),g(p);
     fmpz_poly_get_nmod_poly(a,f);

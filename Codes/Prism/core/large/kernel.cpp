@@ -307,6 +307,7 @@ Groups lattice(const Columns& cols,slong s,bool exceptional,
     auto t=run.tick();
     fmpz_lll_t ctx;
     fmpz_lll_context_init(ctx,run.conf.delta,0.51,Z_BASIS,APPROX);
+    if(std::getenv("PRISM_TRACE_REDUCE"))fprintf(stderr,"LLL batch seed=%lu leaves=%ld bits=%ld\n",(ulong)run.conf.seed,(slong)r,(slong)s);
     ++run.st.lll;
     fmpz_mat_struct* trans=change?&change->a:nullptr;
     int res=run.conf.removal==2?fmpz_lll_d_with_removal_knapsack(B,trans,bound,ctx):

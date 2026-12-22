@@ -26,14 +26,20 @@ finish before any projection.
     irreducibility of a primitive component. When a reduction
     has many factors, Prism may change the prime or intersect
     the sets of possible factor degrees from several reductions
-    \citep[Section~3.3]{ASZ}.
+    \citep[Section~3.3]{ASZ}. For large monic inputs Prism
+    can order candidate primes by the cost of computing $X^p$
+    modulo the input over $\mathbb F_p$. As it removes factors
+    of a given degree, it continues with the reduced modulus.
 
   \item \emph{Lifting.}
     Prism tries to recover small factors at low precision, as in
     the early detection method of \citet{Wang1983}.
-    If the search fails, the next projection can reuse the
-    lift when the component, prime and indexing of the local
-    factors are unchanged.
+    When the modulus fits in one word and there are many local
+    factors, Prism can group them by total degree. It first lifts
+    the group products, then refines each group at the same
+    precision. After an exact division, it can try a different
+    prime for the quotient to reduce the number of local factors.
+    Reusing a lift requires the same component, prime and indexing.
 
   \item \emph{Recombination.}
     Prism can test constraints from traces, power sums or
@@ -53,8 +59,9 @@ finish before any projection.
     In particular, it suffices to cover blocks containing at
     most half the local factors. Prism checks each reconstructed
     factor against its prescribed local factors modulo $p$ and
-    checks that the product equals the input component. A test that proves only
-    divisibility leaves the factors to be split further.
+    checks the product against the input component, using a product
+    tree for large collections. A divisibility test alone leaves
+    the factors to be split further.
 \end{enumerate}
 
 A failed trial may lead to a new projection or higher lifting
@@ -89,11 +96,9 @@ They include dense and sparse inputs, products with prescribed factors,
 polynomials with repeated factors, shifted Swinnerton-Dyer polynomials
 and inputs constructed to split into distinct irreducible quadratics
 modulo each of three small primes.
-For each setting we generated 2,016 inputs with fresh seeds.
-The degrees range from 4 to 2,048. The within-setting medians of $H$
-range from 1 to 16,384. We had used the same parameter settings
-during development. The new seeds therefore sample familiar input
-distributions.
+For each setting we generated 2,016 inputs. The degrees range
+from 4 to 2,048. The within-setting medians of $H$ range from
+1 to 16,384. We also used these settings and seeds during development.
 
 On each input we made one call to FLINT and two to Prism in
 sequence on the same physical core.
@@ -125,11 +130,11 @@ Each setting receives equal weight.
     \toprule
     Inputs & Prism configuration & Settings & Median & Slowest $5\%$ & Slowest $1\%$ \\
     \midrule
-    All & Default & 89 & 12.86 & 10.42 & 10.42 \\
-    All & Three primes & 89 & 3.80 & 3.88 & 4.15 \\
+    All & Default & 89 & 12.88 & 11.83 & 11.94 \\
+    All & Three primes & 89 & 3.87 & 3.91 & 4.17 \\
     \midrule
-    Restricted & Default & 71 & 10.73 & 9.24 & 8.96 \\
-    Restricted & Three primes & 71 & 3.72 & 3.24 & 3.14 \\
+    Restricted & Default & 71 & 11.45 & 9.49 & 9.87 \\
+    Restricted & Three primes & 71 & 3.83 & 3.40 & 3.29 \\
     \bottomrule
   \end{tabular}
   \caption{Medians of the ratios of FLINT time to Prism time across
@@ -140,15 +145,16 @@ Each setting receives equal weight.
   \label{tab:prism-ratios}
 \end{table}
 
-On this sample the median of the 89 ratios of median times was
-$12.86$ with the default configuration. The corresponding medians
-for the two tail means both rounded to $10.42$.
-For each of the 89 settings the three observed ratios exceeded one.
-With the three-prime option this held in 88 settings. On dense
-quartics Prism with this option and FLINT
-both had a median time of $4.07$ microseconds.
-Table~\ref{tab:prism-ratios} also gives a comparison chosen after
-inspection of the data. We excluded seven settings involving
+In all 89 settings each of the three ratios exceeded one for
+both configurations. For default Prism the median ratios were
+$12.88$, $11.83$ and $11.94$, respectively. Across the 179,424
+inputs the arithmetic mean times were $65.89$ ms for FLINT,
+$2.71$ ms for default Prism and $12.23$ ms for three-prime Prism.
+Long calls have a greater effect on these means than on the
+medians of the ratios.
+
+Table~\ref{tab:prism-ratios} also reports a restriction chosen
+after inspecting the data. We excluded seven settings involving
 radical sums or their products and eleven with prescribed
 quadratic factors modulo three small primes.
 
@@ -169,17 +175,19 @@ All 89 points in each panel of Figure~\ref{fig:prism-times} lie
 above the equal-time line. The median time of default Prism was at
 most half that of FLINT in 86 settings. For the mean of the slowest
 $1\%$ of calls this held in 85 settings. Among the 71 settings in
-the restricted set, the ratio reached ten in 40 settings for the
-median and in 33 for the mean of the slowest $1\%$.
+the restricted set, the ratio reached ten in 39 settings for the
+median and in 35 for the mean of the slowest $1\%$.
 
 We drew 2,000 paired bootstrap samples within each setting.
 Each draw sampled the 2,016 inputs with replacement, keeping the
 three times for an input together and recomputing both tails.
 For each ratio we took the empirical quantile at $0.05/3$.
 This gives a Bonferroni adjustment for the three statistics within
-a setting at a nominal one-sided level of $95\%$. For default
-Prism all three lower estimates exceeded one in each setting.
-We made no adjustment across settings or implementations.
+a setting at a nominal one-sided level of $95\%$. All three lower
+estimates exceeded one in 88 settings for default Prism and in
+87 for three-prime Prism. On dense quartics the slowest $1\%$
+ratio for default Prism was $1.38$ with a lower estimate of $0.69$.
+We made no adjustment across settings or configurations.
 The resampling does not model dependence between successive calls
 on one core.
 
@@ -193,15 +201,16 @@ on one core.
     \cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
     Input & $d$ & $H$ & FLINT & Prism & FLINT & Prism & FLINT & Prism \\
     \midrule
-    Dense & 44 & 4097 & 3.22 & \textbf{0.039} & 5.18 & \textbf{0.079} & 5.96 & \textbf{0.089} \\
-    16-fold product & 48 & 16381 & 20.64 & \textbf{4.06} & 24.09 & \textbf{4.79} & 28.71 & \textbf{5.10} \\
-    Modular condition & 96 & 36 & 14.00 & \textbf{0.525} & 18.82 & \textbf{0.820} & 22.93 & \textbf{1.48} \\
-    Repeated factors & 96 & 5133 & 4.45 & \textbf{4.08} & 4.72 & \textbf{4.22} & 4.81 & \textbf{4.33} \\
-    Two factors & 256 & 53 & 7.64 & \textbf{0.676} & 11.68 & \textbf{1.14} & 13.23 & \textbf{1.48} \\
-    Quadratic factors & 256 & 1993 & 462.85 & \textbf{5.07} & 743.37 & \textbf{5.60} & 1060.74 & \textbf{6.58} \\
-    Radical sum & 256 & 1130 & 792.43 & \textbf{0.738} & 961.29 & \textbf{0.851} & 1063.22 & \textbf{0.911} \\
-    16-fold product & 1024 & 289 & 216.29 & \textbf{21.11} & 252.59 & \textbf{44.03} & 269.70 & \textbf{75.55} \\
-    Dense & 2048 & 33 & 365.41 & \textbf{11.87} & 619.90 & \textbf{35.26} & 698.36 & \textbf{39.79} \\
+    Dense & 44 & 4097 & 3.28 & \textbf{0.040} & 5.62 & \textbf{0.082} & 6.76 & \textbf{0.094} \\
+    16-fold product & 48 & 16381 & 20.85 & \textbf{4.12} & 27.94 & \textbf{5.05} & 30.17 & \textbf{5.38} \\
+    Modular condition & 96 & 36 & 14.24 & \textbf{0.533} & 20.68 & \textbf{0.953} & 26.38 & \textbf{1.54} \\
+    Repeated factors & 96 & 5133 & 4.53 & \textbf{4.13} & 5.79 & \textbf{5.32} & 6.07 & \textbf{5.48} \\
+    Two factors & 256 & 53 & 7.90 & \textbf{0.690} & 13.64 & \textbf{1.22} & 15.47 & \textbf{1.57} \\
+    Quadratic factors & 256 & 1993 & 470.11 & \textbf{4.94} & 771.02 & \textbf{6.27} & 1098.74 & \textbf{7.49} \\
+    Radical sum & 256 & 1130 & 798.66 & \textbf{0.754} & 979.01 & \textbf{0.946} & 1091.82 & \textbf{1.10} \\
+    16-fold product & 1024 & 289 & 215.14 & \textbf{19.07} & 251.15 & \textbf{44.99} & 268.35 & \textbf{70.16} \\
+    32-fold product & 1024 & 560 & 527.66 & \textbf{24.33} & 738.57 & \textbf{31.62} & 890.78 & \textbf{35.68} \\
+    Dense & 2048 & 33 & 366.93 & \textbf{11.76} & 622.68 & \textbf{35.32} & 705.78 & \textbf{39.58} \\
     \bottomrule
   \end{tabular}
   \caption{Wall times of FLINT and default Prism in milliseconds
@@ -218,27 +227,31 @@ on one core.
 
 The times in Table~\ref{tab:prism-times} include calls that terminate
 before projection. In 14 settings default Prism recorded no
-projection trials. The counter includes trials with traces or power
-sums and those with dense random weights. It omits trace tests
-during the preliminary search for small factors. These counts do
+projection trials. On products of 128 quadratics neither configuration
+recorded a trial. The counter includes trials with traces, power
+sums or dense random weights. It omits the trace tests in the
+preliminary search for small factors. Thus the counts alone do
 not isolate the effect of a dense random projection.
 
-For example, on products of 128 quadratics neither Prism option
-recorded a trial. On shifted Swinnerton-Dyer polynomials of
-degree 256 the default implementation tested for sums of square
-roots. Prism called FLINT to factor an auxiliary polynomial of
-degree eight, checked independence of the square classes and
-reconstructed the polynomial from its conjugates. The median of
-$0.738$ ms includes this auxiliary factorization. With the three-prime
-option each of the 2,016 calls recorded one trial and two
-lattice reductions. The median time was then $28.91$ ms.
+On the 32-fold products of degree 1,024, all 4,032 calls to the
+two Prism configurations recorded projection trials and no lattice
+reductions. The median times were $24.33$ ms for default Prism
+and $74.54$ ms for three-prime Prism.
+
+On shifted Swinnerton-Dyer polynomials of degree 256, default
+Prism tested for sums of square roots. It called FLINT to factor
+an auxiliary polynomial of degree eight, checked independence of the
+square classes and reconstructed the polynomial from its conjugates.
+The median of $0.754$ ms includes the auxiliary factorization.
+With the three-prime option each of the 2,016 calls recorded one
+trial and two lattice reductions. The median was $29.21$ ms.
 
 \subsection{Individual inputs}
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/prism.pdf}
-  \caption{Default Prism and FLINT on generated inputs.
+  \caption{Default Prism and FLINT on the 179,424 generated inputs.
     Panel (a) counts settings for which the ratio of FLINT time
     to Prism time is at least $s$ for the indicated statistic.
     The tail means use each method's slowest 101 and 21 calls
@@ -246,51 +259,39 @@ lattice reductions. The median time was then $28.91$ ms.
     In panel (b) each point represents an input on which Prism took
     longer. The abscissa gives the difference in microseconds and
     the ordinate gives the difference as a percentage of the FLINT
-    time. The dashed lines mark one millisecond and $100\%$.}
+    time. Both axes in panel (b) are logarithmic. The dashed lines
+    mark one millisecond and $100\%$.}
   \label{fig:prism}
 \end{figure}
 
 Figure~\ref{fig:prism}(a) shows the distribution of the three
 ratios over the 89 settings. For example, the ratio reached ten
-in 55 settings for the median and in 48 settings for each tail
+in 54 settings for the median and in 50 settings for each tail
 mean. Figure~\ref{fig:prism}(b) gives the individual differences
 when the default call to Prism took longer.
 
-On 120 of the 179,424 inputs the default call to Prism took longer
-than the call to FLINT. The median excess among these 120 calls
-was $47.9$ microseconds. Three differences reached one millisecond.
-The largest difference was $8.76$ ms on a product of degree 1,024,
-where Prism took $100.66$ ms and FLINT took $91.90$ ms.
-The largest ratio of Prism time to FLINT time was $2.87$ on a
-quartic, with times of $12.30$ and $4.28$ microseconds.
-Only one input had both a ratio of at least two and a difference
-of at least one millisecond. On $X^{96}-1026578531$ the times
-were $1.826$ ms for Prism and $0.724$ ms for FLINT.
+Default Prism took longer than FLINT on 220 of the 179,424
+inputs, including 127 in the repeated-factor setting of
+Table~\ref{tab:prism-times}. The median excess was $183.0$
+microseconds. Five differences reached one millisecond.
+The largest was $6.53$ ms on a product of degree 1,024, where
+Prism took $98.27$ ms and FLINT took $91.74$ ms.
+Only on $X^{96}-1026578531$ did Prism take at least twice as
+long and at least one millisecond more. The times were $2.594$
+ms for Prism and $1.192$ ms for FLINT.
 
-We also used the 22 fixed polynomials in the
-\href{https://github.com/flintlib/flint/blob/v3.6.0/src/fmpz_poly_factor/profile/p-factor_hard.c}{FLINT 3.6.0 factorization benchmark}.
-They include the five optional hard cases.
-These polynomials had been used in tuning. We kept them separate
-from the generated inputs. Each call ran in a fresh process with one thread and a
-3 GiB address space limit. For 17 polynomials we made nine calls
-per library with a limit of 60 seconds per call. For four others
-we made five calls per library with a limit of 120 seconds.
-Both libraries completed all these calls. Prism had the smaller
-median time on each of the 21 polynomials.
-On the remaining polynomial, the degree-$1{,}024$ Swinnerton-Dyer
-polynomial S10, we called each library once. Prism
-took $5.65$ ms and FLINT reached the 600-second limit. We omit
-a ratio for that observation.
+The largest ratio of Prism time to FLINT time was $26.02$ on
+a quartic. The wall times were $97.57$ and $3.75$ microseconds,
+respectively. The thread CPU clock advanced by only $3.27$
+microseconds during the Prism call. We retained this observation
+in all wall-time statistics.
 
-The supplementary data archive contains the parameters,
-seeds and individual timings, along with code for generating the test
-polynomials and performing the statistical calculations.
-For the 22 fixed inputs it includes
-the factors for checking the products. For the generated inputs
-we checked products during the experiment and kept no factor lists.
-The comparison concerns these inputs and builds on one machine.
-A single call on each generated input does not separate variation
-in the algorithm from variation in execution time. In particular,
-the sample tail means give no worst-case bound or ordering of the
-two libraries on other input distributions.
+The supplementary archive gives the parameters, seeds, individual
+timings, input generators and statistical procedures.
+We checked products during the experiment and kept no factor lists.
+The timings concern these inputs and implementations on one
+machine. With one call per method and input, we cannot separate
+variation due to random choices from fluctuations in execution
+time. The sample tails give no worst-case bounds or ordering of
+the libraries on other input distributions.
 \FloatBarrier

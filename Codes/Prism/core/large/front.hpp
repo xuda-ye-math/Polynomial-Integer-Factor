@@ -4,6 +4,24 @@ namespace large {
 // primes much larger than n; a full-degree squarefree image is still needed.
 static bool wide_prime(fmpz_poly_factor_t out,const fmpz_poly_t f,const Z& content,Run& run){
     const ulong n=f->length-1,interval=std::max<ulong>(65536,2*std::min<ulong>(n,32768)*std::min<ulong>(n,32768));
+    if(n>=512 && n<=4096 && fmpz_is_one(fmpz_poly_lead(f))){
+        multi::Bank bank;
+        ModFac local;
+        ulong p=0;
+        if(bank.choose(local,p,f,run)){
+            multi::Scope kept(bank);
+            Local L{f,local,p,1};
+            ++trace.front;record_local(L,run);fmpz_set(&out->c,content);
+            if(L.r()==1){record(L);fmpz_poly_factor_insert(out,f,1);}
+            else{
+                ++run.st.branches;
+                const uint64_t t=run.tick();
+                project_factor(out,L,run);
+                run.charge(run.st.core_ns,t);
+            }
+            return true;
+        }
+    }
     const int medium=active.front>=4 && n>=128 && run.H<slong(4*n)?
         (active.front>=7?4:2):0;
     for(int i=-medium;i<3;++i){
@@ -19,7 +37,7 @@ static bool wide_prime(fmpz_poly_factor_t out,const fmpz_poly_t f,const Z& conte
         if(!squarefree(a))continue;
         ModFac mod;
         if(small_factor(mod,a))++trace.packed;
-        else nmod_poly_factor(mod,a);
+        else factor_image(mod,a);
         Local L{f,mod,p,1};
         ++trace.front;record_local(L,run);fmpz_set(&out->c,content);
         if(L.r()==1){record(L);fmpz_poly_factor_insert(out,f,1);}

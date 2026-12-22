@@ -268,7 +268,7 @@ row and then sum over a set chosen before the projection.
 Let $X_0$ be a random variable modulo one and let $M_1\Ge 2$ be an integer.
 If
 \begin{equation*}
-  \bigl|\mathbb E\exp(2\pi\mathrm i kX_0)\bigr|\Le\frac{1}{2M_1}
+  \Bigl|\mathbb E\bigl[\exp(2\pi\mathrm i kX_0)\bigr]\Bigr|\Le\frac{1}{2M_1}
   \qquad(1\Le k<M_1),
 \end{equation*}
 then
@@ -280,7 +280,8 @@ then
 \begin{proof}
 Expanding the square in the Fej\'er kernel gives
 \begin{equation*}
-  \mathbb E\,\frac1{M_1}\biggl|\sum_{j=0}^{M_1-1}\exp(2\pi\mathrm i jX_0)\biggr|^2
+  \mathbb E\Biggl[\frac1{M_1}
+    \biggl|\sum_{j=0}^{M_1-1}\exp(2\pi\mathrm i jX_0)\biggr|^2\Biggr]
   \Le 1+\frac1{M_1}\sum_{k=1}^{M_1-1}(1-k/M_1)<2.
 \end{equation*}
 Near zero the kernel satisfies
@@ -337,7 +338,7 @@ $\operatorname{dist}(kx_l,\mathbb Z)>J_j/L_0$, since otherwise
 $q=k$ works. Independence and the geometric sum in that coordinate
 give
 \begin{equation*}
-  \biggl|\mathbb E\exp\biggl(2\pi\mathrm i k\sum_i u_ix_i\biggr)\biggr|
+  \Biggl|\mathbb E\Biggl[\exp\biggl(2\pi\mathrm i k\sum_i u_ix_i\biggr)\Biggr]\Biggr|
   \Le\frac{1}{2L_0\operatorname{dist}(kx_l,\mathbb Z)}<\frac1{2J_j}.
 \end{equation*}
 Here $|\sin(\pi y)|\Ge2\operatorname{dist}(y,\mathbb Z)$.

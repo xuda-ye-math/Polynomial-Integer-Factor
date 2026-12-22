@@ -4,14 +4,14 @@
 
 For nonzero $F\in\mathbb Z[X]$ of degree $d\ge2$, let $H=1+\lceil\log\|F\|_\infty\rceil$. All logarithms are binary except $\ln$. Both algorithms return the signed content, distinct positive-leading primitive irreducible factors and their multiplicities. Each is Las Vegas on every input. The bounds include preparation, random bits, failed trials, verification and output.
 
-Let $r=r(p)$ count the distinct monic irreducible factors of the primitive squarefree part modulo the good prime $p$ obtained in [preparation](local.md#local::prop::preprocessing). On the right-hand sides $\mathbb E_p$ averages only over the choice of $p$. Omit it for a prescribed good prime of $O(\log(d+H))$ bits. The tilde suppresses fixed powers of $\log(d+H)$.
+Let $r=r(p)$ count the distinct monic irreducible factors of the primitive squarefree part modulo the good prime $p$ obtained in [preparation](local.md#local::prop::preprocessing). On the right-hand sides $\mathbb E_p[\cdot]$ averages only over the choice of $p$. Omit it for a prescribed good prime of $O(\log(d+H))$ bits. The tilde suppresses fixed powers of $\log(d+H)$.
 
 ## Expected bit costs
 
 **Theorem 1. [One projection](single.md#single::thm::uniform).** [Algorithm 1](single.md#single::def::algorithm) uses a uniform lift and ordinary matrix multiplication. Its expected bit cost is
 
 $$
-\widetilde O\left(\mathbb E_p[r^4]+d^2(d+H)\right).
+\widetilde O\left(\mathbb E_p\bigl[r^4\bigr]+d^2(d+H)\right).
 $$
 
 **Theorem 2. [Two projections](main.md#main::thm::factorization).** [Algorithm 2](main.md#main::def::algorithm) uses unequal local precisions and the integer matrix product of [Appendix B](matrix.md#matrix::thm::integer_product). Its expected bit cost is

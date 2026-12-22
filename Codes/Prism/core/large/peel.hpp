@@ -5,12 +5,15 @@ struct SmallSearch {
     const Local& L;
     const fmpz_poly_factor_struct* lifted;
     const Z& modulus;
-    std::vector<uint64_t> weights;
+    std::vector<uint64_t> weights,second;
+    unsigned long hits=0,passes=0;
+    uint64_t tolerance=0;
     std::vector<unsigned char> used;
     Groups parts;
     Ids current;
     slong left;
     long budget;
+    bool small_remainder=false;
     const int guard;
     static constexpr uint64_t mask=(1ULL<<62)-1;
 
@@ -22,6 +25,23 @@ struct SmallSearch {
             auto g=lifted->p+i;
             fmpz_mod(x[i],g->coeffs+g->length-2,P);
         }
+        // Extra low-precision additive constraint only. If a monic
+        // factor begins with X^m + a X^(m-1) + b X^(m-2), its sum of
+        // squared roots is a^2 - 2b. The cutoff is heuristic.
+        if(multi::enabled("PRISM_SECOND")){
+            Column y(L.r());second.resize(L.r());
+            for(slong i=0;i<L.r();++i) {
+                const auto* g=lifted->p+i;
+                auto a=g->coeffs+g->length-2;
+                fmpz_mul(y[i],a,a);
+                if(g->length>=3)fmpz_submul_ui(y[i],a-1,2);
+                fmpz_mod(y[i],y[i],P);
+            }
+            round_column(y,P,62);
+            for(slong i=0;i<L.r();++i)second[i]=fmpz_get_ui(y[i]);
+            auto extra=std::clamp<slong>(P.bits()-21,4,15);
+            tolerance=(1ULL<<(62-extra))+L.r();
+        }
         round_column(x,P,62);
         for(slong i=0;i<L.r();++i)weights[i]=fmpz_get_ui(x[i]);
     }
@@ -30,6 +50,14 @@ struct SmallSearch {
         const uint64_t tol=(1ULL<<(62-guard))+L.r();
         if(z>tol && z<=mask-tol)return false;
         if(current.size()>=3){
+            ++hits;
+            if(!second.empty()){
+                uint64_t u=0;
+                for(auto i:current)u+=second[i];
+                u&=mask;
+                if(u>tolerance && u<=mask-tolerance)return false;
+            }
+            ++passes;
             Z c(1);
             for(auto j:current)fmpz_mul(c,c,lifted->p[j].coeffs);
             fmpz_smod(c,c,modulus);
@@ -138,7 +166,12 @@ struct SmallSearch {
             if(active.recovery>=3 && k>=3 && left>=16){
                 if(!indexed(int(k)))break;
             }else scan(0,k,0);
-            if(k>=3 && parts.empty())break;
+            // After the cheap groups have been removed, a small cofactor
+            // may have no group of size 1, 2 or 3. Allow sizes 4 through
+            // 6 under the original search and table limits.
+            if(k>=(small_remainder?6:3) && parts.empty())break;
+            if(k>=4 && L.r()>=360 && multi::current && !multi::current->spare.empty() &&
+               multi::enabled("PRISM_EARLY",true) && !parts.empty())break;
         }
         if(parts.empty())return -2;
         if(!left)return -1;
@@ -152,7 +185,7 @@ struct SmallSearch {
 // accepted. They still form a complete lift of this same input component.
 struct TrialLift { Fac factors; Z power; };
 
-static bool small_parts(fmpz_poly_factor_t out,const Local& L,Run& run,TrialLift& saved){
+static bool small_parts(fmpz_poly_factor_t out,const Local& L,Run& run,TrialLift& saved, unsigned depth=0){
     const slong r=L.r(),n=L.n();
     if(!fmpz_is_one(L.lc())||r<(active.recovery>=4?4:14)||r>1024||run.expired())return false;
     Z height;fmpz_poly_height(height,L.f);
@@ -185,13 +218,17 @@ static bool small_parts(fmpz_poly_factor_t out,const Local& L,Run& run,TrialLift
     if(want>P.bits()+2 || active.recovery>=2)e=make_power(P,L.p,want);
     if(P.bits()>run.conf.max_bits)return false;
     Fac& lifted=saved.factors;
-    if(P.bits()<=64)word_lift(lifted,L,e,fmpz_get_ui(P));
+    if(P.bits()<=64)multi::grouped_lift(lifted,L,e,fmpz_get_ui(P));
     else large::lift(lifted,L.f,L.mod,e);
     ++run.st.lifts;run.st.bits=std::max(run.st.bits,P.bits());
     run.charge(run.st.lift_ns,t);
     auto start=run.tick();
     SmallSearch search(L,lifted,P,guard);
+    search.small_remainder=depth>0 && r>36 && r<=96;
     slong skip=search.propose();
+    if(std::getenv("PRISM_TRACE_HINT"))
+        fprintf(stderr,"hint seed=%lu depth=%u degree=%ld r=%ld first=%lu passed=%lu left=%ld groups=%zu\n",
+            (ulong)run.conf.seed,depth,n,r,search.hits,search.passes,search.left,search.parts.size());
     trace.searched+=360000+4096*r-search.budget;
     run.charge(run.st.project_ns,start);
     if(skip==-2 || search.parts.size()<2)return false;
@@ -215,6 +252,50 @@ static bool small_parts(fmpz_poly_factor_t out,const Local& L,Run& run,TrialLift
             for(slong i=0;i<direct.a.num;++i)
                 fmpz_poly_factor_insert(answer,direct.a.p+i,direct.a.exp[i]*L.exp);
             continue;
+        }
+        // The quotient has already passed exact division, product and
+        // modular image checks. Rebuild its entire local data at a new
+        // squarefree prime. Never transfer lifted leaves between primes.
+        if(j==skip && group.size()>36 && depth<3 && f.degree()<n &&
+           fmpz_is_one(f.c(f.degree())) && L.mult==nullptr){
+            bool done=false;
+            const ulong span=std::max<ulong>(1024,4*ulong(f.degree())+127);
+            ulong p=n_nextprime(span+mix(run.conf.seed+L.p+depth)%span,1);
+            int tried=0;
+            ulong previous_prime=0;
+            for(int step=0;step<32 && tried<2;++step,p=n_nextprime(p,1)){
+                if(run.expired())return false;
+                ModFac mod;
+                ulong use=p;
+                if(step!=0 || !multi::reuse(mod,use,f,L,group.size(),depth,run)){
+                    if(p==L.p || p==previous_prime || !fmpz_fdiv_ui(f.c(0),p))continue;
+                    ModPoly image(p);
+                    fmpz_poly_get_nmod_poly(image,f);
+                    if(image.a.length!=f.a.length || !squarefree(image))continue;
+                    factor_image(mod,image);
+                }
+                previous_prime=use;
+                ++tried;
+                if(std::getenv("PRISM_TRACE_RETRY"))
+                    fprintf(stderr,"seed=%lu depth=%u remaining_degree=%ld old_p=%lu old_r=%zu new_p=%lu new_r=%ld\n",
+                        (ulong)run.conf.seed,depth,f.degree(),L.p,group.size(),use,mod.a.num);
+                if(mod.a.num==1){
+                    fmpz_poly_factor_insert(answer,f,L.exp);
+                    done=true;
+                    break;
+                }
+                if(mod.a.num<2 || size_t(mod.a.num)>=group.size())continue;
+                Local fresh{f,mod,use,L.exp};
+                TrialLift scratch;
+                Fac pieces2;
+                if(small_parts(pieces2,fresh,run,scratch,depth+1)){
+                    fmpz_poly_factor_concat(answer,pieces2);
+                    done=true;
+                    break;
+                }
+                if(run.status!=Status::Ok)return false;
+            }
+            if(done)continue;
         }
         // Each exact monic divisor with these images has these same
         // Hensel leaves, by uniqueness of the lift at this prime.

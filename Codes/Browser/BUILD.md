@@ -4,7 +4,7 @@
 
 ## English
 
-[Factor/](../../Factor/) is the static calculator for the project site. The checkout includes the compiled module. Serve it over HTTP and use a browser that supports JavaScript modules, dedicated workers, WebAssembly SIMD and WebAssembly exceptions. All input and arithmetic stay on the device.
+[Factor/](../../Factor/) is the static calculator for the project site. The checkout includes a single-threaded WebAssembly build of [the Prism library](../Prism/README.md#english). The worker uses the default prime selection and checks each product exactly. The native timings in Section 9 do not include browser calls. Serve it over HTTP and use a browser that supports JavaScript modules, dedicated workers, WebAssembly SIMD and WebAssembly exceptions. All input and arithmetic stay on the device.
 
 ### Preview and test
 
@@ -81,7 +81,7 @@ Only the generator adjusts the degree. The `sd` family uses the nearest power of
 
 ## 中文
 
-[Factor/](../../Factor/) 是项目主页的静态计算器。仓库已包含编译好的模块。在仓库根目录执行 `python3 Codes/Browser/preview.py`，即可打开[中文计算器](http://127.0.0.1:8765/Polynomial-Integer-Factor/Factor/?lang=zh)。预览服务需要 Python 3.9 或以上版本及 Git，只监听本机地址。请通过 HTTP 访问，浏览器可能阻止本地文件载入模块和工作线程。
+[Factor/](../../Factor/) 是项目主页的静态计算器。仓库已包含由 [Prism 库](../Prism/README.md#中文)编译的单线程 WebAssembly 模块。计算在一个 Web Worker 中使用默认选素数方案，结果经过精确乘回核验。论文第 9 节只统计原生程序的用时。在仓库根目录执行 `python3 Codes/Browser/preview.py`，即可打开[中文计算器](http://127.0.0.1:8765/Polynomial-Integer-Factor/Factor/?lang=zh)。预览服务需要 Python 3.9 或以上版本及 Git，只监听本机地址。请通过 HTTP 访问，浏览器可能阻止本地文件载入模块和工作线程。
 
 ### 计算过程
 

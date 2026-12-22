@@ -276,6 +276,7 @@ static Groups compact(const Columns& in,slong s,bool asymmetric,Run& run,int sho
     ShortBasis b(cols,width,w);
     bool ok=b.reduce(run.conf.delta);
     if(run.conf.detailed)trace.lll_ns+=slong(now()-start);
+    if(std::getenv("PRISM_TRACE_REDUCE"))fprintf(stderr,"LLL fast seed=%lu leaves=%ld bits=%ld\n",(ulong)run.conf.seed,(slong)r,(slong)width);
     ++run.st.lll;++trace.fast;
     int take=-8;
     for(int pass=0;ok&&pass<2;++pass){

@@ -118,7 +118,7 @@ For a retained row $|y_c|\le R$. Rounding before pairing with $z$ costs at most 
 If $M_1\ge2$ is an integer and a random $X_0\in\mathbb T$ satisfies
 
 $$
-|\mathbb E\exp(2\pi\mathrm i kX_0)|\le 1/(2M_1)\quad(1\le k<M_1),
+\Bigl|\mathbb E\bigl[\exp(2\pi\mathrm i kX_0)\bigr]\Bigr|\le 1/(2M_1)\quad(1\le k<M_1),
 $$
 
 then $\Pr(\|X_0\|_{\mathbb T}\le1/(4M_1))<5/M_1$.
@@ -157,7 +157,7 @@ $$
 Fix a row without a witness. Write $x_l$ for the coefficients of $D_{P_j'}(z)$ divided by $P_j'$ modulo one. For each $1\le k<J_j$ some $l$ has $\|kx_l\|_{\mathbb T}>J_j/L_0$, since otherwise $q=k$ works. Independence and the geometric sum in this coordinate give
 
 $$
-\left|\mathbb E\exp\left(2\pi\mathrm i k\sum_l u_lx_l\right)\right|
+\Biggl|\mathbb E\Biggl[\exp\biggl(2\pi\mathrm i k\sum_l u_lx_l\biggr)\Biggr]\Biggr|
 \le\frac{1}{2L_0\|kx_l\|_{\mathbb T}}<\frac{1}{2J_j}.
 $$
 
