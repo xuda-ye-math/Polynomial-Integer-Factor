@@ -1,6 +1,6 @@
 // Coefficients are always decimal strings, constant term first.
 // No input is evaluated as code or converted to floating point.
-export const limits = { degree: 4096, digits: 8192, input: 2 * 1024 * 1024, terms: 8192 };
+export const limits = { degree: 4096, digits: 8192, input: 4 * 1024 * 1024, terms: 8192 };
 
 // Keep IDs in sync with the allowlist in Codes/Browser/bridge.cpp.
 export const families = [

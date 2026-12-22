@@ -1,5 +1,6 @@
 // With preview.py running, use a local Playwright install (see BUILD.md).
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { parse, product, families, fitDegree } from '../../Factor/polynomial.js';
@@ -7,10 +8,12 @@ import { parse, product, families, fitDegree } from '../../Factor/polynomial.js'
 const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
 const home = new URL(process.argv[2] || 'http://127.0.0.1:8765/Polynomial-Integer-Factor/');
 const calculator = new URL('Factor/', home);
+const wasm = await readFile(new URL('../../Factor/prism.wasm', import.meta.url));
+const revision = '?v=' + createHash('sha256').update(wasm).digest('hex').slice(0, 8);
 const id = key => String(families.findIndex(f => f.key === key));
 const launch = process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {};
-const ready = async page => {
-  await page.waitForSelector('#result:not([hidden]), #message.failed');
+const ready = async (page, timeout) => {
+  await page.waitForSelector('#result:not([hidden]), #message.failed', { timeout });
   assert.equal(await page.isVisible('#verified'), true, await page.textContent('#message'));
 };
 async function download(page, button) {
@@ -28,14 +31,19 @@ async function json(page) {
   return o;
 }
 async function largeProduct(page) {
-  await page.fill('#degree', '1200');
-  await page.fill('#factorCount', '100');
-  await page.fill('#seed', '42');
+  const degree = 4000, factorCount = 200, seed = 2859365312;
+  await page.fill('#degree', String(degree));
+  await page.fill('#factorCount', String(factorCount));
+  await page.fill('#seed', String(seed));
   await page.click('#sample');
-  await ready(page);
+  await ready(page, 95000);
   const data = await json(page);
-  assert.equal(data.factors.length, 100);
-  assert.equal(data.degree, 1200);
+  assert.deepEqual(data.sample, { family: 'eisen', degree, factorCount, seed });
+  assert.equal(data.factors.length, factorCount);
+  assert.equal(data.degree, degree);
+  assert.ok(data.coefficients.join('\n').length > 2 * 1024 * 1024);
+  console.log(page.context().browser().browserType().name(), 'Eisenstein', degree, factorCount,
+    'verified in', await page.innerText('#runtime'));
   assert.match(await page.innerText('#preview'), /…/);
   assert.match(await page.innerText('#expression'), /…/);
   const input = await download(page, '#saveInput');
@@ -46,7 +54,7 @@ async function largeProduct(page) {
   await page.click('#copy');
   assert.equal(await page.textContent('#fullText'), full);
   await page.click('#expand');
-  assert.equal(await page.locator('#expression .part').count(), 100);
+  assert.equal(await page.locator('#expression .part').count(), factorCount);
   assert.doesNotMatch(await page.innerText('#expression'), /…/);
   await page.click('#expand');
   assert.match(await page.innerText('#expression'), /…/);
@@ -148,7 +156,7 @@ async function eisenstein(page) {
   await page.fill('#degree', '4096');
   await page.fill('#factorCount', '4096');
   await page.click('#sample');
-  await page.waitForSelector('#message.failed');
+  await page.waitForSelector('#message.failed', { timeout: 65000 });
   assert.match(await page.textContent('#message'), /input limit/);
   assert.equal(await page.inputValue('#input'), prior);
   await page.click('#reuse');
@@ -166,7 +174,9 @@ async function functional(engine) {
     page.on('request', req => {
       const url = new URL(req.url());
       if (url.protocol === 'blob:' || url.protocol === 'data:') return;
-      if (url.origin !== home.origin || req.method() !== 'GET' || !['', '?lang=zh'].includes(url.search)) {
+      const module = url.pathname.startsWith(calculator.pathname) && /\.(js|wasm)$/.test(url.pathname);
+      const validQuery = module ? url.search === revision : ['', '?lang=zh'].includes(url.search);
+      if (url.origin !== home.origin || req.method() !== 'GET' || !validQuery) {
         unwanted.push(req.url());
       }
     });
@@ -385,7 +395,7 @@ async function interaction() {
     console.log('Both languages, phone through desktop layouts and eight mobile draws passed');
 
     // Hold only the worker script, then stop the initial example before it runs.
-    const worker = '**/worker.js';
+    const worker = '**/worker.js' + revision;
     let paused;
     const blocked = new Promise(resolve => { paused = resolve; });
     await page.route(worker, route => paused(route));
@@ -401,7 +411,7 @@ async function interaction() {
     await ready(page);
     assert.equal((await json(page)).degree, 3);
     // Test a genuine load error and retry without refreshing the page.
-    const wasm = '**/prism.wasm';
+    const wasm = '**/prism.wasm' + revision;
     await page.route(wasm, r => r.fulfill({ status: 404, body: 'missing module' }));
     await page.reload();
     await page.waitForSelector('#message.failed');

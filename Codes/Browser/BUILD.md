@@ -41,7 +41,7 @@ JOBS=6 bash Codes/Browser/build.sh
 node Codes/Browser/test.mjs
 ```
 
-[build.sh](build.sh) checks the SHA-256 digests of [GMP 6.3.0](https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz), [MPFR 4.2.2](https://www.mpfr.org/mpfr-4.2.2/mpfr-4.2.2.tar.xz) and [FLINT 3.6.0](https://flintlib.org/download/flint-3.6.0.tar.gz). It cross-compiles the three source archives, [Prism](../Prism/), the [input generators](../Benchmarks/cases.cpp) and [bridge.cpp](bridge.cpp). It installs only `prism.js` and `prism.wasm` into `Factor/`. Replace the two files together.
+[build.sh](build.sh) checks the SHA-256 digests of [GMP 6.3.0](https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz), [MPFR 4.2.2](https://www.mpfr.org/mpfr-4.2.2/mpfr-4.2.2.tar.xz) and [FLINT 3.6.0](https://flintlib.org/download/flint-3.6.0.tar.gz). It cross-compiles the three source archives, [Prism](../Prism/), the [input generators](../Benchmarks/cases.cpp) and [bridge.cpp](bridge.cpp). It installs only `prism.js` and `prism.wasm` into `Factor/`. Replace the two files together. For publication, set the `?v=` values in `Factor/index.html`, `Factor/app.js` and `Factor/worker.js` to the first eight hexadecimal digits of the SHA-256 of `prism.wasm`. The worker passes the same value to the WebAssembly loader. The browser checks expect that revision.
 
 Prism requires a 64-bit `long` and 64-bit FLINT limbs. Emscripten 7.0.5 preserves that interface with `-m64` and lowers memory addresses to 32 bits at link time with `-sMEMORY64=2`. The pinned compiler warns that this link mode is deprecated. Recheck both the ABI and the browser tests before updating the toolchain. The compiler uses WebAssembly SIMD for the byte operations in [finite-field elimination](../Prism/core/large/finite.cpp). The digit kernel stays scalar. The module runs in one worker with 32 MiB of initial linear memory and a 512 MiB growth limit.
 
@@ -60,7 +60,7 @@ Copy the two relinked files to `Factor/` for testing. The [source notice](../Pri
 
 [polynomial.js](../../Factor/polynomial.js) parses sparse terms or dense lists without rounding coefficients. [worker.js](../../Factor/worker.js) passes decimal integers in ascending degree order to `prism::factor`. The interface returns the signed content as one integer and each primitive factor with its multiplicity. It calls `prism::reconstructs` before publishing a product. The check verifies multiplication. Irreducibility is supplied by the factorization algorithm. The JSON export preserves integer coefficients as strings. **Copy input** copies the current input format or just the selected text. **Copy** in the result panel copies the full product. For a long input, the TXT button next to the editor saves its full contents in the current format. The result panel offers the complete product as TXT and the input and all factors as JSON. Ellipses appear only in the preview. Use **Expand full product** to display every factor.
 
-The browser limits are 4096 degrees, 8192 decimal digits per coefficient, 8192 sparse terms before merging and 2,097,152 characters each for the input and the normalized list. The result buffer allows 4 MiB. The page stops factorization after 30 seconds. Loading the module and generating an input have a separate 60-second deadline. Large inputs can run out of memory or time below the entry limits. The displayed time covers the local factorization call, verification and serialization. It excludes sampling, download and rendering. The paper uses native timings.
+The browser limits are 4096 degrees, 8192 decimal digits per coefficient, 8192 sparse terms before merging and 4,194,304 characters each for the input and the normalized list. The result buffer allows 4 MiB. The page stops factorization after 30 seconds. Loading the module and generating an input have a separate 60-second deadline. Large inputs can run out of memory or time below the entry limits. The displayed time covers the local factorization call, verification and serialization. It excludes sampling, download and rendering. The paper uses native timings.
 
 The [generator table](bridge.cpp) supplies fixed widths to [cases.cpp](../Benchmarks/cases.cpp) and [cases.inc](../Benchmarks/cases.inc). Width `b` is a generator parameter. The reported `H` is computed from the resulting polynomial. A blank seed draws a fresh unsigned 32-bit integer. The family, adjusted degree, factor count (when shown) and seed reproduce an input.
 
@@ -91,11 +91,11 @@ Only the generator adjusts the degree. The `sd` family uses the nearest power of
 
 艾森斯坦算例的因子数可取 1 到 `d`，默认为 2。填 1 即生成一个不可约多项式。填多个时，每个因子先分得一次，其余次数随机分配。若分配完全相等且 `d` 大于因子数，则从一个因子移一次给另一个因子。各因子首一，满足素数 2 的艾森斯坦判别法。常数项从模 4 余 2 的整数中不放回抽取，因子数大时扩大抽取范围。Prism 只接收展开后的乘积。JSON 中的 `sample.factorCount` 记录因子数。原生基准测试的次数分配保持不变。
 
-次数上限为 4096，每个系数至多 8192 位十进制数字，合并前的稀疏项数至多 8192。原始输入和规范化系数表各限 2,097,152 个字符，输出限 4 MiB。模块加载和抽样共限 60 秒，分解限 30 秒。即使满足输入限制，大算例也可能耗尽时间或内存。页面计时包含分解、乘积验证和结果序列化，不含下载、抽样和排版。论文的实验数据来自原生程序。
+次数上限为 4096，每个系数至多 8192 位十进制数字，合并前的稀疏项数至多 8192。原始输入和规范化系数表各限 4,194,304 个字符，输出限 4 MiB。模块加载和抽样共限 60 秒，分解限 30 秒。即使满足输入限制，大算例也可能耗尽时间或内存。页面计时包含分解、乘积验证和结果序列化，不含下载、抽样和排版。论文的实验数据来自原生程序。
 
 ### 构建、重新链接与测试
 
-按上文 [Rebuild the module](#rebuild-the-module) 的命令安装指定版本的 Emscripten。构建脚本核对三个依赖源码包的 SHA-256 摘要，在 `build/browser/` 中交叉编译，只向 `Factor/` 写入 `prism.js` 和 `prism.wasm`。更新时须同时替换两者。使用修改后的静态库时，指定 `PRISM_PREFIX` 为兼容的头文件和库的安装目录。`PRISM_BUILD` 可另选构建目录，`PRISM_TARGET` 可另选输出目录。
+按上文 [Rebuild the module](#rebuild-the-module) 的命令安装指定版本的 Emscripten。构建脚本核对三个依赖源码包的 SHA-256 摘要，在 `build/browser/` 中交叉编译，只向 `Factor/` 写入 `prism.js` 和 `prism.wasm`。更新时须同时替换两者。发布时，将 `Factor/index.html`、`Factor/app.js` 和 `Factor/worker.js` 中的 `?v=` 取值统一设为 `prism.wasm` 的 SHA-256 摘要的前八位十六进制字符。工作线程用相同的值加载 WebAssembly，浏览器测试也会核对该值。使用修改后的静态库时，指定 `PRISM_PREFIX` 为兼容的头文件和库的安装目录。`PRISM_BUILD` 可另选构建目录，`PRISM_TARGET` 可另选输出目录。
 
 Prism 使用 64 位的 `long` 和 FLINT 数据字。Emscripten 7.0.5 的 `-m64` 保留这一接口，链接时由 `-sMEMORY64=2` 将内存地址降为 32 位。该链接选项已被编译器标记为弃用，升级时需要复查接口和浏览器兼容性。浏览器需要支持 WebAssembly SIMD 和异常处理。[有限域消元](../Prism/core/large/finite.cpp)中的字节运算使用 SIMD，数位运算内核保留标量实现。模块使用一个工作线程，初始线性内存为 32 MiB，最多增长至 512 MiB。依赖来源和条款见[构建与许可](../../Factor/credits.html?lang=zh)。
 

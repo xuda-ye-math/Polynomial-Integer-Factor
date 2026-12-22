@@ -1,6 +1,6 @@
 // The UI can terminate this worker even inside a native library call.
-import createPrism from './prism.js';
-import { limits, families, validDegree } from './polynomial.js';
+import createPrism from './prism.js?v=1cac43fc';
+import { limits, families, validDegree } from './polynomial.js?v=1cac43fc';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -18,8 +18,12 @@ function read(api, length) {
 self.onmessage = async ({ data }) => {
   let error = 'load';
   try {
-    modulePromise ??= createPrism();
+    modulePromise ??= createPrism({
+      locateFile: name => new URL(name + new URL(import.meta.url).search, import.meta.url).href,
+    });
     const api = await modulePromise;
+    // Check the compiled buffer before copying any bytes into linear memory.
+    if (api._prism_input_capacity?.() !== limits.input) throw new Error('capacity mismatch');
     error = 'engine';
     let c = data.coefficients;
     const { sample, seed } = data;

@@ -8,7 +8,7 @@
   <title>Prism · Integer polynomial factorization</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
   <link rel="stylesheet" href="factor.css">
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=1cac43fc"></script>
 </head>
 <body>
   <header>
@@ -178,7 +178,7 @@
         <p data-zh="输出带符号的内容、首项为正的本原不可约因子和重数。内容作为一个整数保留。分解后用整数运算乘回原式。JSON 中的系数按次数升序保存为十进制字符串。">Prism returns the signed content as one integer, primitive irreducible factors with positive leading coefficients, and their multiplicities. It multiplies them back exactly. JSON lists coefficients as decimal strings, constant first.</p>
         <p data-zh="d 表示次数。H 等于 1 加最大系数绝对值的以 2 为底的对数向上取整。耗时为本机一次调用的时间，含乘积验证，不含模块下载。">Here d denotes the degree. H is one plus the ceiling of the base-two logarithm of the largest absolute coefficient. Time covers a single local call including product verification, excluding download.</p>
         <h3 data-zh="浏览器限制">Browser limits</h3>
-        <p data-zh="输入一个非零的一元整系数多项式。次数至多 4096，每个系数至多 8192 位十进制数字，原始输入和展开后的系数表各限 2,097,152 个字符。分解限时 30 秒。大算例可能超过浏览器的内存限制。">Enter a nonzero univariate polynomial with integer coefficients. The degree limit is 4096, with at most 8192 decimal digits per coefficient. The input and the expanded coefficient list each allow up to 2,097,152 characters. Factorization stops after 30 seconds. Large examples can exceed the browser’s memory limit.</p>
+        <p data-zh="输入一个非零的一元整系数多项式。次数至多 4096，每个系数至多 8192 位十进制数字，原始输入和展开后的系数表各限 4,194,304 个字符。分解限时 30 秒。大算例可能超过浏览器的内存限制。">Enter a nonzero univariate polynomial with integer coefficients. The degree limit is 4096, with at most 8192 decimal digits per coefficient. The input and the expanded coefficient list each allow up to 4,194,304 characters. Factorization stops after 30 seconds. Large examples can exceed the browser’s memory limit.</p>
         <p data-zh="长式子的预览会用省略号缩写。输入框保留全文，旁边的 TXT 可下载当前格式的完整输入。结果区可展开完整乘积，点击 TXT 下载完整分解式，或点击 JSON 下载输入和全部因子。">Long previews use ellipses. The editor keeps the full input, which you can download in its current format with the adjacent TXT button. In the result panel, expand the full product, download the complete factorization as TXT or save the input and all factors as JSON.</p>
         <h3 data-zh="随机算例">Random inputs</h3>
         <p data-zh="选择艾森斯坦后，因子数可取 1 到 d。填 1 生成不可约多项式。填多个时，生成器将总次数 d 随机分给互不相同的因子。填 d 时所有因子都是一次式。每个因子都满足素数 2 的艾森斯坦判别法。">For Eisenstein inputs, choose between 1 and d factors. Choose 1 for an irreducible polynomial. For several distinct factors, the generator splits d randomly among them. With d factors, all are linear. Each factor satisfies the Eisenstein criterion at 2.</p>

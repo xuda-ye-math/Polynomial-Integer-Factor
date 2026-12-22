@@ -13,7 +13,7 @@
 namespace {
 constexpr unsigned max_degree = 4096;
 constexpr unsigned max_digits = 8192;
-constexpr unsigned max_input = 2 * 1024 * 1024;
+constexpr unsigned max_input = 4 * 1024 * 1024;
 constexpr unsigned max_output = 4 * 1024 * 1024;
 char input[max_input + 1];
 std::string output;
@@ -53,12 +53,18 @@ void integer(const fmpz* z) {
     flint_free(decimal);
 }
 
-bool coefficients(const fmpz_poly_struct* f) {
+bool coefficients(const fmpz_poly_struct* f, bool sample = false) {
     output += '[';
+    // In a sample the commas replace newlines. The JSON quotes and wrapper
+    // are not part of the input that will be passed back to prism_run.
+    const size_t limit = sample ? output.size() + 2 * f->length + max_input : max_output;
     for (slong i = 0; i < f->length; ++i) {
         if (i) output += ',';
+        const size_t start = output.size();
         integer(f->coeffs + i);
-        if (output.size() > max_output) return false;
+        if (output.size() > limit) return false;
+        if (sample && output.size() - start > max_digits + 2 + (output[start + 1] == '-'))
+            return false;
     }
     output += ']';
     return true;
@@ -118,6 +124,7 @@ bool eisenstein_product(sp::Poly& product, unsigned degree, unsigned count, uint
 
 extern "C" {
 char* prism_input() { return input; }
+unsigned prism_input_capacity() { return max_input; }
 const char* prism_output() { return output.data(); }
 
 int prism_sample(unsigned id, unsigned degree, uint32_t seed, unsigned factor_count) {
@@ -136,7 +143,7 @@ int prism_sample(unsigned id, unsigned degree, uint32_t seed, unsigned factor_co
         }
         if (f.degree() != degree) return error("degree");
         output = "{\"coefficients\":";
-        if (!coefficients(f)) return error("output");
+        if (!coefficients(f, true)) return error("sampleSize");
         output += '}';
         return static_cast<int>(output.size());
     } catch (...) {
@@ -172,6 +179,7 @@ int prism_run(unsigned size, uint32_t seed) {
             output += '}';
         }
         output += "]}";
+        if (output.size() > max_output) return error("output");
         return static_cast<int>(output.size());
     } catch (...) {
         return error("engine");

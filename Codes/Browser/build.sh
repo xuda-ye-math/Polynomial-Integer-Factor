@@ -102,7 +102,7 @@ em++ -O2 -msimd128 -sMEMORY64=2 -fwasm-exceptions --no-entry \
     -sMODULARIZE=1 -sEXPORT_NAME=createPrism -sEXPORT_ES6=1 -sENVIRONMENT=worker \
     -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=536870912 -sINITIAL_MEMORY=33554432 \
     -sSTACK_SIZE=8388608 -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 \
-    -sEXPORTED_FUNCTIONS='["_prism_input","_prism_run","_prism_output","_prism_sample"]' \
+    -sEXPORTED_FUNCTIONS='["_prism_input","_prism_input_capacity","_prism_run","_prism_output","_prism_sample"]' \
     -sEXPORTED_RUNTIME_METHODS='["HEAPU8"]' \
     "${objects[@]}" "$prefix"/lib/{libflint,libmpfr,libgmp}.a -o prism.js
 install -m 644 prism.js prism.wasm "$target"

@@ -1,5 +1,6 @@
 // Run directly with Node 22 or later. This loads the shipped Wasm binary.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import createPrism from '../../Factor/prism.js';
 import {
@@ -59,6 +60,7 @@ const api = await createPrism({
   },
 });
 const decoder = new TextDecoder();
+assert.equal(api._prism_input_capacity(), limits.input);
 function output(n) {
   const i = Number(api._prism_output());
   return JSON.parse(decoder.decode(api.HEAPU8.subarray(i, i + n)));
@@ -146,8 +148,7 @@ for (const count of [0, 7, 4294967295]) assert.equal(sample(eisen, 6, 0, count).
 assert.equal(sample(eisen, 4096, 0, 4096).error, 'sampleSize');
 assert.notDeepEqual(sample(eisen, 128, 1, 128), sample(eisen, 128, 2, 128));
 
-function checkEisenstein(d, count, seed) {
-  const c = sample(eisen, d, seed, count).coefficients;
+function checkEisenstein(d, count, seed, c = sample(eisen, d, seed, count).coefficients) {
   assert.equal(c.length, d + 1);
   assert.deepEqual(sample(eisen, d, seed, count).coefficients, c);
   const { factors, content } = check(c, seed);
@@ -179,6 +180,19 @@ const largeDraw = sample(eisen, 1200, 42, 100).coefficients;
 assert.ok(largeDraw.join('\n').length > 256 * 1024);
 assert.deepEqual(parse(encode(largeDraw, 'sparse'), 'sparse'), largeDraw);
 checkEisenstein(1200, 100, 42);
+
+// A real draw above 2 MiB. The digest pins every coefficient, including signs.
+const wide = sample(eisen, 4000, 2859365312, 200).coefficients;
+const wire = wide.join('\n');
+assert.equal(wire.length, 2108621);
+assert.equal(createHash('sha256').update(wire).digest('hex'),
+  '8505769ccb24306a38d77dad2e3961ef2337cfa1f01ea5b4485ccf015c979816');
+for (const mode of ['sparse', 'dense']) {
+  const text = encode(wide, mode);
+  assert.ok(text.length <= limits.input);
+  assert.deepEqual(parse(text, mode), wide);
+}
+checkEisenstein(4000, 200, 2859365312, wide);
 
 // Exercise packed finite-field elimination and the scalar tails on both
 // sides of several 64-byte boundaries. Check every coefficient independently.

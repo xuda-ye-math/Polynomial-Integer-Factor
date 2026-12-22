@@ -1,4 +1,4 @@
-import { parse, encode, describe, product, fitDegree, validDegree, limits, families } from './polynomial.js';
+import { parse, encode, describe, product, fitDegree, validDegree, limits, families } from './polynomial.js?v=1cac43fc';
 
 const $ = id => document.getElementById(id);
 const input = $('input');
@@ -40,7 +40,7 @@ const errors = {
   integer: ['Coefficients must be integers written in decimal.', '系数必须是十进制整数。'],
   degree: ['The largest allowed degree is 4096.', '次数不能超过 4096。'],
   digits: ['Each coefficient can have at most 8192 decimal digits.', '每个系数最多 8192 位十进制数字。'],
-  size: ['The input or expanded list exceeds 2,097,152 characters.', '输入或展开后的系数表超过 2,097,152 个字符。'],
+  size: ['The input or expanded list exceeds 4,194,304 characters.', '输入或展开后的系数表超过 4,194,304 个字符。'],
   terms: ['Use at most 8192 terms before combining like powers.', '合并同类项前最多可输入 8192 项。'],
   seed: ['Use an integer seed from 0 to 4294967295, or leave it blank.', '种子须为 0 到 4294967295 之间的整数，也可留空。'],
   sampleDegree: ['Enter a degree for this family.', '请输入此类多项式的次数。'],
@@ -311,7 +311,7 @@ function run(sample = null, seed = randomSeed(), initial = false) {
   phase = worker ? 'running' : 'loading';
   render();
   try {
-    worker ??= new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./worker.js?v=1cac43fc', import.meta.url), { type: 'module' });
   } catch {
     abort('load');
     return;
