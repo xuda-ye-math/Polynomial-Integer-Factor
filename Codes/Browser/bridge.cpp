@@ -5,6 +5,7 @@
 #include "cases.hpp"
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -17,6 +18,7 @@ constexpr unsigned max_input = 4 * 1024 * 1024;
 constexpr unsigned max_output = 4 * 1024 * 1024;
 char input[max_input + 1];
 std::string output;
+double factor_ms=0;
 
 int error(const char* code) {
     output = std::string("{\"error\":\"") + code + "\"}";
@@ -126,6 +128,7 @@ extern "C" {
 char* prism_input() { return input; }
 unsigned prism_input_capacity() { return max_input; }
 const char* prism_output() { return output.data(); }
+double prism_factor_ms() { return factor_ms; }
 
 int prism_sample(unsigned id, unsigned degree, uint32_t seed, unsigned factor_count) {
     if (id >= std::size(families)) return error("family");
@@ -151,25 +154,33 @@ int prism_sample(unsigned id, unsigned degree, uint32_t seed, unsigned factor_co
     }
 }
 
-int prism_run(unsigned size, uint32_t seed) {
+int prism_run(unsigned size, uint32_t seed, unsigned threads) {
     try {
-        // The calculator runs one factorization at a time in a single Web Worker.
-        if (flint_get_num_threads() != 1) return error("engine");
+        factor_ms=0;
+        if (!threads || threads > prism::max_threads) return error("threads");
+#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
+        if (threads != 1) return error("threads");
+#endif
         sp::Poly f;
         if (!read_input(f, size)) return error("invalid");
         if (f.degree() < 0) return error("zero");
 
         prism::Options options;
         options.seed = seed;
+        options.threads = threads;
         options.timeout_ms = 30000;
         prism::Factors factors;
         prism::Statistics stats{};
+        const auto start = std::chrono::steady_clock::now();
         const auto status = prism::factor(factors, f, options, &stats);
+        factor_ms = std::chrono::duration<double,std::milli>(
+            std::chrono::steady_clock::now()-start).count();
         if (status != prism::Status::Ok) return error(prism::status_name(status));
         if (!prism::reconstructs(factors.get(), f)) return error("verification");
 
         output = "{\"content\":";
         integer(factors.content());
+        output += ",\"threads\":" + std::to_string(stats.threads);
         output += ",\"trials\":" + std::to_string(stats.trials) + ",\"factors\":[";
         for (slong i = 0; i < factors.size(); ++i) {
             if (i) output += ',';

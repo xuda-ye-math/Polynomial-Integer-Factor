@@ -57,10 +57,25 @@ Only `Status::Ok` indicates success. A nonzero constant has an empty list of fac
 | `timeout_ms` | 0 | Zero disables time checks. Checks occur between steps, so a running call can exceed the budget. |
 | `same_front` | false | Use FLINT's three-prime selection, disable some early tests and adjust small-factor recovery and projection selection |
 | `detailed` | false | Record stage times in nanoseconds |
+| `threads` | 1 | Use `prism::auto_threads` for automatic parallelism or a number from 1 to `prism::max_threads` (32) |
 
 The statistics `r` and `p` give the largest initial local factor count and corresponding prime. The prime can change before recombination. `lifts`, `trials` and `lll` count lifts, projection trials and lattice reductions. The trial count includes trace and power sum trials. It omits the early trace filter for small factors and does not distinguish dense random weights. Some inputs finish during preprocessing.
 
-For single-threaded measurements call `flint_set_num_threads(1)` before starting workers. Each worker should own its result, release all objects and follow FLINT's thread cleanup rules. Prism leaves the global thread count unchanged.
+### Threads per factorization
+
+A call without options uses one thread. To enable parallelism, set `options.threads` before calling `prism::factor`. The [example](examples/factor.cpp) also accepts `--threads auto` or `--threads 4`.
+
+```cpp
+prism::Options serial;                           // one thread
+prism::Options parallel{.threads = prism::auto_threads};
+prism::Options fixed{.threads = 4};
+```
+
+`prism::auto_threads` is zero. It requests `prism::default_threads()`, the smaller of eight and the available core count. On Linux, Prism respects the caller’s CPU affinity and counts physical cores when the kernel exports SMT topology. It uses available logical CPUs if topology is unavailable and one thread if no count is known. Explicit counts include the caller and can exceed eight. Values outside 0–32 throw `std::invalid_argument`. Parallel execution requires a thread-safe FLINT build with thread-local storage.
+
+`stats.threads` reports the resolved limit. Some stages use fewer threads. On suitable large inputs Prism can process two primes concurrently, split independent modular factors and lift groups in parallel. A verified quotient can reuse work at the other prime. A one-thread call starts with one candidate in this branch.
+
+The setting belongs to one call. Prism temporarily limits FLINT’s own workers on the caller and restores that allowance on return. It never resizes FLINT’s global pool. Concurrent callers should own separate results and statistics, budget their combined thread counts and follow FLINT’s cleanup rules after releasing objects.
 
 ### Scope
 
@@ -131,10 +146,25 @@ bool decompose(const fmpz_poly_t f) {
 | `timeout_ms` | 0 | 零表示不检查时间。正值在步骤间检查，正在运行的库调用可能超时返回 |
 | `same_front` | false | 保留 FLINT 的三素数选择，关闭部分提前判据，调整小因子恢复和投影选择 |
 | `detailed` | false | 记录分步计时，单位为纳秒 |
+| `threads` | 1 | 填 `prism::auto_threads` 自动选择线程数，或手动指定 1 至 `prism::max_threads`（32） |
 
 统计量 `p` 和 `r` 描述前处理记录的最大初始局部因子数及相应素数。补选素数后实际用于重组的因子数可能更少。`lifts`、`trials` 和 `lll` 分别记录提升、投影试验和格约化次数。试验计数包括迹与幂和试验，不含小因子初筛时的迹检验，也不单列稠密随机投影。有些输入由精确的预处理判据直接解决。
 
-单独测试一个线程时，在启动工作线程前调用 `flint_set_num_threads(1)`。不同线程应拥有各自的结果对象，在释放所有对象后按 FLINT 的约定清理线程资源。库不会修改全局线程数。
+### 单次分解的线程数
+
+默认使用一个线程。调用 `prism::factor` 前设置 `options.threads` 即可开启并行。[示例程序](examples/factor.cpp) 也接受 `--threads auto` 和 `--threads 4` 这样的参数。
+
+```cpp
+prism::Options serial;                           // 单线程
+prism::Options parallel{.threads = prism::auto_threads};
+prism::Options fixed{.threads = 4};
+```
+
+`prism::auto_threads` 的值为 0，表示调用 `prism::default_threads()`，取 8 和可用核心数的较小值。Linux 下先读取当前线程允许使用的 CPU，再按内核提供的拓扑合并同一物理核心的逻辑线程。无法读取拓扑时按可用逻辑核心数估计，无法获得数量时取 1。手动指定的上限包括调用线程，可以超过 8。参数超出 0 至 32 时抛出 `std::invalid_argument`。并行需要支持线程局部存储的线程安全版 FLINT。
+
+`stats.threads` 记录本次调用的线程上限。各步骤按需使用线程。对适合的高次输入，单线程分支初选一个候选素数，多线程分支可并行处理两个素数、拆分独立的模因子并分组提升。得到经验证的商多项式后，还可以复用另一个素数下的计算。
+
+线程数只影响当前调用。Prism 临时限制调用线程可借用的 FLINT 工作线程数，退出时自动恢复，全局线程池大小保持不变。并发调用应各自持有结果和统计量，合理分配总线程数，并在释放对象后按 FLINT 的约定清理线程资源。
 
 ### 算法范围
 

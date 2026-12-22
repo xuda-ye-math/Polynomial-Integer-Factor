@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#ffffff">
   <title>Prism · Integer polynomial factorization</title>
   <link rel="icon" type="image/svg+xml" href="../assets/icon.svg">
-  <link rel="stylesheet" href="factor.css">
-  <script type="module" src="app.js?v=1cac43fc"></script>
+  <link rel="stylesheet" href="factor.css?v=087e16ea">
+  <script type="module" src="app.js?v=087e16ea"></script>
 </head>
 <body>
   <header>
@@ -91,6 +91,12 @@
                 <option value="descending" data-zh="最高次项在前">Highest degree first</option>
               </select>
             </label>
+            <label class="thread-control" for="threads">
+              <span data-zh="线程数">Threads</span>
+              <select id="threads" disabled aria-describedby="threadHelp">
+                <option value="1">1</option>
+              </select>
+            </label>
             <button id="copyInput" type="button" class="text">
               <svg viewBox="0 0 20 20" aria-hidden="true">
                 <g><rect x="7" y="7" width="10" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></g>
@@ -146,6 +152,7 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="m6 10 3 3 5-6"/></svg>
             <span data-zh="乘积验证通过">Product verified</span>
             <span id="runtime"></span>
+            <span id="usedThreads"></span>
           </div>
           <div class="result-actions" id="actions" hidden>
             <button id="copy" class="text"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></svg><span id="copyText" data-zh="复制">Copy</span></button>
@@ -174,6 +181,10 @@
         <code>x^4 + 5x^2 + 4</code> <code>4:1, 2:5, 0:4</code> <code>[[4,1],[2,5],[0,4]]</code>
         <h3 data-zh="稠密输入">Dense input</h3>
         <p data-zh="从常数项开始时，上例输入 [4, 0, 5, 0, 1]。每个次数都要写出系数，缺项补 0。可用空格、逗号或换行分隔。">With the constant first, enter [4, 0, 5, 0, 1]. Include zeros for missing powers. Spaces, commas and line breaks all work.</p>
+        <h3 data-zh="线程与计时">Threads and timing</h3>
+        <p id="threadHelp" data-zh="自动模式最多使用 8 个线程，且不超过浏览器报告的可用逻辑核心数。选择 1 可用单线程对照。浏览器无法共享内存时，Prism 使用单线程。页面显示线程上限，小算例可能只用一个线程。">Auto uses up to eight threads, subject to the logical cores reported by the browser. Choose 1 for a single-thread comparison. Prism uses one thread when shared memory is unavailable. The displayed count is a limit. Small inputs may use just one thread.</p>
+        <p data-zh="结果区的总耗时包含系数读取、分解、乘积验证和输出转换，不含下载、线程池初始化、随机抽样和排版。JSON 文件另存纯分解耗时和线程上限。">The total includes reading coefficients, factorization, product verification and serialization. It excludes downloads, worker startup, sample generation and rendering. The JSON file also records factorization time and the thread limit.</p>
+        <p id="timingDetails" hidden></p>
         <h3 data-zh="整数环上的精确结果">Exact results over the integers</h3>
         <p data-zh="输出带符号的内容、首项为正的本原不可约因子和重数。内容作为一个整数保留。分解后用整数运算乘回原式。JSON 中的系数按次数升序保存为十进制字符串。">Prism returns the signed content as one integer, primitive irreducible factors with positive leading coefficients, and their multiplicities. It multiplies them back exactly. JSON lists coefficients as decimal strings, constant first.</p>
         <p data-zh="d 表示次数。H 等于 1 加最大系数绝对值的以 2 为底的对数向上取整。耗时为本机一次调用的时间，含乘积验证，不含模块下载。">Here d denotes the degree. H is one plus the ceiling of the base-two logarithm of the largest absolute coefficient. Time covers a single local call including product verification, excluding download.</p>

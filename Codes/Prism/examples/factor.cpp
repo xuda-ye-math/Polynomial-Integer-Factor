@@ -1,8 +1,25 @@
 #include <prism.hpp>
+#include <charconv>
 #include <cstdio>
+#include <string_view>
 
-int main(){
-    flint_set_num_threads(1);
+int main(int argc,char** argv){
+    prism::Options options;
+    if(argc!=1){
+        auto usage=[]{
+            std::fprintf(stderr,"Usage: prism-example [--threads auto|1..%d]\n",prism::max_threads);
+            return 2;
+        };
+        if(argc!=3 || std::string_view(argv[1])!="--threads")return usage();
+        std::string_view arg=argv[2];
+        if(arg=="auto")options.threads=prism::auto_threads;
+        else{
+            const auto end=arg.data()+arg.size();
+            auto [ptr,ec]=std::from_chars(arg.data(),end,options.threads);
+            if(ec!=std::errc{} || ptr!=end || options.threads<1 ||
+               options.threads>prism::max_threads)return usage();
+        }
+    }
     fmpz_poly_t f;
     fmpz_poly_init(f);
     // 6 (x^2 + 1) (x^2 - 2)
@@ -12,7 +29,9 @@ int main(){
     bool ok;
     {
         prism::Factors factors;
-        const auto status=prism::factor(factors,f);
+        prism::Statistics stats;
+        const auto status=prism::factor(factors,f,options,&stats);
+        if(argc!=1)std::fprintf(stderr,"Prism thread limit: %d\n",stats.threads);
         ok=status==prism::Status::Ok && prism::reconstructs(factors.get(),f);
         if(ok){
             fmpz_print(factors.content());

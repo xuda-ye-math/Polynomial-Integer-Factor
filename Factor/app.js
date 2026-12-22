@@ -1,4 +1,4 @@
-import { parse, encode, describe, product, fitDegree, validDegree, limits, families } from './polynomial.js?v=1cac43fc';
+import { parse, encode, describe, product, fitDegree, validDegree, limits, families } from './polynomial.js?v=087e16ea';
 
 const $ = id => document.getElementById(id);
 const input = $('input');
@@ -62,10 +62,23 @@ let zh = language();
 const t = (en, cn) => zh ? cn : en;
 const errorText = code => t(...(Object.hasOwn(errors, code) ? errors[code] : errors.engine));
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const revision = new URL(import.meta.url).search;
+const threads = $('threads');
+const capacity = Math.max(1, Math.min(32, navigator.hardwareConcurrency || 1));
+const automatic = Math.min(8, capacity);
+const parallel = capacity > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
+if (parallel) {
+  threads.prepend(new Option('', '0', true, true));
+  for (let i = 2; i <= capacity; ++i) threads.add(new Option(String(i), String(i)));
+  threads.value = '0';
+}
+const budget = () => Number(threads.value) || automatic;
+const duration = ms => ms < 0.1 ? '< 0.1 ms' : ms < 1000 ? ms.toFixed(1) + ' ms' : (ms / 1000).toFixed(2) + ' s';
 
 let mode = 'sparse', descending = false;
 let coefficients, inputError, result, elapsed, lastDraw, drawnInput;
-let worker, phase = 'idle', failure, timer, copyTimer, inputCopyTimer;
+let worker, workerThreads, factorMs, fallback = false;
+let phase = 'idle', failure, timer, copyTimer, inputCopyTimer;
 const busy = () => phase === 'loading' || phase === 'running';
 const selected = () => families[Number($('family').value)];
 
@@ -95,6 +108,7 @@ function translate() {
   $('copy').title = t('Copy the full factorization', '复制完整分解式');
   $('reuse').title = t('Use this seed again', '复用这个种子');
   $('metrics').title = t('Degree and coefficient bit length', '次数与系数位长');
+  if (parallel) threads.options[0].textContent = t('Auto', '自动') + ' (' + automatic + ')';
   for (const option of $('family').options) option.textContent = t(...labels[families[option.value].key]);
   familyHint();
   showAdjustment();
@@ -235,8 +249,11 @@ function showResult(expanded = false) {
   $('full').hidden = true;
   $('full').open = false;
   $('fullText').textContent = '';
-  $('runtime').textContent = elapsed < 0.1 ? '< 0.1 ms' :
-    elapsed < 1000 ? elapsed.toFixed(1) + ' ms' : (elapsed / 1000).toFixed(2) + ' s';
+  $('runtime').textContent = duration(elapsed);
+  $('usedThreads').textContent = '· ' + result.threads + t(result.threads === 1 ? ' thread' : ' threads', ' 线程');
+  $('timingDetails').textContent = t('Factorization ', '纯分解 ') + duration(factorMs) +
+    t(' · Total ', ' · 总耗时 ') + duration(elapsed);
+  $('runtime').title = $('timingDetails').textContent;
   expr.scrollTop = 0;
   sizeExpression();
 }
@@ -253,6 +270,11 @@ function render() {
   $('factor').hidden = working;
   $('stop').hidden = !working;
   $('sample').disabled = working;
+  threads.disabled = working || !parallel;
+  threads.title = fallback ? t('Worker startup failed. Retried with one thread.', '多线程启动失败，已用单线程重试。') :
+    parallel ? t('Thread limit for the next run', '下次分解的线程上限') :
+    t('Only one thread is available in this browser.', '当前浏览器环境仅支持单线程。');
+  $('timingDetails').hidden = !result;
   $('verified').hidden = $('actions').hidden = $('result').hidden = !result;
   $('message').hidden = !!result;
   $('message').classList.toggle('busy', working);
@@ -273,10 +295,14 @@ function render() {
   $('announce').textContent = status;
 }
 
-function abort(code = null) {
+function releaseWorker() {
   clearTimeout(timer);
   if (worker) worker.terminate();
   worker = null;
+}
+
+function abort(code = null) {
+  releaseWorker();
   phase = 'idle';
   failure = code;
   result = null;
@@ -307,24 +333,38 @@ function run(sample = null, seed = randomSeed(), initial = false) {
     input.focus();
     return;
   }
+  const count = budget();
+  if (worker && workerThreads !== count) releaseWorker();
   result = failure = null;
   phase = worker ? 'running' : 'loading';
   render();
+  // Only retry if the parallel module could not start. A timeout or a
+  // failed product check must never trigger a second factorization.
+  function failedLoad() {
+    if (count === 1) return abort('load');
+    releaseWorker();
+    threads.value = '1';
+    fallback = true;
+    phase = 'idle';
+    run(sample, seed, initial);
+  }
   try {
-    worker ??= new Worker(new URL('./worker.js?v=1cac43fc', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./worker.js' + revision, import.meta.url), { type: 'module' });
+    workerThreads = count;
   } catch {
-    abort('load');
-    return;
+    return failedLoad();
   }
   const instance = worker;
-  timer = setTimeout(() => abort('load'), 60000);
+  timer = setTimeout(failedLoad, 60000);
   instance.onerror = () => {
-    if (worker === instance) abort(phase === 'loading' ? 'load' : 'engine');
+    if (worker !== instance) return;
+    if (phase === 'loading') failedLoad();
+    else abort('engine');
   };
   instance.onmessage = ({ data }) => {
     if (worker !== instance) return;
     clearTimeout(timer);
-    if (data.type === 'error') return abort(data.code);
+    if (data.type === 'error') return data.code === 'load' ? failedLoad() : abort(data.code);
     if (data.type === 'running') {
       if (sample) {
         setEditor(data.coefficients);
@@ -336,14 +376,20 @@ function run(sample = null, seed = randomSeed(), initial = false) {
       phase = 'idle';
       result = data.result;
       elapsed = data.elapsed;
+      factorMs = data.factorMs;
     } else {
       return abort('engine');
     }
     render();
     if (!initial && data.type === 'result') revealResult();
   };
-  instance.postMessage({ coefficients: sample ? null : coefficients, sample, seed });
+  instance.postMessage({ coefficients: sample ? null : coefficients, sample, seed, threads: count });
 }
+
+threads.onchange = () => {
+  fallback = false;
+  if (worker && workerThreads !== budget()) releaseWorker();
+};
 
 const degreeInput = $('degree');
 const countInput = $('factorCount');
@@ -627,6 +673,7 @@ $('save').onclick = () => {
     ring: 'Z[x]', coefficientOrder: 'ascending', degree, height, coefficients,
     sample: drawnInput && { ...drawnInput, family: families[drawnInput.family].key },
     content: result.content, factors: result.factors, productVerified: true,
+    timing: { threads: result.threads, factorMs, totalMs: elapsed },
   };
   download('prism-degree-' + degree + '.json', JSON.stringify(data, null, 2) + '\n', 'application/json');
 };
@@ -638,6 +685,40 @@ $('language').onclick = event => {
   zh = language();
   translate();
 };
-read();
-translate();
-run(null, randomSeed(), true);
+// On static hosting, isolate only the calculator. One navigation is needed
+// after the first installation. Never reload over a user's edit or action.
+async function start() {
+  read();
+  translate();
+  let touched = false;
+  const interact = () => { touched = true; };
+  const events = ['input', 'pointerdown', 'keydown', 'click'];
+  if (capacity > 1 && self.crossOriginIsolated === false && self.isSecureContext &&
+      window.top === window && 'serviceWorker' in navigator) {
+    const key = 'prism-isolation-attempt';
+    let timer;
+    try {
+      if (!navigator.serviceWorker.controller && !sessionStorage.getItem(key)) {
+        for (const name of events) document.addEventListener(name, interact, true);
+        const ready = navigator.serviceWorker.register('./isolate.js' + revision, { scope: './' })
+          .then(() => navigator.serviceWorker.ready);
+        const registered = await Promise.race([ready, new Promise(resolve => {
+          timer = setTimeout(() => resolve(null), 3500);
+        })]);
+        if (registered?.scope === new URL('./', location.href).href && !touched &&
+            input.value === input.defaultValue) {
+          sessionStorage.setItem(key, '1');
+          location.reload();
+          return;
+        }
+      }
+    } catch {
+      // A blocked service worker or disabled storage leaves serial mode usable.
+    } finally {
+      clearTimeout(timer);
+      for (const name of events) document.removeEventListener(name, interact, true);
+    }
+  }
+  if (!touched) run(null, randomSeed(), true);
+}
+start();

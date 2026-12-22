@@ -24,7 +24,7 @@ An irreducible reduction of unchanged degree can end a call early. With many loc
 
 ### Large inputs with many local factors
 
-For a monic input of degree 512 through 4,096, the [prime search](Prism/core/large/multi.hpp) can rank candidates by the cost of computing $X^p$ modulo the input. A candidate must preserve the degree, give a nonzero constant term and yield a squarefree reduction. The single-threaded default takes the first admissible candidate in this search. [Distinct-degree factorization](Prism/core/large/shrink.hpp) reduces the working modulus as it removes factors.
+For a monic input of degree 512 through 4,096, the [prime search](Prism/core/large/multi.hpp) can rank candidates by the cost of computing $X^p$ modulo the input. A candidate must preserve the degree, give a nonzero constant term and yield a squarefree reduction. The single-threaded default takes the first admissible candidate in this search. With [parallelism enabled](Prism/README.md#threads-per-factorization), Prism can process two admissible primes concurrently. It chooses the image with fewer local factors, breaking ties by search order. The other image remains available for a verified quotient. [Distinct-degree factorization](Prism/core/large/shrink.hpp) reduces the working modulus as it removes factors.
 
 For a monic component of degree at least 384 with at least 48 local factors and no multiplicity list, the [word-size lift](Prism/core/large/shrink.hpp) balances groups by degree. It lifts their products, then refines each group at the same precision and restores the original indices. After exact division, [the quotient step](Prism/core/large/peel.hpp) can try another prime to reduce the number of remaining factors. Lifts are reused only at the same prime. A [product tree](Prism/core/src/projection.cpp) can speed up the final exact check.
 
@@ -66,7 +66,7 @@ The [benchmark directory](Benchmarks/REPRODUCING.md) contains the timing client,
 
 ### 高次输入与大量局部因子
 
-对 512 至 4,096 次首一多项式，[选素数程序](Prism/core/large/multi.hpp)可按计算 $X^p$ 模输入多项式的代价排列候选素数。模像须保持次数、常数项非零且无重因子。默认单线程配置取此轮搜索中首个合格的素数。[按次数分解](Prism/core/large/shrink.hpp)时，每次移去已分出的因子，后续模运算只处理剩余部分。
+对 512 至 4,096 次首一多项式，[选素数程序](Prism/core/large/multi.hpp)可按计算 $X^p$ 模输入多项式的代价排列候选素数。模像须保持次数、常数项非零且无重因子。默认单线程配置取此轮搜索中首个合格的素数。[开启并行](Prism/README.md#单次分解的线程数)后，Prism 可同时处理两个合格素数，选局部因子较少的模像，平手时按原搜索顺序选择。另一模像可供精确除法得到的商多项式复用。[按次数分解](Prism/core/large/shrink.hpp)时，每次移去已分出的因子，后续模运算只处理剩余部分。
 
 当首一分量的次数至少为 384、局部因子至少有 48 个且不带重数表时，[单字提升](Prism/core/large/shrink.hpp)按次数均衡分组，先提升各组乘积，再在相同精度下分别细分，恢复原来的局部因子编号。精确除法后，[处理商多项式](Prism/core/large/peel.hpp)时可以换素数来减少剩余局部因子数。只有素数不变时才能复用提升。最终的精确乘积可用[乘积树](Prism/core/src/projection.cpp)计算。
 

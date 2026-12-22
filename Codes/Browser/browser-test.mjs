@@ -8,8 +8,11 @@ import { parse, product, families, fitDegree } from '../../Factor/polynomial.js'
 const { chromium, firefox, webkit } = createRequire(import.meta.url)('playwright');
 const home = new URL(process.argv[2] || 'http://127.0.0.1:8765/Polynomial-Integer-Factor/');
 const calculator = new URL('Factor/', home);
-const wasm = await readFile(new URL('../../Factor/prism.wasm', import.meta.url));
-const revision = '?v=' + createHash('sha256').update(wasm).digest('hex').slice(0, 8);
+const digest = createHash('sha256');
+for (const file of ['prism.wasm', 'prism-mt.wasm']) {
+  digest.update(await readFile(new URL('../../Factor/' + file, import.meta.url)));
+}
+const revision = '?v=' + digest.digest('hex').slice(0, 8);
 const id = key => String(families.findIndex(f => f.key === key));
 const launch = process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {};
 const ready = async (page, timeout) => {
@@ -22,7 +25,10 @@ async function download(page, button) {
   return readFile(await file.path(), 'utf8');
 }
 async function json(page) {
-  const o = JSON.parse(await download(page, '#save'));
+  const { timing, ...o } = JSON.parse(await download(page, '#save'));
+  assert.ok(Number.isInteger(timing.threads) && timing.threads >= 1 && timing.threads <= 32);
+  assert.ok(timing.factorMs >= 0 && timing.totalMs >= 0 && timing.factorMs <= timing.totalMs + 1);
+  assert.ok((await page.textContent('#usedThreads')).includes('· ' + timing.threads + ' '));
   assert.equal(o.ring, 'Z[x]');
   assert.equal(o.productVerified, true);
   assert.equal(o.coefficientOrder, 'ascending');
@@ -174,7 +180,8 @@ async function functional(engine) {
     page.on('request', req => {
       const url = new URL(req.url());
       if (url.protocol === 'blob:' || url.protocol === 'data:') return;
-      const module = url.pathname.startsWith(calculator.pathname) && /\.(js|wasm)$/.test(url.pathname);
+      const module = url.pathname.startsWith(calculator.pathname) &&
+        /\.(js|wasm|css)$/.test(url.pathname);
       const validQuery = module ? url.search === revision : ['', '?lang=zh'].includes(url.search);
       if (url.origin !== home.origin || req.method() !== 'GET' || !validQuery) {
         unwanted.push(req.url());
@@ -191,6 +198,12 @@ async function functional(engine) {
       }));
     }
     assert.equal(page.url(), calculator.href);
+    const limit = await page.evaluate(() => Math.min(8, navigator.hardwareConcurrency || 1));
+    if (limit > 1) {
+      assert.ok(await page.evaluate(() => crossOriginIsolated && typeof SharedArrayBuffer === 'function'));
+      assert.equal(await page.inputValue('#threads'), '0');
+      assert.equal(await page.textContent('#usedThreads'), '· ' + limit + ' threads');
+    }
     assert.equal(await page.inputValue('#family'), id('eisen'));
     assert.equal(await page.locator('#family option', { hasText: 'Eisenstein' }).count(), 1);
     assert.equal(await page.inputValue('#factorCount'), '2');
@@ -207,6 +220,16 @@ async function functional(engine) {
     const start = await json(page);
     assert.equal(start.degree, 5);
     assert.equal(start.factors.length, 3);
+    if (limit > 1) {
+      for (const count of ['1', '2', '0']) {
+        await page.selectOption('#threads', count);
+        await page.click('#factor');
+        await ready(page);
+        assert.deepEqual(await json(page), start);
+        const n = Number(count) || limit;
+        assert.equal(await page.textContent('#usedThreads'), '· ' + n + (n === 1 ? ' thread' : ' threads'));
+      }
+    }
     assert.equal(await download(page, '#saveText'), product(start));
     assert.ok(await page.isHidden('#saveInput'));
     assert.equal(await page.locator('#expression .part').count(), 3);
@@ -340,14 +363,55 @@ async function functional(engine) {
 }
 for (const engine of [chromium, firefox, webkit]) await functional(engine);
 
+async function parallelRecovery(browser) {
+  const page = await browser.newPage();
+  await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 3 }));
+  await page.goto(calculator.href);
+  await ready(page);
+  assert.equal(await page.textContent('#usedThreads'), '· 3 threads');
+  await page.selectOption('#threads', '1');
+  await page.fill('#degree', '128');
+  await page.fill('#factorCount', '7');
+  await page.fill('#seed', '42');
+  await page.click('#sample');
+  await ready(page);
+  const serial = await json(page);
+  const parallelWasm = '**/prism-mt.wasm' + revision;
+  let blocked = 0;
+  await page.route(parallelWasm, r => {
+    ++blocked;
+    return r.fulfill({ status: 404, body: 'missing threaded module' });
+  });
+  await page.selectOption('#threads', '0');
+  await page.click('#sample');
+  await ready(page);
+  assert.ok(blocked > 0);
+  assert.equal(await page.textContent('#usedThreads'), '· 1 thread');
+  assert.equal(await page.inputValue('#threads'), '1');
+  assert.deepEqual(await json(page), serial);
+  await page.unroute(parallelWasm);
+  await page.selectOption('#threads', '0');
+  await page.click('#sample');
+  await ready(page);
+  assert.equal(await page.textContent('#usedThreads'), '· 3 threads');
+  assert.deepEqual(await json(page), serial);
+  await page.close();
+  console.log('Three-core limit, missing parallel module, serial fallback and parallel retry passed');
+}
+
 // Check the compact layout and failure recovery in a real worker.
 async function interaction() {
   const browser = await chromium.launch(launch);
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await parallelRecovery(browser);
+    // This context also checks that the serial build works on static hosts
+    // when the user has turned service workers off.
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     page.setDefaultTimeout(7000);
     await page.goto(calculator.href);
     await ready(page);
+    assert.equal(await page.inputValue('#threads'), '1');
+    assert.equal(await page.textContent('#usedThreads'), '· 1 thread');
     for (const lang of ['en', 'zh-CN']) {
       if ((await page.getAttribute('html', 'lang')) !== lang) await page.click('#language');
       await page.evaluate(() => document.fonts.ready);

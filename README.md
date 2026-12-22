@@ -65,7 +65,7 @@ Polynomial-Integer-Factor/
 │   └── appendices/           Comparisons, matrix multiplication and recursive reduction
 ├── Pseudo-Proofs/            Modular proofs, references and dependency graph
 │   └── dependencies.html     Self-contained offline proof reader
-├── Factor/                   Browser calculator and compiled WebAssembly module
+├── Factor/                   Browser calculator and WebAssembly modules
 ├── Codes/
 │   ├── Prism/                Installable C++20 library, examples and tests
 │   ├── Browser/              C++ interface, WebAssembly build and browser tests
@@ -85,7 +85,7 @@ Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-
 
 [Prism](Codes/Prism/README.md#english) adapts the single-projection idea of Algorithm 1 for recombination, with prime selection, grouped Hensel lifting, early reconstruction and exact checks. Some calls finish before any projection. The two theorems concern the algorithms in the paper. The [measured implementation](Codes/IMPLEMENTATION.md#english) uses its own reduction routines and FLINT's LLL routines. It implements neither the recursive reduction of Appendix C nor Algorithm 2.
 
-[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from eight input families. For Eisenstein examples, set the factor count to 1 for an irreducible polynomial or choose several distinct factors with randomly assigned degrees. The calculator runs Prism locally on one thread via WebAssembly and verifies the product. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
+[Try Prism in the browser](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/). Enter a polynomial or a coefficient list, or choose a degree and draw from eight input families. For Eisenstein examples, set the factor count to 1 for an irreducible polynomial or choose several distinct factors with randomly assigned degrees. The calculator verifies the product locally. It defaults to at most eight threads, offers a thread selector and falls back to one thread when shared memory is unavailable. The native C++ library defaults to one thread. Set `options.threads = prism::auto_threads` to use up to eight available cores or specify a count such as `options.threads = 4`. To preview a checkout, run `python3 Codes/Browser/preview.py` and open the printed URL. The [build and test guide](Codes/Browser/BUILD.md) explains the browser limits. Browser timings are separate from the native measurements below.
 
 [Section 9](Paper/sections/09-experiments.tex) compares Prism and FLINT 3.6.0 on one machine. We used 89 settings and 2,016 inputs per setting, with one single-threaded call per method on each input. The settings and seeds were also used during development. Default Prism had a lower median and lower mean times for the slowest 5% and 1% in each setting. The median FLINT-to-Prism ratios across settings were **12.88×**, **11.83×** and **11.94×**, respectively.
 
@@ -193,7 +193,7 @@ Polynomial-Integer-Factor/
 
 [Prism](Codes/Prism/README.md#中文) 借鉴算法 1 的单投影重组思路，并加入选素数、分组 Hensel 提升、提前重建和精确检验。部分输入可在投影之前完成分解。两条定理分析的是论文中的算法原型。[实测版本](Codes/IMPLEMENTATION.md#中文) 采用自有的约化程序及 FLINT 的 LLL 程序，未使用附录 C 的递归约化，也未实现算法 2。
 
-[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从八类算例中随机抽取。艾森斯坦算例还可指定不同因子的个数，填 1 即生成不可约多项式。浏览器通过 WebAssembly 在本机单线程运行 Prism，并验证乘积。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。下文的实验只统计原生程序。
+[在线试用 Prism](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Factor/?lang=zh)。可以输入多项式或系数表，也可以指定次数，从八类算例中随机抽取。艾森斯坦算例还可指定不同因子的个数，填 1 即生成不可约多项式。计算器在本机分解并验证乘积，默认自动选择至多 8 个线程，也可手动指定。浏览器无法共享内存时使用单线程。原生 C++ 库默认使用单线程，设置 `options.threads = prism::auto_threads` 可自动选用至多 8 个可用核心，也可直接设置 `options.threads = 4`。在仓库根目录运行 `python3 Codes/Browser/preview.py`，打开终端显示的地址即可本地预览。浏览器限制见[构建与测试说明](Codes/Browser/BUILD.md#中文)。下文的实验只统计原生程序。
 
 [第 9 节](Paper/sections/09-experiments.tex) 在同一台机器上比较 Prism 与 FLINT 3.6.0。实验共 89 组，每组 2,016 个输入，每种方法对每个输入各作一次单线程分解。参数和种子也用于开发测试。每组中，默认 Prism 的中位时间、最慢 5% 和最慢 1% 的平均时间均较短。逐组计算 FLINT 与 Prism 的对应时间之比，再对 89 组等权取中位数，三项依次为 **12.88 倍**、**11.83 倍**和 **11.94 倍**。
 

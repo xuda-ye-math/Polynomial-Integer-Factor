@@ -69,7 +69,7 @@ function run(text, seed = 1234) {
   const bytes = new TextEncoder().encode(text);
   assert.ok(bytes.length <= limits.input);
   api.HEAPU8.set(bytes, Number(api._prism_input()));
-  return output(api._prism_run(bytes.length, seed));
+  return output(api._prism_run(bytes.length, seed, 1));
 }
 const sample = (index, degree, seed, count = 1) => output(api._prism_sample(index, degree, seed, count));
 
@@ -99,7 +99,11 @@ assert.equal(run('0').error, 'zero');
 for (const bad of ['', '\n1', '3\n', 'x', '--3', '1\n\n2', '1\0x', '8'.repeat(8193)]) {
   assert.equal(run(bad).error, 'invalid');
 }
-assert.equal(output(api._prism_run(limits.input + 1, 0)).error, 'invalid');
+assert.equal(output(api._prism_run(limits.input + 1, 0, 1)).error, 'invalid');
+assert.equal(output(api._prism_run(1, 0, 2)).error, 'threads');
+assert.equal(output(api._prism_run(1, 0, 0)).error, 'threads');
+assert.equal(check(quartic).threads, 1);
+assert.ok(api._prism_factor_ms() >= 0);
 assert.equal(product(check(['-90071992547409931235'])), '-90071992547409931235');
 assert.equal(product(check(['1'])), '1');
 assert.equal(product(check(parse('x^4096', 'sparse'))), 'x^4096');

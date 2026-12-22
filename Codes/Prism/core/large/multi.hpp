@@ -165,7 +165,7 @@ struct Bank {
     std::unique_ptr<Image[]> images;
     std::vector<int> spare;
     bool choose(ModFac& local,ulong& p,const fmpz_poly_t f,Run& run) {
-        const int cap=std::clamp(flint_get_num_threads(),1,32);
+        const int cap=thread_limit;
         const char* env=std::getenv("PRISM_WIDTH");
         int width=std::clamp(env?std::atoi(env):2,1,enabled("PRISM_SERIAL_PAIR") ? std::max(2,cap) : cap);
         const bool first=enabled("PRISM_FIRST");
@@ -233,7 +233,7 @@ inline bool reuse(ModFac& mod,ulong& p,const Poly& f,const Local& previous,
     if(parent.p==previous.p)return false;
     Image remaining;
     if(!remaining.restrict_to(parent,f) || size_t(remaining.rank)>=old_count)return false;
-    int cap=std::min<int>(flint_get_num_threads(),remaining.blocks.a.num);
+    int cap=std::min<int>(thread_limit,remaining.blocks.a.num);
     bool complete=true;
     for(slong j=0;j<remaining.blocks.a.num;++j)if(!remaining.pieces[j].a.num)complete=false;
     if(complete)remaining.split();

@@ -14,6 +14,9 @@ using Statistics=sp::Stats;
 using Status=sp::Status;
 using sp::status_name;
 using sp::reconstructs;
+using sp::auto_threads;
+using sp::max_threads;
+using sp::default_threads;
 
 // out is initialized by the caller. f must not alias out or its factors.
 // Only Status::Ok produces a factorization. The input is read-only.

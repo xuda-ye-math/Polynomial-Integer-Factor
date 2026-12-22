@@ -80,7 +80,7 @@ void small(){
 }
 // Sixty-four distinct monic Eisenstein factors give a known factorization
 // at degree 512 and exercise the large-input paths without a timed workload.
-void grouped(){
+void grouped(int threads=1){
     Polynomial f,g;
     fmpz_poly_one(f.p);
     prism::Factors expected;
@@ -96,15 +96,44 @@ void grouped(){
         prism::Factors result;
         prism::Options options;
         options.same_front=matched;
-        require(prism::factor(result,f.p,options)==prism::Status::Ok);
+        options.threads=threads;
+        prism::Statistics stats;
+        const int host=flint_get_num_threads();
+        require(prism::factor(result,f.p,options,&stats)==prism::Status::Ok);
+        require(stats.threads==(threads==prism::auto_threads ? prism::default_threads() : threads));
+        require(flint_get_num_threads()==host);
         require(prism::reconstructs(result.get(),f.p) && sp::same(result.get(),expected.get()));
     }
+}
+void limits(){
+    require(prism::Options{}.threads==1);
+    require(prism::default_threads()>=1 && prism::default_threads()<=8);
+    Polynomial f;
+    prism::Factors result;
+    prism::Options opt;
+    prism::Statistics stats;
+    for(int n:{-1,prism::max_threads+1}){
+        bool threw=false;
+        opt.threads=n;
+        try{(void)prism::factor(result,f.p,opt);}
+        catch(const std::invalid_argument&){threw=true;}
+        require(threw);
+    }
+#if FLINT_USES_TLS && FLINT_USES_PTHREAD
+    flint_set_num_threads(3);
+    require(prism::factor(result,f.p,{},&stats)==prism::Status::Zero);
+    require(stats.threads==1 && flint_get_num_threads()==3);
+    grouped();
+    grouped(prism::auto_threads);
+    grouped(3);
+    flint_set_num_threads(1);
+#endif
 }
 void concurrent(){
     bool ok[3]={};
     std::thread workers[3];
     for(int i=0;i<3;++i)workers[i]=std::thread([&,i](){
-        try{small();ok[i]=true;}catch(...){}
+        try{small();grouped(i+1);ok[i]=true;}catch(...){}
         flint_cleanup();
     });
     for(auto& t:workers)t.join();
@@ -125,7 +154,10 @@ void extra(const char* path,int count){
 int main(int argc,char** argv){
     flint_set_num_threads(1);
     try{
-        small();grouped();concurrent();
+        small();grouped();limits();
+#if FLINT_USES_TLS
+        concurrent();
+#endif
         for(int j=1;j<argc;j+=2){
             require(j+1<argc);
             extra(argv[j],std::stoi(argv[j+1]));

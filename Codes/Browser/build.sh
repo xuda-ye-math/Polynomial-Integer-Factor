@@ -4,6 +4,34 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 work=${PRISM_BUILD:-"$root/build/browser"}
+variant=${PRISM_VARIANT:-both}
+case "$variant" in
+    both)
+        PRISM_VARIANT=single bash "$here/build.sh"
+        PRISM_VARIANT=threads bash "$here/build.sh"
+        exit 0 ;;
+    single)
+        name=prism
+        thread_flags=()
+        thread_safe=--disable-thread-safe
+        pthread=--disable-pthread
+        link_flags=()
+        ;;
+    threads)
+        name=prism-mt
+        work="$work/threads"
+        PRISM_PREFIX=${PRISM_THREADS_PREFIX:-}
+        thread_flags=(-pthread)
+        thread_safe=--enable-thread-safe
+        pthread=--enable-pthread
+        # The main Wasm instance runs in a dedicated worker. Its synchronous
+        # joins require a ready pool before the first call into Prism.
+        link_flags=(-sDEFAULT_PTHREAD_STACK_SIZE=2097152
+                    "-sPTHREAD_POOL_SIZE=(Module['prismThreads']||1)-1"
+                    -sPTHREAD_POOL_SIZE_STRICT=2)
+        ;;
+    *) echo "PRISM_VARIANT must be single, threads or both" >&2; exit 1 ;;
+esac
 mkdir -p "$work"
 cd "$work"
 work=$PWD
@@ -18,9 +46,9 @@ emcc --version | grep -F ' 7.0.5 ' >/dev/null || {
 }
 export EMCC_CORES="$jobs"
 export CC=emcc CXX=em++ AR=emar NM=emnm RANLIB=emranlib STRIP=emstrip CC_FOR_BUILD=cc
-export CFLAGS="-m64 -O2 -fno-strict-aliasing -ffunction-sections -fdata-sections -ffile-prefix-map=$work=/build"
+export CFLAGS="${thread_flags[*]} -m64 -O2 -fno-strict-aliasing -ffunction-sections -fdata-sections -ffile-prefix-map=$work=/build"
 export CXXFLAGS="$CFLAGS -fexceptions"
-export CPPFLAGS="-I$prefix/include" LDFLAGS="-m64 -L$prefix/lib"
+export CPPFLAGS="-I$prefix/include" LDFLAGS="${thread_flags[*]} -m64 -L$prefix/lib"
 common=(--host=wasm64-unknown-emscripten --build="$(cc -dumpmachine)" --prefix="$prefix"
         --enable-static --disable-shared)
 mkdir -p dist src obj "$target"
@@ -50,7 +78,7 @@ if [[ -z ${PRISM_PREFIX:-} && ! -e prefix/.built-7.0.5 ]]; then
     )
     (
         cd src/mpfr-4.2.2
-        ./configure "${common[@]}" --with-gmp="$prefix" --disable-thread-safe \
+        ./configure "${common[@]}" --with-gmp="$prefix" "$thread_safe" \
             --disable-shared-cache --disable-decimal-float --disable-float128
         make -j"$jobs"
         make install
@@ -58,7 +86,7 @@ if [[ -z ${PRISM_PREFIX:-} && ! -e prefix/.built-7.0.5 ]]; then
     (
         cd src/flint-3.6.0
         ./configure "${common[@]}" --with-gmp="$prefix" --with-mpfr="$prefix" \
-            --disable-assembly --disable-pthread --disable-thread-safe \
+            --disable-assembly "$pthread" "$thread_safe" \
             --disable-debug --disable-gmp-internals
         # Use a response file for the full archive. FLINT's default merge
         # uses the host linker, and the expanded object list exceeds ARG_MAX.
@@ -75,7 +103,7 @@ fi
 prism="$root/Codes/Prism"
 core="$prism/core"
 bench="$root/Codes/Benchmarks"
-flags=(-m64 -O2 -fno-strict-aliasing -ffunction-sections -fdata-sections
+flags=("${thread_flags[@]}" -m64 -O2 -fno-strict-aliasing -ffunction-sections -fdata-sections
        "-ffile-prefix-map=$prefix=/deps" "-ffile-prefix-map=$root=/prism"
        -DSP_SCALAR_DIGITS=1 -I"$prism/include" -I"$prism/include/prism/detail"
        -I"$core/include" -I"$core/large" -I"$bench"
@@ -98,11 +126,17 @@ for file in "$core"/src/{prototype,rows,wordlift,classical}.cpp \
 done
 
 # Preserve the library's LP64 ABI internally and lower memory accesses to wasm32.
-em++ -O2 -msimd128 -sMEMORY64=2 -fwasm-exceptions --no-entry \
+em++ "${thread_flags[@]}" "${link_flags[@]}" -O2 -msimd128 -sMEMORY64=2 -fwasm-exceptions --no-entry \
     -sMODULARIZE=1 -sEXPORT_NAME=createPrism -sEXPORT_ES6=1 -sENVIRONMENT=worker \
     -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=536870912 -sINITIAL_MEMORY=33554432 \
     -sSTACK_SIZE=8388608 -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 \
-    -sEXPORTED_FUNCTIONS='["_prism_input","_prism_input_capacity","_prism_run","_prism_output","_prism_sample"]' \
+    -sEXPORTED_FUNCTIONS='["_prism_input","_prism_input_capacity","_prism_run","_prism_factor_ms","_prism_output","_prism_sample"]' \
     -sEXPORTED_RUNTIME_METHODS='["HEAPU8"]' \
-    "${objects[@]}" "$prefix"/lib/{libflint,libmpfr,libgmp}.a -o prism.js
-install -m 644 prism.js prism.wasm "$target"
+    "${objects[@]}" "$prefix"/lib/{libflint,libmpfr,libgmp}.a -o "$name.js"
+if [[ "$variant" == threads ]]; then
+    # Preserve the module revision on nested worker requests. The generated
+    # relative URL would otherwise discard the cache-busting query string.
+    grep -Fq 'new Worker(new URL("prism-mt.js",import.meta.url),' "$name.js"
+    sed -i 's/new Worker(new URL("prism-mt.js",import.meta.url),/new Worker(import.meta.url,/' "$name.js"
+fi
+install -m 644 "$name.js" "$name.wasm" "$target"

@@ -8,6 +8,10 @@
 #include <vector>
 
 namespace sp::large {
+// Workers start with a budget of one, so nested work cannot create a
+// second team. factor_large scopes this limit to the current call.
+inline thread_local int thread_limit=1;
+
 // Every caller passes a squarefree, full-degree image. FLINT's equal-degree
 // decomposition is independent for different distinct-degree blocks.
 inline void factor_image(ModFac& factors, const ModPoly& image) {
@@ -16,7 +20,7 @@ inline void factor_image(ModFac& factors, const ModPoly& image) {
         nmod_poly_factor(factors, image);
         return;
     }
-    const int cap = flint_get_num_threads();
+    const int cap = thread_limit;
     using Clock = std::chrono::steady_clock;
     auto start = Clock::now();
     ModPoly monic(image.a.mod.n);
@@ -24,10 +28,7 @@ inline void factor_image(ModFac& factors, const ModPoly& image) {
     ModFac blocks;
     std::vector<slong> degrees(n + 1);
     slong* d = degrees.data();
-    if (cap > 1 && n + 1 > 256 * cap)
-        nmod_poly_factor_distinct_deg_threaded(blocks, monic, &d);
-    else
-        nmod_poly_factor_distinct_deg(blocks, monic, &d);
+    nmod_poly_factor_distinct_deg(blocks, monic, &d);
     auto split = Clock::now();
     const slong count = blocks.a.num;
     if (count < 1 || count > n) throw std::runtime_error("invalid block count");

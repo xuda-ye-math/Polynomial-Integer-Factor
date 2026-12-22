@@ -4,7 +4,7 @@
 
 ## English
 
-[Factor/](../../Factor/) is the static calculator for the project site. The checkout includes a single-threaded WebAssembly build of [the Prism library](../Prism/README.md#english). The worker uses the default prime selection and checks each product exactly. The native timings in Section 9 do not include browser calls. Serve it over HTTP and use a browser that supports JavaScript modules, dedicated workers, WebAssembly SIMD and WebAssembly exceptions. All input and arithmetic stay on the device.
+[Factor/](../../Factor/) is the static calculator for the project site. The checkout includes single-threaded and multithreaded WebAssembly builds of [the Prism library](../Prism/README.md#english). The worker uses the default prime selection and checks each product exactly. The native timings in Section 9 do not include browser calls. Serve it over HTTPS or on localhost and use a browser that supports JavaScript modules, dedicated workers, WebAssembly SIMD and WebAssembly exceptions. All input and arithmetic stay on the device.
 
 ### Preview and test
 
@@ -23,9 +23,16 @@ node Codes/Browser/test.mjs
 npm install --prefix build/browser-tests --no-save playwright@1.62.1
 build/browser-tests/node_modules/.bin/playwright install chromium firefox webkit
 NODE_PATH="$PWD/build/browser-tests/node_modules" node Codes/Browser/browser-test.mjs
+NODE_PATH="$PWD/build/browser-tests/node_modules" node Codes/Browser/timing.mjs
 ```
 
-Browser tests require the OS libraries used by Playwright. Set `CHROME_BIN` to a local Chrome executable to use it in place of the bundled Chromium. To test another port, pass the **project root URL** including its trailing slash to `browser-test.mjs`.
+Browser tests require the OS libraries used by Playwright. Set `CHROME_BIN` to a local Chrome executable to use it in place of the bundled Chromium. To test another port, pass the **project root URL** including its trailing slash to `browser-test.mjs`. Both scripts accept this URL. The [timing script](timing.mjs) generates the degree-4,000 Eisenstein product with 100 factors and seed 2859365312. It checks the dense input digest and exact factor list, warms both modes, alternates the order for five rounds and writes individual measurements and medians in JSON Lines format. Set `ROUNDS` to change the repeat count or `BROWSERS=chromium,firefox` to select engines. The comparison requires at least two reported logical cores and checks that the parallel run really used the requested limit.
+
+### Browser threads
+
+The selector starts on **Auto**, which uses the smaller of eight and `navigator.hardwareConcurrency`. The browser reports logical cores. Choose 1 to run the serial module or select a specific limit up to the smaller of 32 and the reported core count. Both the editor and **Draw & factor** use the selection. The number beside the result is the limit used for that result. Small inputs may have no parallel work.
+
+[WebAssembly threads](https://emscripten.org/docs/porting/pthreads.html) require shared memory and a [cross-origin isolated context](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated). On a configurable server, send `Cross-Origin-Opener-Policy: same-origin` on the calculator and `Cross-Origin-Embedder-Policy: require-corp` on the calculator and its worker scripts. On a static host without these headers, [isolate.js](../../Factor/isolate.js) adds them within `Factor/`. The first visit can reload once, before any interaction. The service worker stores no responses or inputs. If isolation is unavailable or the parallel module fails to load, Prism runs in one thread. Stopping the calculation terminates its worker and pool.
 
 ### Rebuild the module
 
@@ -41,26 +48,27 @@ JOBS=6 bash Codes/Browser/build.sh
 node Codes/Browser/test.mjs
 ```
 
-[build.sh](build.sh) checks the SHA-256 digests of [GMP 6.3.0](https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz), [MPFR 4.2.2](https://www.mpfr.org/mpfr-4.2.2/mpfr-4.2.2.tar.xz) and [FLINT 3.6.0](https://flintlib.org/download/flint-3.6.0.tar.gz). It cross-compiles the three source archives, [Prism](../Prism/), the [input generators](../Benchmarks/cases.cpp) and [bridge.cpp](bridge.cpp). It installs only `prism.js` and `prism.wasm` into `Factor/`. Replace the two files together. For publication, set the `?v=` values in `Factor/index.html`, `Factor/app.js` and `Factor/worker.js` to the first eight hexadecimal digits of the SHA-256 of `prism.wasm`. The worker passes the same value to the WebAssembly loader. The browser checks expect that revision.
+[build.sh](build.sh) checks the SHA-256 digests of [GMP 6.3.0](https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz), [MPFR 4.2.2](https://www.mpfr.org/mpfr-4.2.2/mpfr-4.2.2.tar.xz) and [FLINT 3.6.0](https://flintlib.org/download/flint-3.6.0.tar.gz). It cross-compiles the three source archives, [Prism](../Prism/), the [input generators](../Benchmarks/cases.cpp) and [bridge.cpp](bridge.cpp). It installs `prism.js` and `prism.wasm` for serial runs, and `prism-mt.js` and `prism-mt.wasm` for parallel runs. Replace both pairs together. Use the first eight hexadecimal digits of `cat Factor/prism.wasm Factor/prism-mt.wasm | sha256sum` for the `?v=` values in `Factor/index.html`, `Factor/credits.html`, `Factor/app.js`, `Factor/factor.css` and `Factor/worker.js`. Worker imports and WebAssembly requests inherit that revision.
 
-Prism requires a 64-bit `long` and 64-bit FLINT limbs. Emscripten 7.0.5 preserves that interface with `-m64` and lowers memory addresses to 32 bits at link time with `-sMEMORY64=2`. The pinned compiler warns that this link mode is deprecated. Recheck both the ABI and the browser tests before updating the toolchain. The compiler uses WebAssembly SIMD for the byte operations in [finite-field elimination](../Prism/core/large/finite.cpp). The digit kernel stays scalar. The module runs in one worker with 32 MiB of initial linear memory and a 512 MiB growth limit.
+Prism requires a 64-bit `long` and 64-bit FLINT limbs. Emscripten 7.0.5 preserves that interface with `-m64` and lowers memory addresses to 32 bits at link time with `-sMEMORY64=2`. The pinned compiler warns that this link mode is deprecated. Recheck both the ABI and the browser tests before updating the toolchain. The compiler uses WebAssembly SIMD for the byte operations in [finite-field elimination](../Prism/core/large/finite.cpp). The digit kernel stays scalar. Both builds start with 32 MiB of linear memory and can grow to 512 MiB. The threaded module uses a shared heap. A dedicated worker runs the main call and preloads one fewer helper than the selected limit. Changing the limit replaces the pool on the next call.
 
 Only the browser build of `finite.cpp` includes [finite-wasm.hpp](finite-wasm.hpp). It keeps the row update in a separate function so the browser can optimize it during the first elimination. Four SIMD vectors cover a 64-byte block. The build script pins the interleave and unroll settings for Emscripten 7.0.5. When changing compilers, compare first and repeated calls in ordinary browser releases as well as running the automated tests.
 
-The default dependency cache is `build/browser/prefix`. Use absolute paths without spaces. Choose a new `PRISM_BUILD` for a clean dependency build. To relink with modified Emscripten libraries, set `PRISM_PREFIX` to a compatible installation containing `include/` and `lib/{libflint,libmpfr,libgmp}.a`. This skips dependency downloads and recompiles the application. For example, after the first build run
+The two build trees use `build/browser/prefix` and `build/browser/threads/prefix`. The parallel tree compiles GMP, MPFR, FLINT and Prism with `-pthread` and enables thread-local storage. Use `PRISM_VARIANT=single` or `PRISM_VARIANT=threads` to build only one variant. The default builds both. Set `PRISM_BUILD` to choose a clean build directory. To relink against local static dependencies, point each prefix to an installation containing `include/` and `lib/{libflint,libmpfr,libgmp}.a`. Use absolute paths without spaces. After the first build run
 
 ```sh
-PRISM_PREFIX="$PWD/build/browser/prefix" PRISM_TARGET="$PWD/build/relinked" \
+PRISM_PREFIX="$PWD/build/browser/prefix" PRISM_THREADS_PREFIX="$PWD/build/browser/threads/prefix" \
+  PRISM_TARGET="$PWD/build/relinked" \
   bash Codes/Browser/build.sh
 ```
 
-Copy the two relinked files to `Factor/` for testing. The [source notice](../Prism/NOTICE.md) covers code adapted from FLINT. See the [LGPL](../Prism/licenses/COPYING.LESSER), [GPL](../Prism/licenses/COPYING), [toolchain notices](LICENSES.txt) and [browser credits](../../Factor/credits.html).
+Copy the four relinked files to `Factor/` for testing. The [source notice](../Prism/NOTICE.md) covers code adapted from FLINT. See the [LGPL](../Prism/licenses/COPYING.LESSER), [GPL](../Prism/licenses/COPYING), [toolchain notices](LICENSES.txt) and [browser credits](../../Factor/credits.html).
 
 ### Calculation and input families
 
 [polynomial.js](../../Factor/polynomial.js) parses sparse terms or dense lists without rounding coefficients. [worker.js](../../Factor/worker.js) passes decimal integers in ascending degree order to `prism::factor`. The interface returns the signed content as one integer and each primitive factor with its multiplicity. It calls `prism::reconstructs` before publishing a product. The check verifies multiplication. Irreducibility is supplied by the factorization algorithm. The JSON export preserves integer coefficients as strings. **Copy input** copies the current input format or just the selected text. **Copy** in the result panel copies the full product. For a long input, the TXT button next to the editor saves its full contents in the current format. The result panel offers the complete product as TXT and the input and all factors as JSON. Ellipses appear only in the preview. Use **Expand full product** to display every factor.
 
-The browser limits are 4096 degrees, 8192 decimal digits per coefficient, 8192 sparse terms before merging and 4,194,304 characters each for the input and the normalized list. The result buffer allows 4 MiB. The page stops factorization after 30 seconds. Loading the module and generating an input have a separate 60-second deadline. Large inputs can run out of memory or time below the entry limits. The displayed time covers the local factorization call, verification and serialization. It excludes sampling, download and rendering. The paper uses native timings.
+The browser limits are 4096 degrees, 8192 decimal digits per coefficient, 8192 sparse terms before merging and 4,194,304 characters each for the input and the normalized list. The result buffer allows 4 MiB. The page stops factorization after 30 seconds. Loading the module and generating an input have a separate 60-second deadline. Large inputs can run out of memory or time below the entry limits. The displayed total covers reading coefficients, factoring, verifying and serializing. It excludes sampling, module download, worker setup and rendering. The JSON field `timing` records `threads`, `factorMs` for the call to `prism::factor` and `totalMs` for the displayed time. The paper uses native timings.
 
 The [generator table](bridge.cpp) supplies fixed widths to [cases.cpp](../Benchmarks/cases.cpp) and [cases.inc](../Benchmarks/cases.inc). Width `b` is a generator parameter. The reported `H` is computed from the resulting polynomial. A blank seed draws a fresh unsigned 32-bit integer. The family, adjusted degree, factor count (when shown) and seed reproduce an input.
 
@@ -81,7 +89,15 @@ Only the generator adjusts the degree. The `sd` family uses the nearest power of
 
 ## 中文
 
-[Factor/](../../Factor/) 是项目主页的静态计算器。仓库已包含由 [Prism 库](../Prism/README.md#中文)编译的单线程 WebAssembly 模块。计算在一个 Web Worker 中使用默认选素数方案，结果经过精确乘回核验。论文第 9 节只统计原生程序的用时。在仓库根目录执行 `python3 Codes/Browser/preview.py`，即可打开[中文计算器](http://127.0.0.1:8765/Polynomial-Integer-Factor/Factor/?lang=zh)。预览服务需要 Python 3.9 或以上版本及 Git，只监听本机地址。请通过 HTTP 访问，浏览器可能阻止本地文件载入模块和工作线程。
+[Factor/](../../Factor/) 是项目主页的静态计算器。仓库已包含由 [Prism 库](../Prism/README.md#中文)编译的单线程与多线程 WebAssembly 模块。两者都在本机完成计算并精确乘回核验。论文第 9 节只统计原生程序的用时。在仓库根目录执行 `python3 Codes/Browser/preview.py`，即可打开[中文计算器](http://127.0.0.1:8765/Polynomial-Integer-Factor/Factor/?lang=zh)。预览服务需要 Python 3.9 或以上版本及 Git，只监听本机地址。请通过 HTTP 访问，浏览器可能阻止本地文件载入模块和工作线程。
+
+### 线程与计时
+
+网页默认选择“自动”，取 8 与浏览器报告的可用逻辑核心数的较小值。选择 1 即使用单线程模块，也可手动指定线程上限，至多为 32 且不超过浏览器报告的数量。手动输入和随机抽样共用这个选项。结果旁的数字是当次分解的线程上限，小输入可能只用一个线程。
+
+[浏览器并行](https://emscripten.org/docs/porting/pthreads.html)需要共享内存和跨源隔离。配置服务器时，给计算器页面设置 `Cross-Origin-Opener-Policy: same-origin`，给页面和工作线程脚本设置 `Cross-Origin-Embedder-Policy: require-corp`。在没有这些响应头的静态站点上，[isolate.js](../../Factor/isolate.js) 只为 `Factor/` 下的计算器和工作线程模块补充响应头。首次访问可能在交互前重新载入一次。服务工作线程不保存页面或用户输入。若无法隔离或多线程模块加载失败，计算器会退回单线程。点击停止会终止本次任务和线程池。
+
+[计时脚本](timing.mjs)通过实机浏览器测试种子 2859365312 的 4000 次、100 因子艾森斯坦乘积。分别预热单线程和自动模式，交错执行 5 轮，逐次核对输入摘要和因子列表，以 JSON Lines 格式输出每轮数据和中位数。可设 `ROUNDS` 调整轮数，用 `BROWSERS=chromium,firefox` 选择浏览器。报告的逻辑核心数须至少为 2。脚本会检查自动模式确实启用了多线程。
 
 ### 计算过程
 
@@ -91,13 +107,15 @@ Only the generator adjusts the degree. The `sd` family uses the nearest power of
 
 艾森斯坦算例的因子数可取 1 到 `d`，默认为 2。填 1 即生成一个不可约多项式。填多个时，每个因子先分得一次，其余次数随机分配。若分配完全相等且 `d` 大于因子数，则从一个因子移一次给另一个因子。各因子首一，满足素数 2 的艾森斯坦判别法。常数项从模 4 余 2 的整数中不放回抽取，因子数大时扩大抽取范围。Prism 只接收展开后的乘积。JSON 中的 `sample.factorCount` 记录因子数。原生基准测试的次数分配保持不变。
 
-次数上限为 4096，每个系数至多 8192 位十进制数字，合并前的稀疏项数至多 8192。原始输入和规范化系数表各限 4,194,304 个字符，输出限 4 MiB。模块加载和抽样共限 60 秒，分解限 30 秒。即使满足输入限制，大算例也可能耗尽时间或内存。页面计时包含分解、乘积验证和结果序列化，不含下载、抽样和排版。论文的实验数据来自原生程序。
+次数上限为 4096，每个系数至多 8192 位十进制数字，合并前的稀疏项数至多 8192。原始输入和规范化系数表各限 4,194,304 个字符，输出限 4 MiB。模块加载和抽样共限 60 秒，分解限 30 秒。即使满足输入限制，大算例也可能耗尽时间或内存。页面计时包含读取系数、分解、乘积验证和结果序列化，不含下载、线程池初始化、抽样和排版。JSON 的 `timing` 字段给出线程上限 `threads`、纯分解时间 `factorMs` 和页面总耗时 `totalMs`，时间单位为毫秒。论文的实验数据来自原生程序。
 
 ### 构建、重新链接与测试
 
-按上文 [Rebuild the module](#rebuild-the-module) 的命令安装指定版本的 Emscripten。构建脚本核对三个依赖源码包的 SHA-256 摘要，在 `build/browser/` 中交叉编译，只向 `Factor/` 写入 `prism.js` 和 `prism.wasm`。更新时须同时替换两者。发布时，将 `Factor/index.html`、`Factor/app.js` 和 `Factor/worker.js` 中的 `?v=` 取值统一设为 `prism.wasm` 的 SHA-256 摘要的前八位十六进制字符。工作线程用相同的值加载 WebAssembly，浏览器测试也会核对该值。使用修改后的静态库时，指定 `PRISM_PREFIX` 为兼容的头文件和库的安装目录。`PRISM_BUILD` 可另选构建目录，`PRISM_TARGET` 可另选输出目录。
+按上文 [Rebuild the module](#rebuild-the-module) 的命令安装指定版本的 Emscripten。构建脚本核对三个依赖源码包的 SHA-256 摘要，分别构建单线程与多线程模块。使用 `PRISM_VARIANT=single` 或 `PRISM_VARIANT=threads` 可单独构建其中一项。`PRISM_BUILD` 指定构建目录，`PRISM_TARGET` 指定输出目录。重新链接时，`PRISM_PREFIX` 指向单线程依赖，`PRISM_THREADS_PREFIX` 指向用 `-pthread` 编译并开启线程局部存储的依赖。
 
-Prism 使用 64 位的 `long` 和 FLINT 数据字。Emscripten 7.0.5 的 `-m64` 保留这一接口，链接时由 `-sMEMORY64=2` 将内存地址降为 32 位。该链接选项已被编译器标记为弃用，升级时需要复查接口和浏览器兼容性。浏览器需要支持 WebAssembly SIMD 和异常处理。[有限域消元](../Prism/core/large/finite.cpp)中的字节运算使用 SIMD，数位运算内核保留标量实现。模块使用一个工作线程，初始线性内存为 32 MiB，最多增长至 512 MiB。依赖来源和条款见[构建与许可](../../Factor/credits.html?lang=zh)。
+发布时同时更新 `Factor/` 中的 `prism.js`、`prism.wasm`、`prism-mt.js`、`prism-mt.wasm`。将 `cat Factor/prism.wasm Factor/prism-mt.wasm | sha256sum` 的前八位十六进制字符作为 `Factor/` 下 `index.html`、`credits.html`、`app.js`、`factor.css` 和 `worker.js` 的 `?v=` 版本号。工作线程和 WebAssembly 模块使用相同的版本号。
+
+Prism 使用 64 位的 `long` 和 FLINT 数据字。Emscripten 7.0.5 的 `-m64` 保留这一接口，链接时由 `-sMEMORY64=2` 将内存地址降为 32 位。该链接选项已被编译器标记为弃用，升级时需要复查接口和浏览器兼容性。浏览器需要支持 WebAssembly SIMD 和异常处理。[有限域消元](../Prism/core/large/finite.cpp)中的字节运算使用 SIMD，数位运算内核保留标量实现。两个模块的初始线性内存均为 32 MiB，最多增长至 512 MiB。多线程模块共用线性内存，主计算线程预先启动其余辅助线程。切换线程数后，下次计算会重新创建线程池。依赖来源和条款见[构建与许可](../../Factor/credits.html?lang=zh)。
 
 只在浏览器版编译 `finite.cpp` 时引入 [finite-wasm.hpp](finite-wasm.hpp)。行更新保留为独立函数，使浏览器在第一次消元时就有机会优化它。四个 SIMD 向量覆盖一个 64 字节块。构建脚本针对 Emscripten 7.0.5 固定了交错和循环展开参数。更换编译器时，除运行自动化测试外，还应在浏览器正式版中分别比较首次和重复运行的耗时。
 

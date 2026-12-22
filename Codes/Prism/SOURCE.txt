@@ -1,5 +1,5 @@
 Prism
-The measured native library and the browser module use the same core and public headers.
+The native library and both browser modules use the same core and public headers.
 SHA-256 of SHA256SUMS entries for core/ and include/ in path order (LF)
-cbe64c9d8a956b987f09aae6ed6b3e9668e2fe61800163df54eba2d0afc6d9eb
+9740120232548c26f1bea1581b666d91404c7e1856787bc86e68d86c2c76ec1e
 FLINT 3.6.0 archive SHA-256 b95e2c7792f5eea4a1c8d2d42c4098434756832e57a094b295eb5dfdc9b4c36b

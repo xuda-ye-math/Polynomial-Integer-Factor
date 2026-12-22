@@ -1,4 +1,4 @@
-Emscripten 7.0.5 and runtime notices for Factor/prism.js and Factor/prism.wasm
+Emscripten 7.0.5 and runtime notices for Factor/prism.js, Factor/prism.wasm, Factor/prism-mt.js and Factor/prism-mt.wasm
 The following files are taken from upstream/emscripten in the SDK.
 See BUILD.md for the source archives and arithmetic library notices.
 

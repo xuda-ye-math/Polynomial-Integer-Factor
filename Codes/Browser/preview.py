@@ -18,11 +18,12 @@ FILES.update(("Report/data/means.csv", "Codes/Benchmarks/replay.py", "Codes/Benc
 # Also support previewing an uncommitted browser build.
 FILES.update("Factor/" + name for name in (
     "index.html", "credits.html", "app.js", "polynomial.js", "worker.js",
-    "factor.css", "prism.js", "prism.wasm", "chinese.css"
+    "factor.css", "prism.js", "prism.wasm", "chinese.css",
+    "prism-mt.js", "prism-mt.wasm", "isolate.js",
 ))
 FILES.update("Codes/Browser/" + name for name in (
     "bridge.cpp", "build.sh", "BUILD.md", "LICENSES.txt", "preview.py",
-    "test.mjs", "browser-test.mjs"
+    "test.mjs", "browser-test.mjs", "timing.mjs"
 ))
 
 

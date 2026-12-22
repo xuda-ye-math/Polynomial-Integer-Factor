@@ -61,7 +61,7 @@ inline void grouped_lift(fmpz_poly_factor_t out,const Local& L,slong e,ulong P) 
        !enabled("PRISM_GROUP_LIFT",true)) {
         word_lift(out,L,e,P); return;
     }
-    const int cap=std::clamp(flint_get_num_threads(),1,32);
+    const int cap=thread_limit;
     int m=std::min<int>(8,L.r()/12);
     if(const char* s=std::getenv("PRISM_GROUPS")) m=std::clamp(std::atoi(s),2,std::min<int>(32,L.r()/2));
     Ids order(L.r());std::iota(order.begin(),order.end(),0);

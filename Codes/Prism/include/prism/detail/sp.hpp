@@ -48,6 +48,7 @@ struct Stats {
     slong exceptional=0, moment=0, grouped=0;
     uint64_t candidates=0, divisions=0, signature=0;
     uint64_t lift_ns=0, project_ns=0, reduce_ns=0, check_ns=0, core_ns=0;
+    int threads=1; // resolved limit, including the caller
 };
 enum class Status { Ok, Timeout, Limit, BadPrime, Zero };
 Mode parse_mode(const std::string& name);
