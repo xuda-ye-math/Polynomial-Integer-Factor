@@ -11,6 +11,7 @@ FILES = set(subprocess.check_output(
     ["git", "ls-files", "-z"], cwd=ROOT
 ).decode().split("\0"))
 # Include new public source links, tables and tools before staging.
+FILES.update(("LICENSE", "Codes/Prism/LICENSE", "Codes/releases/Prism-source.tar.gz"))
 FILES.update("Codes/Prism/core/large/" + name for name in (
     "edf.hpp", "multi.hpp", "shrink.hpp", "stream.hpp"
 ))

@@ -6,6 +6,10 @@
 
 Prism is a C++20 library for factoring univariate integer polynomials. It accepts a FLINT polynomial and returns its signed content, distinct primitive irreducible factors with positive leading coefficients, and their multiplicities.
 
+### License
+
+Prism's original code, including the projection solver, is available under [MIT No Attribution (MIT-0)](LICENSE). You may use, modify, redistribute, sublicense and sell it without attribution or a copy of the license. The FLINT-derived file `core/generated/dispatch.c` remains under LGPL-3.0-or-later. See [NOTICE.md](NOTICE.md) for details.
+
 ### Build and install
 
 Use 64-bit Linux, a C++20 compiler with `__int128`, CMake 3.20 or newer, pkg-config, FLINT 3.6.0, GMP and MPFR. If necessary, add the directory containing `flint.pc` to `PKG_CONFIG_PATH`. Run these commands from the directory containing this file.
@@ -81,13 +85,17 @@ The setting belongs to one call. Prism temporarily limits FLINT’s own workers 
 
 Prism uses single-projection recombination from Algorithm 1 with early recovery, certified lattice reduction, prime selection and structural tests. For large monic inputs it can screen primes by the cost of modular powering and lift products of groups before lifting the individual factors. After an exact division it may choose a new prime for the quotient. It can also look for power substitutions hidden by translations and reversals. It checks the transformed coefficients exactly. It can also recognize some sums of independent square roots. The unequal-precision double projection in Algorithm 2 is absent. The complexity theorems concern the prototypes in the paper.
 
-See [SOURCE.txt](SOURCE.txt) for the library source digest and [NOTICE.md](NOTICE.md) for dependencies and attribution.
+See [SOURCE.txt](SOURCE.txt) for the library source digest and FLINT version.
 
 ## 中文
 
 **Prism 使用说明**
 
 Prism 是一元整系数多项式的 C++20 分解库。输入输出沿用 FLINT 数据类型。结果给出带符号内容、首项系数为正的本原不可约因子和各自的重数。
+
+### 许可证
+
+Prism 的原创代码（含投影求解器）采用 [MIT 免署名许可证（MIT-0）](LICENSE)。可自由使用、修改、分发、再许可和销售，无需署名或附带许可证副本。改编自 FLINT 的 `core/generated/dispatch.c` 仍适用 LGPL-3.0-or-later，详见 [NOTICE.md](NOTICE.md)。
 
 ### 构建
 
@@ -170,4 +178,4 @@ prism::Options fixed{.threads = 4};
 
 Prism 以论文 Algorithm 1 的单投影重组为基础，配有提前重建、可验证的格约化、素数选择、代换和结构识别。对高次首一多项式，Prism 可按模幂运算的代价筛选素数，先提升分组乘积，再在组内提升各因子。精确除法后可对商多项式重新选择素数。若系数提示可能存在被平移掩盖的幂代换，程序会尝试有理平移和倒数变换，再精确检查变换后的每个系数。分步恢复只在满足不可约性判据或完成精确分解后进行。算法还可以直接识别部分独立根式和。Algorithm 2 的不等精度双投影没有加入本库。论文的复杂度结论只适用于文中的原型和假设。
 
-本目录为本地源码包，来源见 [SOURCE.txt](SOURCE.txt) 和 [NOTICE.md](NOTICE.md)。
+库源码的校验值和 FLINT 版本见 [SOURCE.txt](SOURCE.txt)。

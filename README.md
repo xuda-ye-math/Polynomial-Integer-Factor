@@ -54,6 +54,7 @@ Table 1 and [Appendix A](Paper/appendices/a-comparison.tex) compare earlier boun
 ```text
 Polynomial-Integer-Factor/
 ├── README.md                 Project overview in English and Chinese
+├── LICENSE                   MIT No Attribution (MIT-0) for original software
 ├── index.html, index-zh.html Project pages in English and Chinese
 ├── citation.bib              BibTeX citation for the manuscript
 ├── assets/                   Styles, fonts and scripts for the pages
@@ -81,6 +82,12 @@ Polynomial-Integer-Factor/
 
 Start with the [proof reader](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html) to follow a theorem back to its prerequisites. The [release archives](Codes/releases/) let you download just the library, the report or the raw measurements.
 
+### Software license
+
+The project's original software and its documentation, including the [Prism projection solver](Codes/Prism/core/src/projection.cpp), are licensed under [MIT No Attribution (MIT-0)](LICENSE). You may use, modify, sell, redistribute and sublicense this code without attribution or retaining the license text.
+
+The [FLINT-derived source](Codes/Prism/NOTICE.md) remains under LGPL-3.0-or-later. [Third-party components](Factor/credits.html) retain their own licenses. The software license does not cover the paper, proofs, experimental report or data.
+
 ### Prism and the comparison with FLINT
 
 [Prism](Codes/Prism/README.md#english) adapts the single-projection idea of Algorithm 1 for recombination, with prime selection, grouped Hensel lifting, early reconstruction and exact checks. Some calls finish before any projection. The two theorems concern the algorithms in the paper. The [measured implementation](Codes/IMPLEMENTATION.md#english) uses its own reduction routines and FLINT's LLL routines. It implements neither the recursive reduction of Appendix C nor Algorithm 2.
@@ -105,7 +112,7 @@ cmake --build build/prism --parallel
 ./build/prism/prism-example
 ```
 
-The [library archive](Codes/releases/Prism.tar.gz) builds on its own. The [report archive](Codes/releases/Prism-report.zip) contains the text, offline page, tables and figures. The [raw data archive](Codes/releases/Prism-data.zip) includes a verifier for the 538,272 timed calls. These commands use Python 3.10 or later and do not rerun the experiment. Further checks are in the [reproduction guide](Codes/Benchmarks/REPRODUCING.md#english).
+The [library archive](Codes/releases/Prism-source.tar.gz) builds on its own. The [report archive](Codes/releases/Prism-report.zip) contains the text, offline page, tables and figures. The [raw data archive](Codes/releases/Prism-data.zip) includes a verifier for the 538,272 timed calls. These commands use Python 3.10 or later and do not rerun the experiment. Further checks are in the [reproduction guide](Codes/Benchmarks/REPRODUCING.md#english).
 
 ```sh
 (cd Codes/releases && sha256sum -c SHA256SUMS)
@@ -162,6 +169,7 @@ $$
 ```text
 Polynomial-Integer-Factor/
 ├── README.md                 中英文项目说明
+├── LICENSE                   原创软件的 MIT 免署名许可证（MIT-0）
 ├── index.html, index-zh.html 英文、中文项目主页
 ├── citation.bib              论文的 BibTeX 引用
 ├── assets/                   网页样式、字体和脚本
@@ -189,6 +197,12 @@ Polynomial-Integer-Factor/
 
 从[离线证明阅读器](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html?lang=zh)可以逐条回溯定理的前提。只需使用库、阅读报告或复核计时，可以分别下载[对应的压缩包](Codes/releases/)。
 
+### 软件许可证
+
+本项目的原创软件及其配套文档（含 [Prism 投影求解器](Codes/Prism/core/src/projection.cpp)）采用 [MIT 免署名许可证（MIT-0）](LICENSE)。可自由使用、修改、销售、分发和再许可，无需署名或保留许可证文本。
+
+[改编自 FLINT 的源码](Codes/Prism/NOTICE.md)仍适用 LGPL-3.0-or-later。[第三方组件](Factor/credits.html?lang=zh)沿用各自的许可证。软件许可不涵盖论文、证明、实验报告和数据。
+
 ### Prism 的实现与 FLINT 对照实验
 
 [Prism](Codes/Prism/README.md#中文) 借鉴算法 1 的单投影重组思路，并加入选素数、分组 Hensel 提升、提前重建和精确检验。部分输入可在投影之前完成分解。两条定理分析的是论文中的算法原型。[实测版本](Codes/IMPLEMENTATION.md#中文) 采用自有的约化程序及 FLINT 的 LLL 程序，未使用附录 C 的递归约化，也未实现算法 2。
@@ -213,7 +227,7 @@ cmake --build build/prism --parallel
 ./build/prism/prism-example
 ```
 
-[独立源码包](Codes/releases/Prism.tar.gz)可单独构建。[报告包](Codes/releases/Prism-report.zip)含报告正文、离线网页、表格和图件。[原始计时包](Codes/releases/Prism-data.zip)含主实验 538,272 次调用的逐例记录与核验程序。下列命令需要 Python 3.10 或更新版，无需重跑实验。其他检查见[复核说明](Codes/Benchmarks/REPRODUCING.md#中文)。
+[独立源码包](Codes/releases/Prism-source.tar.gz)可单独构建。[报告包](Codes/releases/Prism-report.zip)含报告正文、离线网页、表格和图件。[原始计时包](Codes/releases/Prism-data.zip)含主实验 538,272 次调用的逐例记录与核验程序。下列命令需要 Python 3.10 或更新版，无需重跑实验。其他检查见[复核说明](Codes/Benchmarks/REPRODUCING.md#中文)。
 
 ```sh
 (cd Codes/releases && sha256sum -c SHA256SUMS)
