@@ -3,7 +3,7 @@
 **[Xuda Ye](https://xuda-ye.com/)** · Purdue University, Mathematics<br>
 **Zhihan Zhang** · Université de Montréal, Computer Science and Operations Research
 
-[Project page](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/) · [中文主页](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/index-zh.html) · [Paper](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Paper/main.pdf) · [Proofs](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Pseudo-Proofs/dependencies.html) · [Report](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/Report/report.html) · [Prism](Codes/Prism/README.md) · [BibTeX](citation.bib)
+[Project page](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/) · [Prism](Codes/Prism/README.md)
 
 [English](#english) · [中文](#中文)
 
