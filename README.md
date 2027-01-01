@@ -5,9 +5,7 @@
 **[Xuda Ye](https://xuda-ye.com/)** · Purdue University, Mathematics<br>
 **Zhihan Zhang** · Université de Montréal, Computer Science and Operations Research
 
-[Project page](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/) · [Prism](Codes/Prism/README.md)
-
-[English](#english) · [中文](#中文)
+[Project homepage](https://xuda-ye-math.github.io/Polynomial-Integer-Factor/) · [Paper (PDF)](Paper/main.pdf)
 
 ## English
 
